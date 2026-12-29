@@ -178,7 +178,7 @@ def test_a_failed_write_is_logged_without_the_players_words(
     with TestClient(create_app(settings(database_url=f"sqlite:///{tmp_path}/s.db"))) as client:
         monkeypatch.setattr(saves, "upsert", refuse)
         assert client.put("/saves", headers=PLAYER, json=SAVE).status_code == 503
-        turn = {"character": "cop", "reply": None}
+        turn = {"character": "cop", "reply": None, "state": {"plan": {}}}
         assert client.post("/dialogue/turn", headers=PLAYER, json=turn).status_code == 200
     assert "saves database error: DataError" in caplog.text
     assert "conversation not stored; keeping it in memory: DataError" in caplog.text

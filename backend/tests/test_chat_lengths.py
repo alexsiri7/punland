@@ -56,8 +56,16 @@ def test_the_character_says_the_trimmed_line(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(conversation, "LINE_MAX", 40)
     model = Recording("Move along, son. Nothing to see here. " * 5)
     with client(model) as c:
-        c.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": None})
-        res = c.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": "Hi."})
+        c.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": "cop", "reply": None, "state": {"plan": {}}},
+        )
+        res = c.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": "cop", "reply": "Hi.", "state": {"plan": {}}},
+        )
     line = res.json()["line"]
     assert len(line) <= 40 and line.endswith(".")
 

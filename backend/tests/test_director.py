@@ -110,11 +110,22 @@ def test_director_returns_validated_moves_and_news() -> None:
         }
     )
     model = FakeDirector(answer)
+    from punland_api.facts import condition_id
+
     world_says = (
         Says(when=({"stat": "music", "atLeast": 100},), text="Folk hum the cat's tunes."),
     )
     with client(model, says=world_says) as c:
-        res = direct(c, {**BASE_BODY, "state": {"stats": {"music": 150}}})
+        res = direct(
+            c,
+            {
+                **BASE_BODY,
+                "state": {
+                    "stats": {"music": 150},
+                    "plan": {"says": [condition_id(world_says[0].when)]},
+                },
+            },
+        )
     assert res.status_code == 200
     assert res.json() == {
         "moves": [
@@ -212,3 +223,20 @@ def test_long_news_is_split_into_whole_sentences() -> None:
     assert lines[1].endswith("borrowed amp.")
     (cut,) = news_lines([" ".join(["word"] * 80) + "."])
     assert len(cut) <= MAX_NEWS_CHARS and cut.endswith("word\u2026")
+
+
+def test_director_refuses_unknown_says_id_without_model_call_or_spending_turn() -> None:
+    model = FakeDirector(json.dumps({"moves": [], "news": ["Quiet week."]}))
+    world_says = (Says(when=({"stat": "music", "atLeast": 100},), text="Folk hum the tunes."),)
+    allowance = TurnAllowance(per_day=1)
+    with client(model, says=world_says, allowance=allowance) as c:
+        bad = direct(c, {**BASE_BODY, "state": {"plan": {"says": ["deadbeef"]}}})
+        assert bad.status_code == 400
+        assert bad.json()["detail"]["unknown"] == {"says": ["deadbeef"]}
+        assert model.calls == []
+
+        # The refused call did not spend the single allowed turn, and omitting plan omits notes.
+        ok = direct(c, {**BASE_BODY, "state": {"stats": {"music": 150}}})
+        assert ok.status_code == 200
+        assert len(model.calls) == 1
+        assert "world_notes" not in json.loads(model.calls[0][0][1]["content"])

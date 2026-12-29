@@ -544,4 +544,50 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       { file: 'characters/cop.json', field: 'knowledge[0].acts[0]', message: '"99" is not a known act' },
     ]);
   });
+
+  it('compiles shop-owner and mayor Act 1 trigger plans in every order', async () => {
+    const { newGame, promptPlan } = await import('../../../src/domain');
+    const content = readContent(allFiles).content!;
+    const base = newGame(content);
+    const openFor = (character: string, patch: Partial<typeof base>) =>
+      (promptPlan(content, { ...base, act: '1', ...patch }, character).triggers ?? [])
+        .filter((t) => t.state === 'open')
+        .map((t) => t.id);
+
+    const shopCases: [string[], Record<string, boolean | string>, string[]][] = [
+      [['broken-guitar', 'map'], {}, ['took-guitar']],
+      [['map', 'repair-ticket'], { 'guitar-at-shop': true }, ['gave-guitar-back']],
+      [['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true }, ['strung-guitar']],
+      [['broken-guitar', 'map', 'mane-string'], {}, ['strung-guitar']],
+      [['broken-guitar', 'map', 'mane-string'], { 'guitar-at-shop': 'back' }, ['strung-guitar']],
+      [
+        ['map', 'repair-ticket', 'ingredient-money'],
+        { 'guitar-at-shop': true, 'guitar-strung': true },
+        ['mended-guitar'],
+      ],
+      [['guitar', 'map'], { 'guitar-at-shop': false }, []],
+    ];
+    for (const [carried, flags, expected] of shopCases) {
+      expect(
+        openFor('shop-owner', {
+          inventory: { carried, pickedUp: carried },
+          flags,
+          stats: { ...base.stats, money: 20 },
+        }),
+      ).toEqual(expected);
+    }
+
+    expect(
+      openFor('mayor', { inventory: { carried: ['broken-guitar', 'map'], pickedUp: [] } }),
+    ).toEqual(['asked-for-key']);
+    expect(
+      openFor('mayor', { inventory: { carried: ['map', 'gutter-lane-key'], pickedUp: [] } }),
+    ).toEqual(['gave-mane']);
+    expect(
+      openFor('mayor', {
+        inventory: { carried: ['map', 'gutter-lane-key', 'mayors-approval'], pickedUp: [] },
+        flags: { 'mane-given': true },
+      }),
+    ).toEqual([]);
+  });
 });

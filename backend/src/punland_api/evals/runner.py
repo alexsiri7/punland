@@ -599,6 +599,8 @@ async def _run_dialogue_once(
                     if kid not in known_set:
                         state.known.append(kid)
                         known_set.add(kid)
+                    if state.plan is not None and kid not in state.plan.told:
+                        state.plan.told.append(kid)
                 elif fid.startswith("give:"):
                     did = fid[len("give:") :]
                     for df in state.deals.get(character.id, ()):

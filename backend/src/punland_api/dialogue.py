@@ -25,7 +25,7 @@ from . import config, limits
 from .annie import AnnieSheets
 from .auth import DEV, Account, SignedIn
 from .bundles import CHARACTER_ID_MAX, GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
-from .characters import TUNE_STORY, Character, HintLadder, Says
+from .characters import TUNE_STORY, Character, HintLadder, Says, collect_hints
 from .conversation import (
     HISTORY_LIMIT,
     Answer,
@@ -37,10 +37,11 @@ from .conversation import (
     parse_answer,
     prepare,
     scripted,
+    with_band_name,
     with_picked,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
-from .facts import MANY, GameFacts, Id, Name, with_names
+from .facts import MANY, GameFacts, Id, Name, condition_id, with_names
 from .model import Model, Reply, ToolCall
 from .turn import (
     AFTER_FIRING,
@@ -343,6 +344,105 @@ def _history_entries(conv: Conversation) -> list[HistoryEntry]:
     ]
 
 
+def unknown_ids(
+    state: GameFacts | None,
+    character: Character,
+    says: tuple[Says, ...],
+    hints: tuple[HintLadder, ...],
+) -> dict[str, list[str]]:
+    """Every id in `state.plan` and `state.deals[character.id]` not present on the sheet/story."""
+    if state is None or state.plan is None:
+        return {}
+    plan = state.plan
+    unknown: dict[str, list[str]] = {}
+
+    def _check(key: str, sent: list[str], valid: set[str]) -> None:
+        bad = list(dict.fromkeys(cid for cid in sent if cid not in valid))
+        if bad:
+            unknown[key] = bad
+
+    _check("says", plan.says, {condition_id(s.when) for s in says if s.when})
+    for list_name, entries in (
+        ("situation", character.situation),
+        ("knowsText", character.knows_text),
+        ("mustNotReveal", character.must_not_reveal),
+        ("must_say", character.must_say),
+        ("goals", character.goals),
+        ("brief", character.brief),
+    ):
+        _check(
+            list_name, getattr(plan, list_name), {condition_id(e.when) for e in entries if e.when}
+        )
+
+    trig_by_id = {t.id: t for t in character.triggers}
+    bad_trigs: list[str] = []
+    bad_trig_ny: list[str] = []
+    for tp in plan.triggers:
+        trig = trig_by_id.get(tp.id)
+        if trig is None:
+            if tp.id not in bad_trigs:
+                bad_trigs.append(tp.id)
+        elif tp.not_yet is not None:
+            valid_ny = {condition_id(ny.when) for ny in trig.not_yet}
+            if tp.not_yet not in valid_ny:
+                entry_id = f"{tp.id}:{tp.not_yet}"
+                if entry_id not in bad_trig_ny:
+                    bad_trig_ny.append(entry_id)
+    if bad_trigs:
+        unknown["triggers"] = bad_trigs
+    if bad_trig_ny:
+        unknown["trigger_not_yet"] = bad_trig_ny
+
+    know_ids = {k.id for k in character.knowledge}
+    _check("answers", plan.answers, know_ids)
+    _check("told", plan.told, know_ids)
+
+    if plan.hints:
+        all_ladders = (
+            collect_hints(hints, {character.id: character}) if character.gives_hints else ()
+        )
+        goal_ladders = {ladder.id: ladder for ladder in all_ladders if ladder.deal_owner is None}
+        deal_ladders = {
+            (f"{ladder.deal_owner}/{ladder.deal_id}", ladder.id): ladder
+            for ladder in all_ladders
+            if ladder.deal_owner is not None
+        }
+        bad_hints: list[str] = []
+        for hp in plan.hints:
+            ladder = (
+                deal_ladders.get((hp.deal, hp.id))
+                if hp.deal is not None
+                else goal_ladders.get(hp.id)
+            )
+            if ladder is None or not (0 <= hp.step < len(ladder.steps)):
+                entry_id = f"{hp.deal or hp.id}:{hp.step}"
+                if entry_id not in bad_hints:
+                    bad_hints.append(entry_id)
+        if bad_hints:
+            unknown["hints"] = bad_hints
+
+    deal_by_id = {d.id: d for d in character.deals}
+    bad_deals: list[str] = []
+    bad_deal_ny: list[str] = []
+    for df in state.deals.get(character.id, ()):
+        deal = deal_by_id.get(df.id)
+        if deal is None:
+            if df.id not in bad_deals:
+                bad_deals.append(df.id)
+        elif df.not_yet is not None:
+            valid_ny = {condition_id(ny.when) for ny in deal.not_yet}
+            if df.not_yet not in valid_ny:
+                entry_id = f"{df.id}:{df.not_yet}"
+                if entry_id not in bad_deal_ny:
+                    bad_deal_ny.append(entry_id)
+    if bad_deals:
+        unknown["deals"] = bad_deals
+    if bad_deal_ny:
+        unknown["deal_not_yet"] = bad_deal_ny
+
+    return unknown
+
+
 async def _load_turn_context(
     body: TurnRequest,
     characters: dict[str, Character],
@@ -361,6 +461,12 @@ async def _load_turn_context(
     character = sheets.get(body.character)
     if character is None:
         raise HTTPException(status_code=404, detail="unknown character")
+    bad = unknown_ids(body.state, character, world_says, game_hints)
+    if bad:
+        raise HTTPException(
+            status_code=400,
+            detail={"message": "unknown prompt plan id(s)", "unknown": bad},
+        )
     with_names(body.state, {cid: sheet.name for cid, sheet in sheets.items()})
     return game, character, world_says, game_hints
 
@@ -503,6 +609,26 @@ def router(
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
+        # Pre-plan client: answer with the character's canned line without calling the model or
+        # spending a turn (dialogue spec, "A game from before the plan").
+        if body.state is None or body.state.plan is None:
+            band_name = body.state.band_name if body.state is not None else None
+            canned_line = (
+                with_band_name(character.canned, band_name) if band_name else character.canned
+            )
+            result = TurnAnswer(line=canned_line, options=[], ended=True, reason="unavailable")
+            wants_stream = "text/event-stream" in request.headers.get("accept", "").lower()
+            if wants_stream:
+
+                async def canned_stream() -> AsyncIterator[str]:
+                    yield _sse("done", result.model_dump(exclude_none=True))
+
+                return StreamingResponse(
+                    canned_stream(),
+                    media_type="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+                )
+            return JSONResponse(content=result.model_dump(exclude_none=True))
         # Past the account's turns for the day, the conversation goes on scripted (no model).
         allowed = allowance.take(account.id, account.site)
         if not allowed:
@@ -635,6 +761,8 @@ def router(
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
+        if body.state is None or body.state.plan is None:
+            raise HTTPException(status_code=400, detail="state.plan is required")
         if body.use_store:
             key = stored_key(body.annie, game, character.id)
             conv = await store.get(account.player(), key)
@@ -677,6 +805,8 @@ def router(
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
+        if body.state is None or body.state.plan is None:
+            raise HTTPException(status_code=400, detail="state.plan is required")
         if body.record:
             player = account.player()
             key = stored_key(body.annie, game, character.id)

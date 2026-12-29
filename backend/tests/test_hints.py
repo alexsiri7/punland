@@ -30,7 +30,7 @@ from punland_api.characters import (
 )
 from punland_api.conversation import Conversation, hints_brief, prepare
 from punland_api.eligibility import unlocked_hints
-from punland_api.facts import DealFact, GameFacts, Objective, Stamp, Stamps
+from punland_api.facts import GameFacts, HintPlan, Objective, PromptPlan
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 
@@ -79,25 +79,25 @@ FIX_GUITAR_LADDER = HintLadder(
 )
 
 
-def test_step_1_after_5_actions_and_step_2_after_2_asks_reach_hint_giver_only() -> None:
-    # Requirement: Hints (#553) — Step 1 after 5 actions and step 2 after 2 asks reach the
-    # bartender's prompt; non-hint-givers never get them.
+def test_step_1_and_step_2_reach_hint_giver_only() -> None:
+    # Requirement: Hints (#553) — Step 0 and step 1 named in `plan.hints` reach the bartender's
+    # prompt; non-hint-givers never get them.
     ladders = (FIX_GUITAR_LADDER,)
 
-    # 4 actions after shown at step 0, 0 asks: nothing unlocked yet.
     facts_before = GameFacts(
         act="1",
         shown=["fix-guitar"],
         objectives=[Objective(id="fix-guitar", name="Fix the guitar")],
-        steps=4,
+        plan=PromptPlan(),
     )
     prompt_before = prepare(
         BARTENDER, Conversation(), "Any advice?", facts=facts_before, hints=ladders
     )
     assert "If he seems stuck on Fix the guitar" not in prompt_before.messages[0]["content"]
 
-    # 5 actions after shown at step 0: step 1 reaches bartender's prompt.
-    facts_step1 = facts_before.model_copy(update={"steps": 5})
+    facts_step1 = facts_before.model_copy(
+        update={"plan": PromptPlan(hints=[HintPlan(id="fix-guitar", step=0)])}
+    )
     prompt_step1 = prepare(
         BARTENDER, Conversation(), "Any advice?", facts=facts_step1, hints=ladders
     )
@@ -107,7 +107,6 @@ def test_step_1_after_5_actions_and_step_2_after_2_asks_reach_hint_giver_only() 
         "Folk on the High Street mend broken instruments."
     ) in sys1
     assert "Mr P. Ano" not in sys1
-    # Goal covered by an active hint is not marked as "You can't help with that".
     assert 'The cat is also trying to: "Fix the guitar". You can\'t help with that' not in sys1
 
     # Non-hint-giver never gets hints.
@@ -115,8 +114,9 @@ def test_step_1_after_5_actions_and_step_2_after_2_asks_reach_hint_giver_only() 
     assert "If he seems stuck on" not in sheryl_prompt.messages[0]["content"]
     assert "Folk on the High Street" not in sheryl_prompt.messages[0]["content"]
 
-    # 2 asks to hint-givers: step 2 (highest unlocked step) replaces step 1.
-    facts_step2 = facts_step1.model_copy(update={"hint_asks": {"fix-guitar": 2}})
+    facts_step2 = facts_before.model_copy(
+        update={"plan": PromptPlan(hints=[HintPlan(id="fix-guitar", step=1)])}
+    )
     prompt_step2 = prepare(
         BARTENDER, Conversation(), "Any advice?", facts=facts_step2, hints=ladders
     )
@@ -127,7 +127,6 @@ def test_step_1_after_5_actions_and_step_2_after_2_asks_reach_hint_giver_only() 
     ) in sys2
     assert "Folk on the High Street" not in sys2
 
-    # Non-hint-giver still never gets hints at step 2.
     sheryl_prompt2 = prepare(
         SHERYL, Conversation(), "Any advice?", facts=facts_step2, hints=ladders
     )
@@ -135,31 +134,7 @@ def test_step_1_after_5_actions_and_step_2_after_2_asks_reach_hint_giver_only() 
     assert "Mr P. Ano" not in sheryl_prompt2.messages[0]["content"]
 
 
-def test_steps_count_from_when_goal_was_shown_and_stop_when_reached() -> None:
-    ladders = (FIX_GUITAR_LADDER,)
-    # Goal shown at step 3: at step 7 (4 elapsed), still locked; at step 8 (5 elapsed), unlocked.
-    shown_at_3 = GameFacts(
-        act="1",
-        shown=["fix-guitar"],
-        stamps=Stamps(shown={"fix-guitar": Stamp(step=3)}),
-        steps=7,
-    )
-    assert hints_brief(BARTENDER, shown_at_3, ladders) == []
-    assert hints_brief(BARTENDER, shown_at_3.model_copy(update={"steps": 8}), ladders) == [
-        "If he seems stuck on Fix the guitar, you may say: "
-        "Folk on the High Street mend broken instruments."
-    ]
-
-    # Once reached, hint is gone.
-    reached = shown_at_3.model_copy(update={"steps": 12, "goals": ["fix-guitar"]})
-    assert hints_brief(BARTENDER, reached, ladders) == []
-
-    # Different act: hint is not active.
-    other_act = shown_at_3.model_copy(update={"steps": 12, "act": "2"})
-    assert hints_brief(BARTENDER, other_act, ladders) == []
-
-
-def test_deal_hint_ladders_only_active_while_stated_or_ready() -> None:
+def test_deal_hint_ladders_render_from_plan_for_hint_giver_only() -> None:
     russell = Character(
         id="third-crow",
         name="Russell Caw",
@@ -180,45 +155,26 @@ def test_deal_hint_ladders_only_active_while_stated_or_ready() -> None:
     )
     all_hints = collect_hints((), {"third-crow": russell}, {"lives-here": "Prove I live here"})
 
-    # Unrevealed deal: no hint even at 10 steps.
-    unrevealed = GameFacts(
-        act="1",
-        steps=10,
-        deals={"third-crow": [DealFact(id="vouch", state="unrevealed")]},
-    )
-    assert unlocked_hints(BARTENDER, unrevealed, all_hints) == []
+    assert unlocked_hints(BARTENDER, GameFacts(act="1", plan=PromptPlan()), all_hints) == []
 
-    # Stated deal at step 10: at step 13 (3 elapsed) locked; at step 14 (4 elapsed) unlocked.
-    stated = GameFacts(
+    step0 = GameFacts(
         act="1",
-        steps=13,
-        stamps=Stamps(stated={"third-crow/vouch": Stamp(step=10)}),
-        deals={"third-crow": [DealFact(id="vouch", state="stated")]},
+        plan=PromptPlan(hints=[HintPlan(id="lives-here", step=0, deal="third-crow/vouch")]),
     )
-    assert hints_brief(BARTENDER, stated, all_hints) == []
-    assert hints_brief(BARTENDER, stated.model_copy(update={"steps": 14}), all_hints) == [
+    assert hints_brief(BARTENDER, step0, all_hints) == [
         "If he seems stuck on Prove I live here, you may say: "
         "Ask folk around the pub about steady work."
     ]
 
-    # Ready deal with 2 asks: step 2 unlocked; non-hint-giver Russell never gets hints.
-    ready_asked = stated.model_copy(
-        update={
-            "deals": {"third-crow": [DealFact(id="vouch", state="ready")]},
-            "hint_asks": {"lives-here": 2},
-        }
+    step1 = GameFacts(
+        act="1",
+        plan=PromptPlan(hints=[HintPlan(id="lives-here", step=1, deal="third-crow/vouch")]),
     )
-    assert hints_brief(BARTENDER, ready_asked, all_hints) == [
+    assert hints_brief(BARTENDER, step1, all_hints) == [
         "If he seems stuck on Prove I live here, you may say: "
         "Show the bartender your mended guitar."
     ]
-    assert hints_brief(russell, ready_asked, all_hints) == []
-
-    # Done deal: no hint.
-    done = ready_asked.model_copy(
-        update={"deals": {"third-crow": [DealFact(id="vouch", state="done")]}}
-    )
-    assert hints_brief(BARTENDER, done, all_hints) == []
+    assert hints_brief(russell, step1, all_hints) == []
 
 
 def test_content_parsers_and_validation() -> None:
@@ -376,7 +332,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         )
     )
 
-    # Step 1 (5 actions) reaches bartender.
+    # Step 1 (step index 0) reaches bartender.
     res1 = client.post(
         "/dialogue/turn",
         headers=PLAYER,
@@ -384,7 +340,12 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
             "game": "hints-game",
             "character": "bartender",
             "reply": "Any tips?",
-            "state": {"act": "1", "shown": ["fix-guitar"], "steps": 5},
+            "state": {
+                "act": "1",
+                "shown": ["fix-guitar"],
+                "steps": 5,
+                "plan": {"hints": [{"id": "fix-guitar", "step": 0}]},
+            },
         },
     )
     assert res1.status_code == 200
@@ -393,7 +354,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         "Someone on the High Street mends instruments."
     ) in model.calls[-1]["messages"][0]["content"]
 
-    # Step 2 (2 asks) replaces step 1 for bartender.
+    # Step 2 (step index 1) replaces step 1 for bartender.
     res2 = client.post(
         "/dialogue/turn",
         headers=PLAYER,
@@ -406,6 +367,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
                 "shown": ["fix-guitar"],
                 "steps": 5,
                 "hint_asks": {"fix-guitar": 2},
+                "plan": {"hints": [{"id": "fix-guitar", "step": 1}]},
             },
         },
     )
@@ -414,7 +376,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         "If he seems stuck on Fix the guitar, you may say: Visit Mr P. Ano at the music shop."
     ) in model.calls[-1]["messages"][0]["content"]
 
-    # Non-hint-giver (Sheryl) never gets hints.
+    # Non-hint-giver (Sheryl) never gets hints (and an empty plan works cleanly).
     res3 = client.post(
         "/dialogue/turn",
         headers=PLAYER,
@@ -427,6 +389,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
                 "shown": ["fix-guitar"],
                 "steps": 5,
                 "hint_asks": {"fix-guitar": 2},
+                "plan": {},
             },
         },
     )
@@ -458,26 +421,3 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         frozenset({"bartender"}),
     )
     assert attached["bartender"].gives_hints is True
-
-
-def test_story_steps_alone_never_skip_a_step_of_the_ladder() -> None:
-    # Requirement: Hints, "The first ask gets the vaguest hint". Blind run 2026-12-27: the
-    # bartender recited the whole omelette the first time she was asked, its last step unlocked
-    # by story steps alone.
-    ladder = HintLadder(
-        id="cook",
-        name="Pass the cooking test",
-        act="1",
-        steps=(
-            HintStep(after_steps=3, after_asks=1, text="Vague."),
-            HintStep(after_steps=6, after_asks=2, text="Clearer."),
-            HintStep(after_steps=9, after_asks=3, text="The lot."),
-        ),
-    )
-
-    def told(asks: int, steps: int = 40) -> list[str]:
-        facts = GameFacts(act="1", shown=["cook"], steps=steps, hint_asks={"cook": asks})
-        return [step.text for _, _, step in unlocked_hints(BARTENDER, facts, (ladder,))]
-
-    assert told(asks=0, steps=2) == []
-    assert [told(asks) for asks in range(4)] == [["Vague."], ["Vague."], ["Clearer."], ["The lot."]]

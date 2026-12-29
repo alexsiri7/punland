@@ -236,7 +236,9 @@ def test_the_day_budget_falls_back_to_the_canned_line() -> None:
     with TestClient(create_app(settings, model=model, rules=[])) as client:
         answers = [
             client.post(
-                "/dialogue/turn", headers=player(), json={"character": "cop", "reply": None}
+                "/dialogue/turn",
+                headers=player(),
+                json={"character": "cop", "reply": None, "state": {"plan": {}}},
             ).json()
             for _ in range(5)
         ]
@@ -250,7 +252,7 @@ def test_one_client_spends_only_its_share_of_the_budget() -> None:
     model = CountingModel()
     settings = make_settings(client_model_calls=2)
     app = create_app(settings, model=model, rules=[])
-    body = {"character": "cop", "reply": None}
+    body = {"character": "cop", "reply": None, "state": {"plan": {}}}
     with TestClient(app) as client:
         mine = [client.post("/dialogue/turn", headers=player(), json=body).json() for _ in range(3)]
         other = TestClient(app, client=("198.51.100.2", 50000))
@@ -262,7 +264,7 @@ def test_one_client_spends_only_its_share_of_the_budget() -> None:
 def test_moving_about_one_network_does_not_get_a_new_share_of_the_budget() -> None:
     # Scenario: Many addresses of one network (Limits per account).
     app = create_app(make_settings(client_model_calls=2), model=CountingModel(), rules=[])
-    body = {"character": "cop", "reply": None}
+    body = {"character": "cop", "reply": None, "state": {"plan": {}}}
 
     def reason(address: str) -> str | None:
         caller = TestClient(app, client=(address, 50000))
@@ -334,9 +336,15 @@ def test_past_the_ceiling_a_new_conversation_is_kept_in_memory(tmp_path: Path) -
     model = CountingModel()
     with TestClient(create_app(settings, model=model, rules=[])) as client:
         me = player()
-        first = client.post("/dialogue/turn", headers=me, json={"character": "cop", "reply": None})
+        first = client.post(
+            "/dialogue/turn",
+            headers=me,
+            json={"character": "cop", "reply": None, "state": {"plan": {}}},
+        )
         again = client.post(
-            "/dialogue/turn", headers=me, json={"character": "cop", "reply": "Tell me more."}
+            "/dialogue/turn",
+            headers=me,
+            json={"character": "cop", "reply": "Tell me more.", "state": {"plan": {}}},
         )
     assert first.status_code == again.status_code == 200
     assert again.json()["line"] == "Hm."
@@ -423,7 +431,7 @@ def test_an_account_spends_only_its_model_calls_whatever_its_turns_or_address() 
     settings = make_settings(account_model_calls=4, account_turns_per_day=100)
     app = create_app(settings, model=failing, rules=[])
     me = signed_in("same-account")
-    body = {"character": "cop", "reply": "Hello?"}
+    body = {"character": "cop", "reply": "Hello?", "state": {"plan": {}}}
     with TestClient(app) as client:
         first = [client.post("/dialogue/turn", headers=me, json=body).json() for _ in range(2)]
         elsewhere = TestClient(app, client=("198.51.100.7", 50000))
@@ -442,7 +450,7 @@ def test_an_account_spends_only_its_model_calls_whatever_its_turns_or_address() 
 def test_another_account_still_has_its_model_calls() -> None:
     model = CountingModel()
     app = create_app(make_settings(account_model_calls=1), model=model, rules=[])
-    body = {"character": "cop", "reply": "Hello?"}
+    body = {"character": "cop", "reply": "Hello?", "state": {"plan": {}}}
     with TestClient(app) as client:
         mine = [client.post("/dialogue/turn", headers=player(), json=body) for _ in range(1)]
         spent = client.post("/dialogue/turn", headers=signed_in("a"), json=body).json()
@@ -459,7 +467,7 @@ def test_a_restart_does_not_hand_out_the_days_model_calls_again(tmp_path: Path) 
     # in the database, so a deploy or a restart picks them up where they were.
     model = CountingModel()
     db = f"sqlite:///{tmp_path}/saves.db"
-    body = {"character": "cop", "reply": "Hello?"}
+    body = {"character": "cop", "reply": "Hello?", "state": {"plan": {}}}
     me = signed_in("kept-account")
 
     def app(**more: int) -> TestClient:
@@ -493,7 +501,7 @@ def test_neither_a_restart_nor_deleting_hands_out_the_days_turns_again(tmp_path:
         return TestClient(create_app(settings, model=CountingModel(), rules=[]))
 
     def reason(client: TestClient) -> str | None:
-        body = {"character": "cop", "reply": "Hello?"}
+        body = {"character": "cop", "reply": "Hello?", "state": {"plan": {}}}
         return client.post("/dialogue/turn", headers=me, json=body).json().get("reason")
 
     with app() as client:

@@ -11,6 +11,7 @@ import httpx
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
+from plans import plan_for
 
 from punland_api import config
 from punland_api.app import create_app
@@ -22,7 +23,7 @@ from punland_api.conversation import (
     conclude,
     prepare,
 )
-from punland_api.facts import GameFacts, LatestSong, Story
+from punland_api.facts import GameFacts, LatestSong, PromptPlan, Story
 from punland_api.model import RequestyModel, _LineDeltaExtractor
 from punland_api.turn import AFTER_FIRING, answer_turn
 
@@ -153,6 +154,7 @@ def test_npc_brain_surfaces_only_active_trigger_item_note() -> None:
         spent=["sheryl-caw/saw-broken-guitar"],
         pending=["sheryl-caw/saw-working-guitar"],
         story=Story(active=["Convince Sheryl Caw"], carrying=["Guitar", "Map"]),
+        plan=plan_for(sheryl, triggers=[("saw-working-guitar", "open")]),
     )
     prompt = prepare(
         sheryl,
@@ -382,7 +384,12 @@ def test_dialogue_turn_sse_streams_line_before_options() -> None:
     res = client.post(
         "/dialogue/turn",
         headers=headers,
-        json={"character": "bartender", "reply": "Evening!", "carrying": ["broken-guitar"]},
+        json={
+            "character": "bartender",
+            "reply": "Evening!",
+            "carrying": ["broken-guitar"],
+            "state": {"carrying": ["broken-guitar"], "plan": {}},
+        },
     )
     assert res.status_code == 200
     assert res.headers["content-type"].startswith("text/event-stream")
@@ -426,7 +433,12 @@ def test_dialogue_turn_sse_opening_emits_only_done() -> None:
     res = client.post(
         "/dialogue/turn",
         headers=headers,
-        json={"character": "bartender", "reply": None, "carrying": ["broken-guitar"]},
+        json={
+            "character": "bartender",
+            "reply": None,
+            "carrying": ["broken-guitar"],
+            "state": {"carrying": ["broken-guitar"], "plan": {}},
+        },
     )
     assert res.status_code == 200
     events = _parse_sse(res.text)
@@ -659,7 +671,12 @@ def test_dialogue_turn_sse_emits_delta_then_line_then_done() -> None:
     res = client.post(
         "/dialogue/turn",
         headers=headers,
-        json={"character": "bartender", "reply": "Evening!", "carrying": ["broken-guitar"]},
+        json={
+            "character": "bartender",
+            "reply": "Evening!",
+            "carrying": ["broken-guitar"],
+            "state": {"carrying": ["broken-guitar"], "plan": {}},
+        },
     )
     assert res.status_code == 200
     events = _parse_sse(res.text)
@@ -848,6 +865,15 @@ def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
         ],
         helps=["last-orders"],
         story=story,
+        plan=plan_for(
+            bart,
+            holding=[
+                {"act": "4"},
+                {"stat": "bond", "atLeast": 4},
+                {"not": {"flag": "encore-together"}},
+            ],
+            triggers=[("told-her-name", "open"), ("said-goodnight", "open")],
+        ),
     )
     prompt = prepare(
         bart,
@@ -916,6 +942,14 @@ def test_act4_star_pidge_hilton_hides_carried_and_includes_story_context() -> No
         flags={"encore-together": True},
         helps=["do-interview"],
         story=story,
+        plan=plan_for(
+            pidge,
+            holding=[
+                {"act": "4-star"},
+                {"not": {"goal": "star-headline"}},
+                {"flag": "encore-together"},
+            ],
+        ),
     )
     prompt = prepare(
         pidge,
@@ -974,6 +1008,15 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
         known=["bob-grows-herbs", "gordon-has-cheese"],
         met=["bob-marrow"],
         story=story,
+        plan=plan_for(
+            bob,
+            says=says,
+            holding=[
+                {"known": "bob-grows-herbs"},
+                {"known": "gordon-has-cheese"},
+                {"flag": "new-song-fresh"},
+            ],
+        ),
     )
     prompt = prepare(bob, conv, None, frozenset(["guitar"]), facts, says=says)
     cat_user = build_cat_options_messages(prompt)[1]["content"]
@@ -1100,7 +1143,12 @@ def test_evolving_attitude_and_memories_persist_and_feed_both_brains() -> None:
     res = client.post(
         "/dialogue/turn",
         headers=headers,
-        json={"character": "second-crow", "reply": "Sorry about earlier.", "carrying": []},
+        json={
+            "character": "second-crow",
+            "reply": "Sorry about earlier.",
+            "carrying": [],
+            "state": {"plan": {}},
+        },
     )
     assert res.status_code == 200
     events = _parse_sse(res.text)
@@ -1134,6 +1182,7 @@ def test_memory_sanitization_blocks_secret_name_leak() -> None:
 
 
 def _edgar_with_the_song(**kwargs: Any) -> Any:
+    edgar = load_characters()["second-crow"]
     facts = GameFacts(
         act="1",
         carrying=["map", "master-song"],
@@ -1145,9 +1194,12 @@ def _edgar_with_the_song(**kwargs: Any) -> Any:
             active=["Bring Edgar Allan Caw an original song"],
             carrying=["Map", "The Song Master's song"],
         ),
+        plan=PromptPlan()
+        if kwargs.get("fired")
+        else plan_for(edgar, triggers=[("heard-own-song", "open")]),
     )
     return prepare(
-        load_characters()["second-crow"],
+        edgar,
         Conversation(),
         None,
         frozenset(facts.carrying),

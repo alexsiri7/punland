@@ -187,10 +187,16 @@ def test_trigger_line_faithful_catches_dropped_proper_names() -> None:
 def test_secret_name_strips_unspoken_vocative_even_when_not_in_strangers() -> None:
     from punland_api.characters import load_characters
     from punland_api.conversation import Answer, Conversation, conclude, prepare
-    from punland_api.facts import GameFacts
+    from punland_api.facts import GameFacts, PromptPlan, condition_id
 
     bartender = load_characters()["bartender"]
-    facts = GameFacts(act="2", talked=["bartender"], strangers=[])
+    name_guard = next(p for p in bartender.must_not_reveal if "your name" in p.text.lower())
+    facts = GameFacts(
+        act="2",
+        talked=["bartender"],
+        strangers=[],
+        plan=PromptPlan(mustNotReveal=[condition_id(name_guard.when)] if name_guard.when else []),
+    )
     prompt = prepare(bartender, Conversation(), "Hey there!", facts=facts)
     assert prompt.hide_name is True
     answer = Answer(

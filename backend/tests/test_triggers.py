@@ -13,13 +13,14 @@ import httpx
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
+from plans import plan_for
 
 from punland_api import app as app_module
 from punland_api import config
 from punland_api.app import create_app
 from punland_api.characters import character_from
 from punland_api.conversation import Conversation, prepare
-from punland_api.facts import GameFacts
+from punland_api.facts import GameFacts, PromptPlan, TriggerPlan, condition_id
 from punland_api.model import Reply, RequestyModel, ToolCall
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
@@ -87,7 +88,12 @@ def fire(trigger: str) -> Reply:
 
 
 def facts(**more: Any) -> dict:
-    return {"carrying": ["broken-guitar"], "shown": ["convince-sheryl"], **more}
+    base: dict[str, Any] = {
+        "carrying": ["broken-guitar"],
+        "shown": ["convince-sheryl"],
+        "plan": {"triggers": [{"id": "saw-broken-guitar", "state": "open"}]},
+    }
+    return {**base, **more}
 
 
 @pytest.fixture
@@ -162,7 +168,10 @@ def test_a_json_trigger_that_was_not_offered_is_not_fired(client_for) -> None:
 
 
 def test_no_trigger_is_offered_once_fired_or_when_its_conditions_fail(client_for) -> None:
-    for state in (facts(fired=["sheryl-caw/saw-broken-guitar"]), facts(shown=["fix-guitar"])):
+    for state in (
+        facts(fired=["sheryl-caw/saw-broken-guitar"]),
+        facts(shown=["fix-guitar"], plan={"triggers": []}),
+    ):
         model = ToolModel(LINE, json.dumps(LINE))
         client = client_for(model)
         say(client, None, state)
@@ -201,6 +210,11 @@ def test_the_prompt_gives_the_objective_and_the_game_in_words() -> None:
             "reached": ["Talk to the Three Crows"],
             "carrying": ["Broken guitar"],
         },
+        plan=plan_for(
+            SHERYL,
+            holding=[{"has": "broken-guitar"}],
+            triggers=[("saw-broken-guitar", "open")],
+        ),
     )
     system = prepare(SHERYL, Conversation(), "Hi", facts=state).messages[0]["content"]
     assert "What the cat is trying to do: get a slot to play on your stage." in system
@@ -251,62 +265,6 @@ def test_a_call_without_its_argument_is_the_one_trigger_offered(client_for) -> N
     client = client_for(model)
     say(client, None, facts())
     assert say(client, "Here's my guitar!", facts())["fired"] == ["saw-broken-guitar"]
-
-
-@pytest.mark.parametrize(
-    ("carrying", "flags", "offered"),
-    [
-        # The guitar not left yet: he may take it in.
-        (["broken-guitar", "map"], {}, ["took-guitar"]),
-        # Left with him: he may hand it back; nothing to string it with yet.
-        (["map", "repair-ticket"], {"guitar-at-shop": True}, ["gave-guitar-back"]),
-        # Left with him, and the Mayor's hair brought: he strings it.
-        (["map", "repair-ticket", "mane-string"], {"guitar-at-shop": True}, ["strung-guitar"]),
-        # Brought together: he strings it there and then, without keeping the guitar first.
-        (["broken-guitar", "map", "mane-string"], {}, ["strung-guitar"]),
-        # Had back unstrung, then brought with the hair.
-        (["broken-guitar", "map", "mane-string"], {"guitar-at-shop": "back"}, ["strung-guitar"]),
-        # Strung, and Gordon's twenty brought: he hands it over mended.
-        (
-            ["map", "repair-ticket", "ingredient-money"],
-            {"guitar-at-shop": True, "guitar-strung": True},
-            ["mended-guitar"],
-        ),
-        # Mended: nothing left to do.
-        (["guitar", "map"], {"guitar-at-shop": False}, []),
-    ],
-)
-def test_the_shop_owner_is_offered_his_triggers_in_either_order(
-    carrying: list[str], flags: dict, offered: list[str]
-) -> None:
-    # Dialogue spec, "Objectives and triggers": the music shop's owner mends the guitar with the
-    # Mayor's hair, the guitar left with him first or brought with the hair.
-    from punland_api.characters import load_characters
-    from punland_api.eligibility import offered_triggers
-
-    owner = load_characters()["shop-owner"]
-    # The 20 the chef gave for the ingredients pays for the repair.
-    facts = GameFacts(carrying=carrying, flags=flags, act="1", stats={"money": 20})
-    assert [t.id for t in offered_triggers(owner, facts)] == offered
-
-
-def test_the_mayor_is_offered_her_trigger_until_she_has_given_her_approval() -> None:
-    # Dialogue spec, "Objectives and triggers": without a flat key the Mayor asks for one;
-    # once the cat has the flat key, she grants her official seal of approval, once.
-    from punland_api.characters import load_characters
-    from punland_api.eligibility import offered_triggers
-
-    mayor = load_characters()["mayor"]
-    no_key = GameFacts(carrying=["broken-guitar", "map"], act="1")
-    assert [t.id for t in offered_triggers(mayor, no_key)] == ["asked-for-key"]
-    with_key = GameFacts(carrying=["map", "gutter-lane-key"], act="1")
-    assert [t.id for t in offered_triggers(mayor, with_key)] == ["gave-mane"]
-    given = GameFacts(
-        carrying=["map", "gutter-lane-key", "mayors-approval"],
-        flags={"mane-given": True},
-        act="1",
-    )
-    assert offered_triggers(mayor, given) == ()
 
 
 def _elvis(extra_trigger: bool = False):
@@ -372,8 +330,23 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
         assert res.status_code == 200
         return res.json()
 
+    not_yet_first = condition_id([{"not": {"talked": "bartender"}}])
+    not_yet_second = condition_id([])
+
     # Opening turn below gate, hasn't talked to bartender -> first notYet entry holds.
-    ask_elvis(None, {"stats": {"score": 200}, "talked": []})
+    ask_elvis(
+        None,
+        {
+            "stats": {"score": 200},
+            "talked": [],
+            "plan": {
+                "triggers": [
+                    {"id": "join-band", "state": "notYet", "not_yet": not_yet_first},
+                    {"id": "share-gossip", "state": "open"},
+                ]
+            },
+        },
+    )
     opening_system = model.calls[0]["messages"][0]["content"]
     assert (
         'If the cat asks for this, it can\'t happen yet: "you to join his band". '
@@ -385,7 +358,19 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
     assert "tools" not in model.calls[0]
 
     # Reply turn below gate, still hasn't talked to bartender -> first notYet, no join-band enum.
-    ask_elvis("Will you join my band?", {"stats": {"score": 200}, "talked": []})
+    ask_elvis(
+        "Will you join my band?",
+        {
+            "stats": {"score": 200},
+            "talked": [],
+            "plan": {
+                "triggers": [
+                    {"id": "join-band", "state": "notYet", "not_yet": not_yet_first},
+                    {"id": "share-gossip", "state": "open"},
+                ]
+            },
+        },
+    )
     below_first = model.calls[1]
     assert (
         'If the cat asks for this, it can\'t happen yet: "you to join his band". '
@@ -400,7 +385,19 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
 
     # Reply turn below gate, talked to bartender -> falls through to second notYet entry,
     # and trailing period in text does not produce a double period.
-    ask_elvis("How about now?", {"stats": {"score": 399}, "talked": ["bartender"]})
+    ask_elvis(
+        "How about now?",
+        {
+            "stats": {"score": 399},
+            "talked": ["bartender"],
+            "plan": {
+                "triggers": [
+                    {"id": "join-band", "state": "notYet", "not_yet": not_yet_second},
+                    {"id": "share-gossip", "state": "open"},
+                ]
+            },
+        },
+    )
     below_second = model.calls[2]
     prompt_second = below_second["messages"][0]["content"]
     assert (
@@ -417,7 +414,19 @@ def test_not_yet_prompt_when_gate_fails_and_when_gate_holds(
     assert enum2 == ["share-gossip"]
 
     # Reply turn at score 400 -> gate holds, join-band is offered, notYet is omitted.
-    ask_elvis("Join my band!", {"stats": {"score": 400}, "talked": ["bartender"]})
+    ask_elvis(
+        "Join my band!",
+        {
+            "stats": {"score": 400},
+            "talked": ["bartender"],
+            "plan": {
+                "triggers": [
+                    {"id": "join-band", "state": "open"},
+                    {"id": "share-gossip", "state": "open"},
+                ]
+            },
+        },
+    )
     at_gate = model.calls[3]
     prompt_gate = at_gate["messages"][0]["content"]
     assert "can't happen yet" not in prompt_gate
@@ -442,7 +451,19 @@ def test_not_yet_with_only_gated_trigger_sends_no_tools(
             json={
                 "character": "elvis-parsley",
                 "reply": reply,
-                "state": {"stats": {"score": 150}, "talked": ["bartender"]},
+                "state": {
+                    "stats": {"score": 150},
+                    "talked": ["bartender"],
+                    "plan": {
+                        "triggers": [
+                            {
+                                "id": "join-band",
+                                "state": "notYet",
+                                "not_yet": condition_id([]),
+                            }
+                        ]
+                    },
+                },
             },
         )
         assert res.status_code == 200
@@ -450,11 +471,9 @@ def test_not_yet_with_only_gated_trigger_sends_no_tools(
     assert "buzz around town" in model.calls[1]["messages"][0]["content"]
 
 
-def test_a_game_sending_no_facts_gets_every_gated_triggers_not_yet(
+def test_every_planned_not_yet_trigger_appears_in_the_prompt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # A game that sends no `state` (`facts=None`) falls back to an empty `GameFacts`, so every
-    # gated trigger's `when` fails and its first holding `notYet` is told (with no tools offered).
     character = character_from(
         {
             "name": "Elvis Parsley",
@@ -488,11 +507,33 @@ def test_a_game_sending_no_facts_gets_every_gated_triggers_not_yet(
     model = ToolModel(LINE, LINE)
     client = TestClient(create_app(settings(), model=model))
 
+    # A game sending no `state` gets the canned line with reason="unavailable" and no model call.
+    no_state = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "elvis-parsley", "reply": "Join my band?"},
+    )
+    assert no_state.status_code == 200
+    assert no_state.json()["reason"] == "unavailable"
+    assert no_state.json()["line"] == "Come back later, kid."
+    assert model.calls == []
+
+    # With a plan naming both notYet triggers, both reasons are rendered with no tools.
+    plan = {
+        "triggers": [
+            {
+                "id": "join-band",
+                "state": "notYet",
+                "not_yet": condition_id([{"not": {"talked": "bartender"}}]),
+            },
+            {"id": "lend-amp", "state": "notYet", "not_yet": condition_id([])},
+        ]
+    }
     for reply in (None, "Join my band and lend me your amp?"):
         res = client.post(
             "/dialogue/turn",
             headers=PLAYER,
-            json={"character": "elvis-parsley", "reply": reply},
+            json={"character": "elvis-parsley", "reply": reply, "state": {"plan": plan}},
         )
         assert res.status_code == 200
 
@@ -518,7 +559,15 @@ def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_ope
     from punland_api.eligibility import objective_done
 
     elvis = _elvis(extra_trigger=False)
-    below = GameFacts(stats={"score": 100}, talked=["bartender"], spent=[], pending=[])
+    below = GameFacts(
+        stats={"score": 100},
+        talked=["bartender"],
+        spent=[],
+        pending=[],
+        plan=PromptPlan(
+            triggers=(TriggerPlan(id="join-band", state="notYet", not_yet=condition_id([])),)
+        ),
+    )
     # While notYet holds, Elvis is not done: his prompt must not claim everything is settled.
     assert not objective_done(elvis, below)
     below_prompt = prepare(elvis, Conversation(), "Join?", facts=below)
@@ -533,13 +582,14 @@ def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_ope
         fired=["elvis-parsley/join-band"],
         spent=["elvis-parsley/join-band"],
         pending=[],
+        plan=PromptPlan(),
     )
     assert objective_done(elvis, spent)
     spent_prompt = prepare(elvis, Conversation(), "Hi!", facts=spent)
     assert "can't happen yet" not in spent_prompt.messages[0]["content"]
     assert "buzz around town" not in spent_prompt.messages[0]["content"]
 
-    # When no notYet entry's `when` holds, nothing is emitted.
+    # When no notYet entry's `when` holds (plan has state="later"), nothing is emitted.
     picky = character_from(
         {
             "name": "Picky",
@@ -557,7 +607,15 @@ def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_ope
         "picky",
         "picky.json",
     )
-    prompt = prepare(picky, Conversation(), "Deal?", facts=GameFacts(stats={"score": 100}))
+    prompt = prepare(
+        picky,
+        Conversation(),
+        "Deal?",
+        facts=GameFacts(
+            stats={"score": 100},
+            plan=PromptPlan(triggers=(TriggerPlan(id="deal", state="later"),)),
+        ),
+    )
     assert "can't happen yet" not in prompt.messages[0]["content"]
 
 
@@ -634,6 +692,9 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
     model = ToolModel(LINE, LINE, LINE)
     client = TestClient(create_app(settings(), model=model))
 
+    not_yet_first = condition_id([{"not": {"talked": "bartender"}}])
+    not_yet_second = condition_id([])
+
     # Open the chat and say a line so showing happens mid-chat.
     res = client.post(
         "/dialogue/turn",
@@ -648,6 +709,12 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
                 "fired": [],
                 "spent": [],
                 "pending": [],
+                "plan": {
+                    "triggers": [
+                        {"id": "join-band", "state": "notYet", "not_yet": not_yet_first},
+                        {"id": "admire-map", "state": "open"},
+                    ]
+                },
             },
         },
     )
@@ -669,6 +736,12 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
                 "fired": [],
                 "spent": [],
                 "pending": [],
+                "plan": {
+                    "triggers": [
+                        {"id": "join-band", "state": "notYet", "not_yet": not_yet_first},
+                        {"id": "admire-map", "state": "open"},
+                    ]
+                },
             },
         },
     )
@@ -702,6 +775,11 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
                 "fired": ["elvis-parsley/admire-map"],
                 "spent": ["elvis-parsley/admire-map"],
                 "pending": [],
+                "plan": {
+                    "triggers": [
+                        {"id": "join-band", "state": "notYet", "not_yet": not_yet_second},
+                    ]
+                },
             },
         },
     )
@@ -720,7 +798,14 @@ def test_not_yet_and_showing_work_together(monkeypatch: pytest.MonkeyPatch) -> N
         elvis,
         Conversation(),
         None,
-        facts=GameFacts(carrying=["guitar"], stats={"score": 200}, talked=["bartender"]),
+        facts=GameFacts(
+            carrying=["guitar"],
+            stats={"score": 200},
+            talked=["bartender"],
+            plan=PromptPlan(
+                triggers=(TriggerPlan(id="join-band", state="notYet", not_yet=not_yet_second),)
+            ),
+        ),
         showing="Guitar",
         fired="join-band",
     )

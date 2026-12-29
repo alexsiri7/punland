@@ -107,8 +107,16 @@ def test_what_a_character_said_goes_into_the_song() -> None:
 
     model = Both()
     with client(model) as c:
-        c.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": None})
-        c.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": "Hi, officer."})
+        c.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": "cop", "reply": None, "state": {"plan": {}}},
+        )
+        c.post(
+            "/dialogue/turn",
+            headers=PLAYER,
+            json={"character": "cop", "reply": "Hi, officer.", "state": {"plan": {}}},
+        )
         cop = {"id": "cop", "name": "Beet cop", "kind": "character", "notes": []}
         res = compose(c, picks=[cop, *PICKS[1:]])
     assert res.json() == {"lines": LINES}

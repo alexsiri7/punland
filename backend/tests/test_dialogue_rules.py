@@ -36,7 +36,9 @@ def answer() -> dict:
 
 def turn(client: TestClient, character: str, reply: str | None = None) -> dict:
     res = client.post(
-        "/dialogue/turn", headers=PLAYER, json={"character": character, "reply": reply}
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": character, "reply": reply, "state": {"plan": {}}},
     )
     assert res.status_code == 200
     return res.json()
@@ -186,7 +188,7 @@ def test_players_have_their_own_conversations() -> None:
     client.post(
         "/dialogue/turn",
         headers=signed_in("0b9d4a77-1e2f-4c3a-8b6d-5e4f3a2c1d0e"),
-        json={"character": "cop"},
+        json={"character": "cop", "state": {"plan": {}}},
     )
     assert not any("kazoo" in m["content"] for m in model.calls[0])
 
@@ -246,7 +248,9 @@ def test_overlapping_turns_are_both_remembered() -> None:
 
             async def send(reply: str | None) -> dict:
                 res = await client.post(
-                    "/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": reply}
+                    "/dialogue/turn",
+                    headers=PLAYER,
+                    json={"character": "cop", "reply": reply, "state": {"plan": {}}},
                 )
                 assert res.status_code == 200
                 return res.json()

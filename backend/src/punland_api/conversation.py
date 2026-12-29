@@ -49,7 +49,6 @@ from .eligibility import (
     asked_of,
     deal_states,
     has_unspent_triggers,
-    knowledge_active,
     met_before,
     not_yet_for,
     not_yet_triggers,
@@ -63,7 +62,7 @@ from .eligibility import (
     trigger_by_id,
     unlocked_hints,
 )
-from .facts import GameFacts, LatestSong, Objective, all_hold
+from .facts import GameFacts, LatestSong, Objective, in_force, plan_of
 from .model import ATTITUDES, GESTURES, MOODS, OPTION_KINDS, Reply, ToolCall
 
 # Up to MAX_FIRES triggers/deals may fire in one reply, in order (#536).
@@ -1353,15 +1352,16 @@ def with_picked(
 
 def sheet_text(character: Character, facts: GameFacts) -> str:
     """The character's sheet for this game state: its base `sheet` plus any `situation`,
-    `knowsText` and `mustNotReveal` parts whose `when` conditions hold (#532)."""
+    `knowsText` and `mustNotReveal` parts named in `facts.plan` (#532, #547)."""
+    plan = plan_of(facts)
     parts = [character.sheet]
-    situations = [p.text for p in character.situation if all_hold(facts, p.when)]
+    situations = [p.text for p in character.situation if in_force(plan.situation, p.when)]
     if situations:
         parts.append("\n".join(situations))
-    knows = [p.text for p in character.knows_text if all_hold(facts, p.when)]
+    knows = [p.text for p in character.knows_text if in_force(plan.knowsText, p.when)]
     if knows:
         parts.append(f"What you know: {' '.join(knows)}")
-    must_not = [p.text for p in character.must_not_reveal if all_hold(facts, p.when)]
+    must_not = [p.text for p in character.must_not_reveal if in_force(plan.mustNotReveal, p.when)]
     if must_not:
         parts.append(f"What you must not reveal: {' '.join(must_not)}")
     return "\n\n".join(parts)
@@ -1456,9 +1456,8 @@ def _cat_known_ledger(character: Character, facts: GameFacts, hide_name: bool) -
             known_people.append(name)
     if known_people:
         out.append(f"- People the cat has met and knows by name: {_listed(known_people, 20)}.")
-    known_facts = [
-        k.fact for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)
-    ]
+    told_ids = frozenset(plan_of(facts).told)
+    known_facts = [k.fact for k in character.knowledge if k.id in told_ids]
     if known_facts:
         out.append(f"- Facts the cat already knows: {_capped(' '.join(known_facts), 360)}")
     return out
@@ -1466,13 +1465,16 @@ def _cat_known_ledger(character: Character, facts: GameFacts, hide_name: bool) -
 
 def _standing_rules(character: Character, facts: GameFacts, sub: Callable[[str], str]) -> list[str]:
     """What the character must say this turn, and what it knows right now."""
+    plan = plan_of(facts)
     rules = [
         f"MANDATORY THIS TURN — You must say this, in your own words: {sub(must.line)}"
         for must in character.must_say
-        if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
+        if must.unless_carrying not in facts.carrying and in_force(plan.must_say, must.when)
     ]
     rules.extend(
-        f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
+        f"Right now: {sub(brief.line)}"
+        for brief in character.brief
+        if in_force(plan.brief, brief.when)
     )
     return rules
 
@@ -1793,8 +1795,11 @@ def _npc_only_model(
 
     Contains ZERO unasked Cat quest/objective lists so the NPC cannot leak Cat-private goals.
     """
+    plan = plan_of(facts)
     lines = [
-        f"What you want for yourself: {g.line}" for g in character.goals if all_hold(facts, g.when)
+        f"What you want for yourself: {g.line}"
+        for g in character.goals
+        if in_force(plan.goals, g.when)
     ]
     can = answers(character, facts)
     if can:
@@ -1840,7 +1845,8 @@ def _npc_only_model(
             + "; ".join(by_trigger)
             + ": you can help only in the ways your triggers say."
         )
-    told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
+    told_ids = frozenset(plan.told)
+    told = [k for k in character.knowledge if k.id in told_ids]
     if told:
         lines.append(
             "You, or someone, already told the cat: "
@@ -1989,17 +1995,13 @@ def _remaining_trigger_ids(
     if just_fired is not None:
         spent = spent | {f"{character.id}/{just_fired.id}"}
     pending = frozenset(facts.pending or ())
+    tp_ids = frozenset(tp.id for tp in plan_of(facts).triggers)
     ids: set[str] = set()
     for t in character.triggers:
         key = f"{character.id}/{t.id}"
         if key in spent:
             continue
-        if (
-            facts.spent is None
-            or key in pending
-            or all_hold(facts, t.when)
-            or not_yet_for(t, facts) is not None
-        ):
+        if facts.spent is None or key in pending or t.id in tp_ids:
             ids.add(t.id)
     for deal, fact in deal_states(character, facts):
         if just_fired is not None and just_fired.id == f"{DEAL_GIVE_PREFIX}{deal.id}":
@@ -2020,9 +2022,10 @@ def _cat_scene_notes(character: Character, facts: GameFacts | None) -> tuple[str
     """
     if facts is None or not character.brief:
         return ()
+    plan = plan_of(facts)
     notes: list[str] = []
     for entry in character.brief:
-        if not all_hold(facts, entry.when):
+        if not in_force(plan.brief, entry.when):
             continue
         lower = entry.line.lower()
         if any(hint in lower for hint in _CAT_OPTION_BRIEF_HINTS):
@@ -2052,9 +2055,10 @@ def _cat_world_facts(says: tuple[Says, ...], facts: GameFacts) -> tuple[str, ...
     """
     if not says:
         return ()
+    plan = plan_of(facts)
     out: list[str] = []
     for entry in says:
-        if not all_hold(facts, entry.when):
+        if not in_force(plan.says, entry.when):
             continue
         text = entry.text.strip()
         if not text:
@@ -2193,9 +2197,8 @@ def _build_cat_context(
         name = facts._names.get(cid)
         if name and name not in known_people:
             known_people.append(name)
-    known_facts = tuple(
-        k.fact for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)
-    )
+    told_ids = frozenset(plan_of(facts).told)
+    known_facts = tuple(k.fact for k in character.knowledge if k.id in told_ids)
     band = facts.band_name
     # Exclude answer-*/refer-* triggers (whose condition embeds unspoken k.fact) and any trigger
     # whose condition names another character the cat hasn't met yet (e.g. explained-rules).
@@ -2749,12 +2752,18 @@ STATE_MAX_CHARS = 8000
 
 def _has_secret_name(character: Character, facts: GameFacts) -> bool:
     """Whether an active `mustNotReveal` entry forbids revealing this character's name, or
-    a name-reveal trigger (`told-her-name`) has not fired yet."""
+    a name-reveal trigger (`told-her-name`) is open and not spent yet."""
+    plan = plan_of(facts)
     if any(
-        "your name" in p.text.lower() and all_hold(facts, p.when) for p in character.must_not_reveal
+        "your name" in p.text.lower() and in_force(plan.mustNotReveal, p.when)
+        for p in character.must_not_reveal
     ):
         return True
-    return any(t.id == "told-her-name" and all_hold(facts, t.when) for t in character.triggers)
+    spent = spent_keys(facts)
+    return any(
+        tp.id == "told-her-name" and tp.state == "open" and f"{character.id}/{tp.id}" not in spent
+        for tp in plan.triggers
+    )
 
 
 def npc_model(
@@ -2768,8 +2777,11 @@ def npc_model(
     """The character's own goals, and the cat's open questions: those it can answer, with what it
     may say, those it can't, and what it already told him (docs/CONVERSATIONS.md, "How the prompt
     is built")."""
+    plan = plan_of(facts)
     lines = [
-        f"What you want for yourself: {g.line}" for g in character.goals if all_hold(facts, g.when)
+        f"What you want for yourself: {g.line}"
+        for g in character.goals
+        if in_force(plan.goals, g.when)
     ]
     can = answers(character, facts)
     if can:
@@ -2806,7 +2818,8 @@ def npc_model(
             "only if this prompt says they do."
         )
     lines.extend(objectives_prompt(character, facts, can, hinted=hinted, laddered=laddered))
-    told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
+    told_ids = frozenset(plan.told)
+    told = [k for k in character.knowledge if k.id in told_ids]
     if told:
         lines.append(
             "You, or someone, already told the cat: "
@@ -3123,7 +3136,7 @@ def deals_brief(
                 f"{DEAL_REVEAL_PREFIX}{deal.id}."
             )
         elif fact.state == "stated":
-            entry = not_yet_for(deal, facts)
+            entry = not_yet_for(deal, fact.not_yet)
             if entry is not None:
                 text = with_band_name(entry.text.strip(), facts.band_name, quoted=True)
                 sentence = text if text[-1] in ".!?" else f"{text}."
@@ -3320,10 +3333,11 @@ def game_state(
         where = "; ".join(f"{w.name}: {w.where}" for w in entries)
         told_where = f"- Where people in town are right now: {where}."
         where_lines.append(_capped(told_where, where_limit))
+    plan = plan_of(facts)
     says_lines = [
         f"- {with_band_name(line.text, facts.band_name, quoted=True)}"
         for line in says
-        if all_hold(facts, line.when)
+        if in_force(plan.says, line.when)
     ]
     total = COMPACT_STATE_TOTAL_CHARS if compact else STATE_MAX_CHARS
     room = total - sum(len(line) + 1 for line in (*where_lines, *says_lines))

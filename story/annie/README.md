@@ -35,7 +35,24 @@ ANNIE_API_TOKEN=<game-export token> ANNIE_PROJECT_ID=<project-id> node scripts/s
 ```
 
 [`scripts/story-sync.mjs`](../../scripts/story-sync.mjs) fetches Annie's game export and writes it
-where [`.annie-bundle`](../../.annie-bundle) says. It writes the files as exported and deletes any
+where [`.annie-bundle`](../../.annie-bundle) says, and synthesises
+`frontend/src/content/sheets.json` (the sheet condition lists without prose, used by the engine's
+prompt compiler). To rebuild `sheets.json` alone from the repo's packaged character sheets without
+calling Annie, run:
+
+```bash
+node scripts/story-sync.mjs --sheets
+```
+
+If a sync changes conditions touched by eval states in `backend/evals/`, regenerate
+`backend/evals/plans.json`:
+
+```bash
+cd backend && punland-evals --write-states
+cd frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
+```
+
+`story-sync.mjs` writes the files as exported and deletes any
 `.json` file the export lacks from the folders mapped there, so **review the diff before
 committing and restore what only this repository holds**. Known so far: the phone map in
 `content/worlds.json`, and `status` and the order of the models in `assets/models.json`.

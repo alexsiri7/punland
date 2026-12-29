@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 
 from punland_api.characters import load_characters, load_hints, load_says
-from punland_api.facts import GameFacts, all_hold
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_CONTENT = REPO_ROOT / "backend" / "src" / "punland_api" / "content"
@@ -80,37 +79,14 @@ def test_p0_content_invariants() -> None:
     assert len(colonel_asks) == 3
     assert len(set(colonel_asks)) == 3
 
-    # Bartender guards Nina's name in Acts 1, 2, and 3, and Act 1/2 briefs don't leak into Act 4.
+    # Bartender has a name guard in mustNotReveal, and Act 1-3 briefs keep their gates on the sheet.
     bartender = characters["bartender"]
-    for act in ("1", "2", "3"):
-        active_mnr = [
-            p.text for p in bartender.must_not_reveal if all_hold(GameFacts(act=act), p.when)
-        ]
-        assert any("name" in text.lower() for text in active_mnr), (
-            f"missing name guard in act {act}"
-        )
-
-    act4_facts = GameFacts(
-        act="4",
-        goals=["clear-name", "play-prime-slot"],
-        flags={"first-show-played": True, "drank-milk": True},
-    )
-    starchy_cleared = [b for b in characters["starchy"].brief if {"goal": "clear-name"} in b.when]
-    assert starchy_cleared
-    assert not any(all_hold(act4_facts, b.when) for b in starchy_cleared)
-
-    husk_prime = [b for b in characters["husk"].brief if {"goal": "play-prime-slot"} in b.when]
-    assert husk_prime
-    assert not any(all_hold(act4_facts, b.when) for b in husk_prime)
-
-    shop_pawn_goals = [
+    assert any("name" in p.text.lower() for p in bartender.must_not_reveal)
+    assert [b for b in characters["starchy"].brief if {"goal": "clear-name"} in b.when]
+    assert [b for b in characters["husk"].brief if {"goal": "play-prime-slot"} in b.when]
+    assert [
         g
         for g in characters["shop-owner"].goals
         if {"not": {"flag": "jimi-guitar-redeemed"}} in g.when
     ]
-    assert shop_pawn_goals
-    assert not any(all_hold(act4_facts, g.when) for g in shop_pawn_goals)
-
-    bartender_milk = [b for b in bartender.brief if {"flag": "drank-milk"} in b.when]
-    assert bartender_milk
-    assert not any(all_hold(act4_facts, b.when) for b in bartender_milk)
+    assert [b for b in bartender.brief if {"flag": "drank-milk"} in b.when]

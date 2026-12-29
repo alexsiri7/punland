@@ -486,11 +486,12 @@ def test_chat_turns_are_limited_per_account() -> None:
     app = create_app(settings(account_turns_per_day=2), model=model, rules=[])
     me = signed_in("chatty")
     with TestClient(app) as client:
+        turn = {"character": "cop", "state": {"plan": {}}}
         for _ in range(3):
-            res = client.post("/dialogue/turn", headers=me, json={"character": "cop"})
+            res = client.post("/dialogue/turn", headers=me, json=turn)
             assert res.status_code == 200
         assert len(calls) == 2
-        client.post("/dialogue/turn", headers=signed_in("other"), json={"character": "cop"})
+        client.post("/dialogue/turn", headers=signed_in("other"), json=turn)
         assert len(calls) == 3
 
 
@@ -508,17 +509,18 @@ def test_the_dev_site_has_its_own_ten_times_larger_allowance() -> None:
         settings(account_turns_per_day=2, account_model_calls=2), model=model, rules=[]
     )
     with TestClient(app) as client:
+        turn = {"character": "cop", "state": {"plan": {}}}
         live = signed_in("chatty")
         for _ in range(2):
-            client.post("/dialogue/turn", headers=live, json={"character": "cop"})
+            client.post("/dialogue/turn", headers=live, json=turn)
         assert len(calls) == 2
         # Live turns spent: the dev site's session, the same account, still has 20 of its own.
         dev = signed_in("chatty", site=auth.DEV)
         for _ in range(21):
-            client.post("/dialogue/turn", headers=dev, json={"character": "cop"})
+            client.post("/dialogue/turn", headers=dev, json=turn)
         assert len(calls) == 22
         # And the dev site's turns spent none of the live site's.
-        client.post("/dialogue/turn", headers=live, json={"character": "cop"})
+        client.post("/dialogue/turn", headers=live, json=turn)
         assert len(calls) == 22
 
 
@@ -580,7 +582,7 @@ def test_id_token_sign_in_issues_dev_session_for_collaborator_and_refuses_others
             client.post(
                 "/dialogue/prompt",
                 headers=bearer(dev_session, DEV_APP),
-                json={"character": "bartender", "reply": "Hi."},
+                json={"character": "bartender", "reply": "Hi.", "state": {"plan": {}}},
             ).status_code
             == 200
         )

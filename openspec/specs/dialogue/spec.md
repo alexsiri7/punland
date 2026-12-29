@@ -53,7 +53,7 @@ A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in a
 - THEN no drawer opens as it starts: the lines show over the speakers and the walk is seen in the room, and the drawer opens when the talk comes
 
 ### Requirement: The prompt from the NPC model
-An improvising character SHALL be told its holding goals, the open questions it can answer or point him on with, and what he already knows of what it can tell (docs/CONVERSATIONS.md). His other open questions SHALL be left out, covered by one rule: never invent, admit not knowing. The browser SHALL name questions and knowledge only by id; their words come from the sheet. Only the parts of a sheet whose conditions hold SHALL be in the prompt, and common knowledge MAY be limited to acts.
+The game SHALL work out which parts of a character's sheet, which deals and in what state, and which world facts apply, and send them by id; the backend SHALL turn them into the prompt from the character's sheet, adding only its persona, the answer format and the tools, and SHALL refuse ids the sheet doesn't have. An improvising character SHALL be told its holding goals, open questions it can answer or point on with, and what it already told (docs/CONVERSATIONS.md), leaving other questions out.
 
 #### Scenario: An open question the character can answer
 - GIVEN the cat has an open question that the character's knowledge answers
@@ -75,6 +75,17 @@ An improvising character SHALL be told its holding goals, the open questions it 
 #### Scenario: Act-limited common knowledge
 - GIVEN common knowledge limited to act 1
 - THEN an act 2 character is not offered it and does not get it as already told
+
+#### Scenario: An id the sheet doesn't have
+- GIVEN a turn's prompt plan names a condition, trigger, answer, hint or deal id that the character's sheet (or the world's `says` or hints) doesn't have
+- WHEN the game sends the turn to the backend
+- THEN the backend refuses it with HTTP 400 naming the unknown ids without calling the model or spending a turn
+- AND the game drops those ids from the plan and asks again once without them
+
+#### Scenario: A game from before the plan
+- GIVEN a `/dialogue/turn` request carries no prompt plan
+- WHEN the backend handles it
+- THEN it answers with the character's canned line and `reason: "unavailable"`, without calling the model or spending a turn
 
 ### Requirement: Showing a character an item
 In a conversation the player SHALL be able to show any carried item at any turn. Showing is a fact of the game: a trigger or deal that takes the item fires at once without the AI's judgement, and the character voices its reaction (its line without the AI). Using an item on a character in the room that no interaction or trigger of the character takes SHALL open the character's conversation with the item shown.
@@ -461,7 +472,7 @@ The view SHALL cut into and out of a close-up, with no camera move between the r
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY gate brief, must-say, goal and trigger lines on the engine's conditions. Each turn SHALL carry the player's game state, briefing the character with exactly the lines whose conditions hold; the state SHALL only choose among the sheet's lines, never add one. The backend SHALL read every condition the game reads, the same way; a character sheet with a condition the backend doesn't know SHALL be refused when loaded.
+A character's sheet MAY gate brief, must-say, goal and trigger lines on the engine's conditions. Each turn SHALL carry the game's compiled prompt plan, briefing the character with exactly the lines whose condition ids the plan includes; the client SHALL only choose among the sheet's lines by id, never add one. The game SHALL evaluate every condition and the backend SHALL never evaluate conditions itself; a character sheet with a condition the backend doesn't know SHALL be refused when loaded.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached
@@ -475,8 +486,8 @@ A character's sheet MAY gate brief, must-say, goal and trigger lines on the engi
 
 #### Scenario: A sheet with a rank condition
 - GIVEN a character sheet with a brief line gated on a ranking place
-- WHEN the player talks to it with the ranking's placed entries in the turn's facts
-- THEN the brief line holds if and only if the entry is placed at that rank or better
+- WHEN the game compiles the turn's prompt plan
+- THEN the brief line's condition id is in the plan if and only if the entry is placed at that rank or better
 
 #### Scenario: A sheet with an unknown condition
 - GIVEN a character sheet with a `when` condition the backend does not know

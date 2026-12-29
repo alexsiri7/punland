@@ -12,7 +12,14 @@ from punland_api.conversation import (
     scripted,
     with_picked,
 )
-from punland_api.facts import GameFacts
+from punland_api.facts import GameFacts, PromptPlan, TriggerPlan
+
+OPEN_PLAN = PromptPlan(
+    triggers=[
+        TriggerPlan(id="explained-rules", state="open"),
+        TriggerPlan(id="took-guitar", state="open"),
+    ]
+)
 
 EDGAR = character_from(
     {
@@ -52,7 +59,7 @@ def test_a_marked_option_carries_the_trigger_it_sets_off() -> None:
 
 def test_the_model_is_told_which_triggers_an_option_may_set_off_even_on_an_opening() -> None:
     # Requirement: the replies are marked as they are made, the opening's too.
-    prompt = prepare(EDGAR, Conversation(), None, facts=GameFacts())
+    prompt = prepare(EDGAR, Conversation(), None, facts=GameFacts(plan=OPEN_PLAN))
     system = prompt.messages[0]["content"]
     assert '"(trigger: <id>)"' in system
     assert "- explained-rules:" in system
@@ -62,7 +69,7 @@ def test_the_model_is_told_which_triggers_an_option_may_set_off_even_on_an_openi
 
 def test_picking_a_marked_option_fires_its_trigger_and_the_model_only_voices_it() -> None:
     # Requirement: the trigger worked out when the reply was made fires when it is picked.
-    facts = GameFacts()
+    facts = GameFacts(plan=OPEN_PLAN)
     first = prepare(EDGAR, Conversation(), "Hi.", facts=facts)
     conv, outcome = conclude(
         Conversation(),
@@ -88,12 +95,12 @@ def test_picking_a_marked_option_fires_its_trigger_and_the_model_only_voices_it(
 
 def test_a_reply_typed_differently_or_a_spent_trigger_fires_nothing() -> None:
     # Requirement: only the very option picked, while its trigger may still fire, sets it off.
-    first = prepare(EDGAR, Conversation(), "Hi.", facts=GameFacts())
+    first = prepare(EDGAR, Conversation(), "Hi.", facts=GameFacts(plan=OPEN_PLAN))
     conv, _ = conclude(
         Conversation(), first, answer("Rules? (trigger: explained-rules)", "Hm.", "Bye. (leave)")
     )
-    assert prepare(EDGAR, conv, "Tell me the rules", facts=GameFacts()).picked is None
-    spent = GameFacts(fired=["second-crow/explained-rules"])
+    assert prepare(EDGAR, conv, "Tell me the rules", facts=GameFacts(plan=OPEN_PLAN)).picked is None
+    spent = GameFacts(fired=["second-crow/explained-rules"], plan=OPEN_PLAN)
     assert prepare(EDGAR, conv, "Rules?", facts=spent).picked is None
 
 

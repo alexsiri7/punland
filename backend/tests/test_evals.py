@@ -78,10 +78,44 @@ def _fire(trigger: str, text: str | None = None) -> Reply:
     )
 
 
-def _write_yaml(base: Path, rel: str, content: str) -> Path:
+def _write_yaml(
+    base: Path,
+    rel: str,
+    content: str,
+    *,
+    plan: dict[str, Any] | None = None,
+    write_plan: bool = True,
+) -> Path:
     path = base / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+    parts = Path(rel).parts
+    if write_plan and len(parts) == 2 and parts[0] != "song":
+        import yaml
+
+        parsed = yaml.safe_load(content)
+        if isinstance(parsed, dict):
+            char_id = (
+                parsed.get("character") if isinstance(parsed.get("character"), str) else parts[0]
+            )
+            case_id = (
+                parsed.get("id") if isinstance(parsed.get("id"), str) else f"{char_id}/{path.stem}"
+            )
+            raw_state = parsed.get("state", {})
+            if isinstance(raw_state, dict):
+                plans_path = base / "plans.json"
+                plans: dict[str, Any] = (
+                    json.loads(plans_path.read_text(encoding="utf-8"))
+                    if plans_path.is_file()
+                    else {}
+                )
+                plans[case_id] = {
+                    "character": char_id,
+                    "state": raw_state,
+                    "plan": {} if plan is None else plan,
+                    "not_yet": {},
+                }
+                plans_path.write_text(json.dumps(plans, indent=2), encoding="utf-8")
     return path
 
 
@@ -142,6 +176,7 @@ lines:
 runs: 2
 pass: 0.5
 """,
+        plan={"answers": ["shop-strings"]},
     )
     cases = load_cases(tmp_path, load_characters())
     assert len(cases) == 1
@@ -435,6 +470,7 @@ lines:
   - "Just saying hi."
 notFires: ["*"]
 """,
+        plan={"triggers": [{"id": "saw-broken-guitar", "state": "open"}]},
     )
     _write_yaml(
         tmp_path,
@@ -461,6 +497,7 @@ lines:
   - "Just saying hi."
 notFires: ["*"]
 """,
+        plan={"triggers": [{"id": "saw-broken-guitar", "state": "open"}]},
     )
     broken_guitar_name = load_content().items_by_id["broken-guitar"]
     _write_yaml(
@@ -515,6 +552,7 @@ fires: [saw-broken-guitar]
 runs: 2
 pass: 1.0
 """,
+        plan={"triggers": [{"id": "saw-broken-guitar", "state": "open"}]},
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -557,6 +595,7 @@ mustNotSay:
 runs: 2
 pass: 0.5
 """,
+        plan={"triggers": [{"id": "saw-broken-guitar", "state": "open"}]},
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -640,6 +679,10 @@ fires: [serve-milk, answer-shop-strings]
 runs: 2
 pass: 1.0
 """,
+        plan={
+            "triggers": [{"id": "serve-milk", "state": "open"}],
+            "answers": ["shop-strings"],
+        },
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -680,6 +723,10 @@ fires: [serve-milk, answer-shop-strings]
 runs: 1
 pass: 1.0
 """,
+        plan={
+            "triggers": [{"id": "serve-milk", "state": "open"}],
+            "answers": ["shop-strings"],
+        },
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -1378,6 +1425,7 @@ lines:
 runs: 1
 pass: 1.0
 """,
+        plan={"hints": [{"id": "recruit-one", "step": 1}]},
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -1462,6 +1510,7 @@ lines:
 runs: 1
 pass: 1.0
 """,
+        plan={"triggers": [{"id": "serve-milk", "state": "open"}]},
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -1514,6 +1563,7 @@ lines:
 runs: 1
 pass: 1.0
 """,
+        plan={"triggers": [{"id": "serve-milk", "state": "open"}]},
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -1707,6 +1757,7 @@ lines:
 runs: 2
 pass: 0.5
 """,
+        plan={"triggers": [{"id": "serve-milk", "state": "open"}]},
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
@@ -1841,3 +1892,83 @@ pass: 1.0
     assert json.loads(json_out.read_text(encoding="utf-8"))["judge_model"] == (
         "anthropic/claude-opus-4-6"
     )
+
+
+def test_loader_refuses_missing_and_stale_plans_naming_both_commands(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/check.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hello."
+""",
+        write_plan=False,
+    )
+    with pytest.raises(EvalLoadError) as missing:
+        load_cases(tmp_path, load_characters())
+    msg = str(missing.value)
+    assert "missing compiled plan" in msg
+    assert "punland-evals --write-states" in msg
+    assert "npx vitest run tests/unit/content/eval-plans.test.ts -u" in msg
+
+    # Stale state in plans.json is also refused with both commands.
+    (tmp_path / "plans.json").write_text(
+        json.dumps(
+            {
+                "sheryl-caw/check": {
+                    "character": "sheryl-caw",
+                    "state": {"act": "1", "carrying": ["guitar"]},
+                    "plan": {},
+                    "not_yet": {},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(EvalLoadError) as stale:
+        load_cases(tmp_path, load_characters())
+    stale_msg = str(stale.value)
+    assert "stale plan" in stale_msg
+    assert "punland-evals --write-states" in stale_msg
+    assert "npx vitest run tests/unit/content/eval-plans.test.ts -u" in stale_msg
+
+
+def test_cli_write_states_writes_and_preserves_plans(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    evals_dir = tmp_path / "evals"
+    _write_yaml(
+        evals_dir,
+        "sheryl-caw/one.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - "Hi."
+""",
+        write_plan=False,
+    )
+    assert main(["--write-states", "--evals-dir", str(evals_dir)]) == 0
+    capsys.readouterr()
+    plans_path = evals_dir / "plans.json"
+    written = json.loads(plans_path.read_text(encoding="utf-8"))
+    assert written == {
+        "sheryl-caw/one": {
+            "character": "sheryl-caw",
+            "state": {"act": "1", "carrying": ["broken-guitar"]},
+        }
+    }
+
+    # Once vitest fills in `plan`, re-running --write-states keeps it while state matches.
+    written["sheryl-caw/one"]["plan"] = {"triggers": [{"id": "saw-broken-guitar", "state": "open"}]}
+    plans_path.write_text(json.dumps(written), encoding="utf-8")
+    assert main(["--write-states", "--evals-dir", str(evals_dir)]) == 0
+    capsys.readouterr()
+    kept = json.loads(plans_path.read_text(encoding="utf-8"))
+    assert kept["sheryl-caw/one"]["plan"] == {
+        "triggers": [{"id": "saw-broken-guitar", "state": "open"}]
+    }

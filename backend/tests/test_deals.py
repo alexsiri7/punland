@@ -15,7 +15,7 @@ from punland_api.bundles import BundleSheets
 from punland_api.characters import Character, Deal, attach_deals, character_from, deals_from_content
 from punland_api.conversation import Conversation, conclude, fire_tool, prepare, scripted
 from punland_api.eligibility import offered_triggers
-from punland_api.facts import DealFact, GameFacts
+from punland_api.facts import DealFact, GameFacts, PromptPlan, condition_id
 from punland_api.model import Reply, ToolCall
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
@@ -133,13 +133,17 @@ def calls(*items: tuple[str, dict[str, Any]]) -> Reply:
 
 
 def post_turn(client: TestClient, character: str, reply: str | None, state: dict) -> dict:
+    sent = {"plan": {}, **state} if "plan" not in state else state
     res = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": character, "reply": reply, "state": state},
+        json={"character": character, "reply": reply, "state": sent},
     )
     assert res.status_code == 200
     return res.json()
+
+
+RUSSELL_PLAN = {"triggers": [{"id": t.id, "state": "open"} for t in RUSSELL.triggers]}
 
 
 def test_up_to_three_fires_in_order_deduplicated_and_fourth_dropped(
@@ -157,8 +161,8 @@ def test_up_to_three_fires_in_order_deduplicated_and_fourth_dropped(
     )
     model = ScriptedModel(LINE, multi, LINE)
     client = TestClient(create_app(settings(), model=model))
-    post_turn(client, "third-crow", None, {"act": "1"})
-    result = post_turn(client, "third-crow", "Can I play?", {"act": "1"})
+    post_turn(client, "third-crow", None, {"act": "1", "plan": RUSSELL_PLAN})
+    result = post_turn(client, "third-crow", "Can I play?", {"act": "1", "plan": RUSSELL_PLAN})
     assert result["fired"] == ["explained-rules", "asked-for-proof", "extra-three"]
     assert result["line"] == LINE["line"]
     # Budget stays 2 calls for the turn (opening = call 0; turn = call 1 + call 2).
@@ -179,8 +183,8 @@ def test_multi_fire_failed_second_call_joins_fallback_lines(
     )
     model = ScriptedModel(LINE, two, "not valid json")
     client = TestClient(create_app(settings(), model=model))
-    post_turn(client, "third-crow", None, {"act": "1"})
-    result = post_turn(client, "third-crow", "Can I play?", {"act": "1"})
+    post_turn(client, "third-crow", None, {"act": "1", "plan": RUSSELL_PLAN})
+    result = post_turn(client, "third-crow", "Can I play?", {"act": "1", "plan": RUSSELL_PLAN})
     assert result["fired"] == ["explained-rules", "asked-for-proof"]
     assert result["line"] == "All three of us must say yes. Prove you're one of us."
 
@@ -337,6 +341,7 @@ def test_bundle_and_annie_load_deals_from_content_characters_json() -> None:
                 "act": "2",
                 "spent": [],
                 "deals": {"elvis": [{"id": "join", "state": "unrevealed"}]},
+                "plan": {},
             },
         },
     )
@@ -370,6 +375,7 @@ def test_deal_states_drive_prompt_tools_reveal_line_not_yet_and_settledness(
         act="1",
         spent=[],
         deals={"third-crow": [DealFact(id="vouch", state="unrevealed")]},
+        plan=PromptPlan(),
     )
     p_unrev = prepare(RUSSELL_DEALS, Conversation(), "Can I play?", facts=unrevealed)
     assert [t.id for t in p_unrev.offered] == ["reveal:vouch"]
@@ -389,12 +395,21 @@ def test_deal_states_drive_prompt_tools_reveal_line_not_yet_and_settledness(
     assert res["fired"] == ["reveal:vouch"]
     assert res["line"] == "Bring proof someone in charge backs you, and honest work in town."
 
-    # Stated -> offers NO tool, evaluates notYet [{when?, text}] directly against facts.
+    # Stated -> offers NO tool, renders the notYet entry named by `DealFact.not_yet`.
     stated_no_job = GameFacts(
         act="1",
         spent=[],
         goals=[],
-        deals={"third-crow": [DealFact(id="vouch", state="stated")]},
+        deals={
+            "third-crow": [
+                DealFact(
+                    id="vouch",
+                    state="stated",
+                    not_yet=condition_id([{"not": {"goal": "hired"}}]),
+                )
+            ]
+        },
+        plan=PromptPlan(),
     )
     p_stated = prepare(RUSSELL_DEALS, Conversation(), "Vouch for me!", facts=stated_no_job)
     assert p_stated.offered == ()
@@ -411,7 +426,8 @@ def test_deal_states_drive_prompt_tools_reveal_line_not_yet_and_settledness(
         act="1",
         spent=[],
         goals=["hired"],
-        deals={"third-crow": [DealFact(id="vouch", state="stated")]},
+        deals={"third-crow": [DealFact(id="vouch", state="stated", not_yet=condition_id([]))]},
+        plan=PromptPlan(),
     )
     p_stated_job = prepare(RUSSELL_DEALS, Conversation(), "Vouch for me!", facts=stated_with_job)
     assert "You still need someone in charge backing you." in p_stated_job.messages[0]["content"]
@@ -553,6 +569,7 @@ def test_show_deal_just_fired_tells_model_and_reacts_offline(
         fired=["third-crow/vouch"],
         spent=["third-crow/vouch"],
         deals={"third-crow": [DealFact(id="vouch", state="done")]},
+        plan=PromptPlan(),
     )
 
     p = prepare(
@@ -591,6 +608,7 @@ def test_show_deal_just_fired_tells_model_and_reacts_offline(
         fired=[],
         spent=[],
         deals={"third-crow": [DealFact(id="vouch", state="stated")]},
+        plan=PromptPlan(),
     )
     forged = prepare(russell, conv, None, facts=unfired, showing="Map", fired="give:vouch")
     assert forged.just_fired is None

@@ -18,7 +18,7 @@ import logging
 import re
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from . import limits
@@ -28,7 +28,7 @@ from .characters import Says
 from .conversation import with_band_name
 from .dialogue import AnnieRef, annie_on_dev_only
 from .dialogue_store import TurnAllowance
-from .facts import GameFacts, all_hold
+from .facts import GameFacts, condition_id, in_force
 from .model import Model
 
 log = logging.getLogger(__name__)
@@ -161,13 +161,14 @@ def build_messages(
 ) -> list[dict[str, str]]:
     """Build the system + data messages for the week director."""
     band_name = body.state.band_name if body.state is not None else None
+    plan = body.state.plan if body.state is not None else None
     world_lines = (
         [
             with_band_name(line.text, band_name)
             for line in world_says
-            if all_hold(body.state, line.when)
+            if in_force(plan.says, line.when)
         ]
-        if body.state is not None
+        if plan is not None
         else []
     )
     data: dict[str, object] = {
@@ -319,6 +320,19 @@ def router(
     @api.post("/week/direct")
     async def direct(body: DirectorRequest, account: SignedIn) -> DirectorAnswer:
         annie_on_dev_only(body.annie, account)
+        if body.state is not None and body.state.plan is not None:
+            valid_says = {condition_id(line.when) for line in world_says if line.when}
+            bad_says = list(
+                dict.fromkeys(cid for cid in body.state.plan.says if cid not in valid_says)
+            )
+            if bad_says:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "message": "unknown prompt plan id(s)",
+                        "unknown": {"says": bad_says},
+                    },
+                )
         if not allowance.take(account.id, account.site):
             return DirectorAnswer(moves=None, news=None)
         messages = build_messages(body, world_says)

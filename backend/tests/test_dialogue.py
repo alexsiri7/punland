@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from punland_api.app import create_app
 from punland_api.characters import Says, load_characters, says_from
 from punland_api.conversation import OWN_PLANS, Conversation, build_messages, prepare
-from punland_api.facts import GameFacts, Story
+from punland_api.facts import GameFacts, PromptPlan, Story, condition_id
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 NEVER_REACHES = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
@@ -52,11 +52,13 @@ def turn(
     carrying: list[str] | None = None,
     act: str | None = None,
 ) -> dict:
-    body: dict = {"character": character, "reply": reply}
+    state: dict = {"plan": {}}
+    body: dict = {"character": character, "reply": reply, "state": state}
     if carrying is not None:
         body["carrying"] = carrying
+        state["carrying"] = carrying
     if act is not None:
-        body["state"] = {"act": act, "carrying": carrying or []}
+        state["act"] = act
     res = client.post("/dialogue/turn", headers=PLAYER, json=body)
     assert res.status_code == 200
     return res.json()
@@ -104,7 +106,7 @@ def test_showing_an_item_opens_the_conversation_on_it() -> None:
     res = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "cop", "reply": None, "showing": "Glass of milk"},
+        json={"character": "cop", "reply": None, "showing": "Glass of milk", "state": {"plan": {}}},
     )
     assert res.status_code == 200
     assert model.calls[0][-1] == {
@@ -127,7 +129,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
     unrelated = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "sheryl-caw", "reply": None, "showing": "Map"},
+        json={"character": "sheryl-caw", "reply": None, "showing": "Map", "state": {"plan": {}}},
     )
     assert unrelated.status_code == 200
     assert unrelated.json()["line"] == "Hm."
@@ -153,6 +155,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
                 "fired": ["sheryl-caw/saw-working-guitar"],
                 "spent": ["sheryl-caw/saw-working-guitar"],
                 "pending": [],
+                "plan": {},
             },
         },
     )
@@ -180,6 +183,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
             "reply": None,
             "showing": "Guitar",
             "fired": "saw-working-guitar",
+            "state": {"plan": {}},
         },
     )
     assert offline_res.status_code == 200
@@ -250,6 +254,7 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
                 "carrying": ["map"],
                 "flags": {"crows-explained": True},
                 "fired": [],
+                "plan": {},
             },
         },
     )
@@ -270,6 +275,7 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
                 "carrying": ["map"],
                 "flags": {"crows-explained": True},
                 "fired": [],
+                "plan": {},
             },
         },
     )
@@ -281,7 +287,12 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
     forged_offline = offline.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "sheryl-caw", "reply": "Agree!", "fired": "saw-working-guitar"},
+        json={
+            "character": "sheryl-caw",
+            "reply": "Agree!",
+            "fired": "saw-working-guitar",
+            "state": {"plan": {}},
+        },
     )
     assert forged_offline.status_code == 200
     assert forged_offline.json()["line"] == load_characters()["sheryl-caw"].canned
@@ -290,7 +301,13 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
     milk_forged = offline.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "bartender", "reply": None, "showing": "Map", "fired": "serve-milk"},
+        json={
+            "character": "bartender",
+            "reply": None,
+            "showing": "Map",
+            "fired": "serve-milk",
+            "state": {"plan": {}},
+        },
     )
     assert milk_forged.status_code == 200
     assert milk_forged.json()["line"] == load_characters()["bartender"].canned
@@ -304,7 +321,12 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
             "reply": None,
             "showing": "Mayor Mane",
             "fired": "mended-guitar",
-            "state": {"act": "1", "carrying": ["guitar"], "fired": ["shop-owner/mended-guitar"]},
+            "state": {
+                "act": "1",
+                "carrying": ["guitar"],
+                "fired": ["shop-owner/mended-guitar"],
+                "plan": {},
+            },
         },
     )
     assert accepted.status_code == 200
@@ -397,8 +419,14 @@ def system_prompt(model: FakeModel) -> str:
     return model.calls[-1][0]["content"]
 
 
-def cop_turn(client: TestClient, reply: str | None, carrying: list[str], known: list[str]) -> None:
-    state = {"act": "star", "carrying": carrying, "known": known}
+def cop_turn(
+    client: TestClient,
+    reply: str | None,
+    carrying: list[str],
+    known: list[str],
+    plan: dict | None = None,
+) -> None:
+    state = {"act": "star", "carrying": carrying, "known": known, "plan": plan or {}}
     body = {"character": "cop", "reply": reply, "carrying": carrying, "state": state}
     assert client.post("/dialogue/turn", headers=PLAYER, json=body).status_code == 200
 
@@ -408,32 +436,37 @@ def test_talking_to_the_beetroot_cop() -> None:
     # beetroot cop names The Three Crows (the fact the cat obtains, "crows-named") and leaves
     # maps out of it; once the cat knows the name and has no map, he tells him to grab one so
     # he can mark it. The lines are the story's (authored in Annie), read from his sheet.
-    from punland_api.facts import all_hold
-
     cop = load_characters()["cop"]
-    without_map = [m.line for m in cop.must_say if m.unless_carrying == "map"]
+    without_map = [m for m in cop.must_say if m.unless_carrying == "map"]
     assert without_map
-    fresh_briefs = [
-        b.line
-        for b in cop.brief
-        if all_hold(GameFacts(act="star", carrying=["broken-guitar"], known=[]), b.when)
-    ]
-    assert fresh_briefs
+    fresh_brief = next(b for b in cop.brief if b.when)
+    must_say_ids = [condition_id(m.when) for m in without_map if m.when]
     model = FakeModel()
     client = dialogue_client(model)
-    cop_turn(client, None, ["broken-guitar"], [])
+    cop_turn(client, None, ["broken-guitar"], [], plan={"brief": [condition_id(fresh_brief.when)]})
     prompt = system_prompt(model)
     assert cop.sheet in prompt
-    for line in fresh_briefs:
-        assert line in prompt
-    for line in without_map:
-        assert line not in prompt
-    cop_turn(client, "And how do I get there?", ["broken-guitar"], ["crows-named"])
-    for line in without_map:
-        assert line in system_prompt(model)
-    cop_turn(client, "Got one.", ["broken-guitar", "map"], ["crows-named"])
-    for line in without_map:
-        assert line not in system_prompt(model)
+    assert fresh_brief.line in prompt
+    for m in without_map:
+        assert m.line not in prompt
+    cop_turn(
+        client,
+        "And how do I get there?",
+        ["broken-guitar"],
+        ["crows-named"],
+        plan={"must_say": must_say_ids},
+    )
+    for m in without_map:
+        assert m.line in system_prompt(model)
+    cop_turn(
+        client,
+        "Got one.",
+        ["broken-guitar", "map"],
+        ["crows-named"],
+        plan={"must_say": must_say_ids},
+    )
+    for m in without_map:
+        assert m.line not in system_prompt(model)
 
 
 def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
@@ -477,13 +510,17 @@ def test_the_bartender_tells_as_you_chat() -> None:
     knowledge = {k.id: k for k in bartender.knowledge}
 
     def offered(
-        flags: dict, carrying: list[str], questions: tuple[str, ...] = ()
+        flags: dict,
+        carrying: list[str],
+        questions: tuple[str, ...] = (),
+        answer_ids: tuple[str, ...] = (),
     ) -> tuple[list[str], str]:
         facts = GameFacts(
             act="1",
             flags={**flags, "milk-served": True, "job-offered": True},
             carrying=carrying,
             questions=list(questions),
+            plan=PromptPlan(answers=list(answer_ids)),
         )
         prompt = prepare(bartender, Conversation(), "Evening!", facts=facts)
         # Milk is on offer all along (dialogue spec, "Milk at the bar"); the tips are what change.
@@ -493,15 +530,20 @@ def test_the_bartender_tells_as_you_chat() -> None:
     ids, system = offered({}, ["broken-guitar"])
     assert ids == []
     assert knowledge["shop-strings"].fact not in system
-    ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",))
+    ids, system = offered(
+        {"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",), ("shop-strings",)
+    )
     assert ids == ["answer-shop-strings"] and knowledge["shop-strings"].fact in system
-    ids, system = offered({"talked-third-crow": True}, ["broken-guitar"], ("prove-local",))
+    ids, system = offered(
+        {"talked-third-crow": True}, ["broken-guitar"], ("prove-local",), ("meet-mayor",)
+    )
     assert ids == ["answer-meet-mayor"] and knowledge["meet-mayor"].fact in system
     facts = GameFacts(
         act="1",
         flags={"talked-sheryl-caw": True, "milk-served": True, "job-offered": True},
         carrying=["broken-guitar"],
         questions=["where-string"],
+        plan=PromptPlan(answers=["shop-strings"]),
     )
     assert prepare(bartender, Conversation(), None, facts=facts).offered == ()
 
@@ -515,7 +557,11 @@ def test_the_dev_site_sees_a_characters_internal_state() -> None:
 
     client = dialogue_client(FakeModel())
     dev = dev_player(site=auth.DEV)
-    res = client.post("/dialogue/turn", headers=dev, json={"character": "cop", "reply": None})
+    res = client.post(
+        "/dialogue/turn",
+        headers=dev,
+        json={"character": "cop", "reply": None, "state": {"plan": {}}},
+    )
     assert res.status_code == 200
     body = res.json()
     assert body["goal_reached"] is False
@@ -538,7 +584,7 @@ def test_an_undone_chat_is_forgotten_on_the_dev_site() -> None:
     dev = dev_player(site=auth.DEV)
 
     def say(reply: str | None) -> dict:
-        body = {"character": "cop", "reply": reply}
+        body = {"character": "cop", "reply": reply, "state": {"plan": {}}}
         res = client.post("/dialogue/turn", headers=dev, json=body)
         assert res.status_code == 200
         return res.json()
@@ -567,17 +613,18 @@ def test_built_prompt_never_contains_flag_names_or_values() -> None:
         "hidden-deal-signed": True,
         "mystery-stage-count": 7,
     }
-    facts = GameFacts(
-        carrying=["broken-guitar"],
-        flags=secret_flags,
-        stats={"score": 450},
-        story=Story(active=["Play the pub"], reached=["Arrive"], carrying=["Broken guitar"]),
-    )
     says = (
         Says(
             text="A rumour is going round about a strange contract.",
             when=({"flag": "hidden-deal-signed"},),
         ),
+    )
+    facts = GameFacts(
+        carrying=["broken-guitar"],
+        flags=secret_flags,
+        stats={"score": 450},
+        story=Story(active=["Play the pub"], reached=["Arrive"], carrying=["Broken guitar"]),
+        plan=PromptPlan(says=[condition_id(says[0].when)]),
     )
     messages = build_messages(
         bartender,
@@ -634,8 +681,12 @@ def test_game_wide_says_line_in_and_out_by_stat() -> None:
     model = FakeModel()
     client = TestClient(create_app(settings(), model=model, rules=[], says=says))
 
-    below = {"stats": {"score": 599}, "flags": {"act3-secret": True}}
-    at_threshold = {"stats": {"score": 600}, "flags": {"act3-secret": True}}
+    below = {"stats": {"score": 599}, "flags": {"act3-secret": True}, "plan": {"says": []}}
+    at_threshold = {
+        "stats": {"score": 600},
+        "flags": {"act3-secret": True},
+        "plan": {"says": [condition_id(says[0].when)]},
+    }
 
     for character in ("cop", "bartender"):
         res = client.post(
@@ -802,13 +853,17 @@ def test_a_conversation_the_character_ends() -> None:
     res = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "cop", "reply": "Hello", "stay": True},
+        json={"character": "cop", "reply": "Hello", "stay": True, "state": {"plan": {}}},
     )
     assert res.status_code == 200
     assert not any(o["leave"] for o in res.json()["options"])
     assert "You decide when this conversation is over" in model.calls[0][0]["content"]
     model.calls.clear()
-    res = client.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": "Hi"})
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "cop", "reply": "Hi", "state": {"plan": {}}},
+    )
     assert any(o["leave"] for o in res.json()["options"])
     assert "You decide when this conversation is over" not in model.calls[0][0]["content"]
 
@@ -821,7 +876,9 @@ def test_a_character_who_opens_the_talk_with_a_line() -> None:
     client = dialogue_client(model)
     asked = "Pidge Hilton, Punland Tonight! So, darling, where did it all begin?"
     res = client.post(
-        "/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": None, "said": asked}
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "cop", "reply": None, "said": asked, "state": {"plan": {}}},
     )
     assert res.status_code == 200
     assert res.json()["line"] == ""
@@ -832,3 +889,120 @@ def test_a_character_who_opens_the_talk_with_a_line() -> None:
     model.calls.clear()
     turn(client, "cop", "On a coach from Literal Village.")
     assert {"role": "assistant", "content": asked} in model.calls[0]
+
+
+# Requirement: The prompt from the NPC model (#547). Scenario: An id the sheet doesn't have.
+@pytest.mark.parametrize(
+    ("plan_patch", "deals_patch", "expected_key", "expected_id"),
+    [
+        ({"says": ["deadbeef"]}, None, "says", "deadbeef"),
+        ({"situation": ["deadbeef"]}, None, "situation", "deadbeef"),
+        ({"knowsText": ["deadbeef"]}, None, "knowsText", "deadbeef"),
+        ({"mustNotReveal": ["deadbeef"]}, None, "mustNotReveal", "deadbeef"),
+        ({"must_say": ["deadbeef"]}, None, "must_say", "deadbeef"),
+        ({"goals": ["deadbeef"]}, None, "goals", "deadbeef"),
+        ({"brief": ["deadbeef"]}, None, "brief", "deadbeef"),
+        (
+            {"triggers": [{"id": "no-such-trigger", "state": "open"}]},
+            None,
+            "triggers",
+            "no-such-trigger",
+        ),
+        (
+            {"triggers": [{"id": "serve-milk", "state": "notYet", "not_yet": "deadbeef"}]},
+            None,
+            "trigger_not_yet",
+            "serve-milk:deadbeef",
+        ),
+        ({"answers": ["no-such-knowledge"]}, None, "answers", "no-such-knowledge"),
+        ({"told": ["no-such-knowledge"]}, None, "told", "no-such-knowledge"),
+        ({"hints": [{"id": "no-such-goal", "step": 0}]}, None, "hints", "no-such-goal:0"),
+        ({}, {"bartender": [{"id": "no-such-deal", "state": "stated"}]}, "deals", "no-such-deal"),
+    ],
+)
+def test_unknown_plan_id_is_refused_with_400_without_calling_model_or_spending_turn(
+    plan_patch: dict,
+    deals_patch: dict | None,
+    expected_key: str,
+    expected_id: str,
+) -> None:
+    from punland_api.dialogue_store import TurnAllowance
+
+    model = FakeModel()
+    allowance = TurnAllowance(per_day=1)
+    client = TestClient(create_app(settings(), model=model, allowance=allowance, rules=[]))
+    state: dict = {"plan": plan_patch}
+    if deals_patch is not None:
+        state["deals"] = deals_patch
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "bartender", "reply": "Hi.", "state": state},
+    )
+    assert res.status_code == 400
+    detail = res.json()["detail"]
+    assert detail["unknown"][expected_key] == [expected_id]
+    assert model.calls == []
+    # The single allowed turn was not spent.
+    ok = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "bartender", "reply": "Hi.", "state": {"plan": {}}},
+    )
+    assert ok.status_code == 200
+    assert len(model.calls) == 1
+
+
+# Requirement: The prompt from the NPC model (#547). Scenario: A game from before the plan.
+def test_missing_plan_returns_canned_line_on_turn_and_400_on_prompt_and_evaluate() -> None:
+    from accounts import signed_in as dev_player
+
+    from punland_api import auth
+    from punland_api.dialogue_store import TurnAllowance
+
+    model = FakeModel()
+    allowance = TurnAllowance(per_day=1)
+    client = TestClient(create_app(settings(), model=model, allowance=allowance, rules=[]))
+    cop = load_characters()["cop"]
+
+    # /dialogue/turn with no state or no plan answers canned + unavailable, spending no turn.
+    for body in (
+        {"character": "cop", "reply": "Hi."},
+        {"character": "cop", "reply": "Hi.", "state": {"act": "1"}},
+    ):
+        res = client.post("/dialogue/turn", headers=PLAYER, json=body)
+        assert res.status_code == 200
+        assert res.json() == {
+            "line": cop.canned,
+            "options": [],
+            "goal_reached": False,
+            "ended": True,
+            "reason": "unavailable",
+        }
+    assert model.calls == []
+
+    # /dialogue/prompt and /dialogue/evaluate refuse a missing plan with 400.
+    dev = dev_player(site=auth.DEV)
+    assert (
+        client.post(
+            "/dialogue/prompt", headers=dev, json={"character": "cop", "reply": "Hi."}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/dialogue/evaluate",
+            headers=dev,
+            json={"character": "cop", "reply": "Hi.", "raw_text": "{}"},
+        ).status_code
+        == 400
+    )
+
+    # The 1-turn allowance is still intact.
+    ok = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "cop", "reply": "Hi.", "state": {"plan": {}}},
+    )
+    assert ok.status_code == 200
+    assert len(model.calls) == 1

@@ -107,7 +107,10 @@ def with_sheets(game: str, sheets: dict[str, object]) -> dict[str, object]:
 
 
 def post(client: TestClient, body: dict) -> httpx.Response:
-    return client.post("/dialogue/turn", headers=PLAYER, json=body)
+    sent = {"state": {"plan": {}}, **body}
+    if "state" in body and isinstance(body["state"], dict) and "plan" not in body["state"]:
+        sent["state"] = {"plan": {}, **body["state"]}
+    return client.post("/dialogue/turn", headers=PLAYER, json=sent)
 
 
 def test_a_bundle_character_speaks_from_its_own_sheet() -> None:
@@ -242,8 +245,11 @@ def test_a_character_too_long_to_remember_is_left_out() -> None:
 
 def test_a_bundle_loads_game_wide_says_lines() -> None:
     # Requirement: The game in words (#530, schema 1.44). A bundle's content/says.json is loaded
-    # alongside its character sheets and told to every character when its `when` holds.
+    # alongside its character sheets and told to every character when named in `state.plan.says`.
+    from punland_api.facts import condition_id
+
     humming = "Folk on Gull Rock are humming the cat's tune."
+    when = [{"stat": "score", "atLeast": 600}]
     files = {
         "lighthouse/manifest.json": {
             "game": "lighthouse",
@@ -256,9 +262,7 @@ def test_a_bundle_loads_game_wide_says_lines() -> None:
                 "characters/bartender.json",
             ],
         },
-        "lighthouse/content/says.json": {
-            "says": [{"when": [{"stat": "score", "atLeast": 600}], "text": humming}]
-        },
+        "lighthouse/content/says.json": {"says": [{"when": when, "text": humming}]},
         "lighthouse/characters/keeper.json": sheet("Keeper", KEEPER_SHEET),
         "lighthouse/characters/bartender.json": sheet("Bartender", BARTENDER_SHEET),
     }
@@ -266,7 +270,12 @@ def test_a_bundle_loads_game_wide_says_lines() -> None:
     client = bundle_client(model, Site(files))
     assert (
         post(
-            client, {"game": "lighthouse", "character": "keeper", "state": {"stats": {"score": 50}}}
+            client,
+            {
+                "game": "lighthouse",
+                "character": "keeper",
+                "state": {"stats": {"score": 50}, "plan": {"says": []}},
+            },
         ).status_code
         == 200
     )
@@ -275,7 +284,11 @@ def test_a_bundle_loads_game_wide_says_lines() -> None:
         assert (
             post(
                 client,
-                {"game": "lighthouse", "character": character, "state": {"stats": {"score": 600}}},
+                {
+                    "game": "lighthouse",
+                    "character": character,
+                    "state": {"stats": {"score": 600}, "plan": {"says": [condition_id(when)]}},
+                },
             ).status_code
             == 200
         )

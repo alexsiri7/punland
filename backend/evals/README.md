@@ -14,6 +14,11 @@ uv sync --locked --extra evals && . .venv/bin/activate
 # Validate all cases (dialogue + song) without calling any model (runs in CI pytest):
 punland-evals --dry-run
 
+# After adding or changing a dialogue case's `state`, or after a story sync changes conditions
+# an eval state touches, regenerate `backend/evals/plans.json`:
+punland-evals --write-states
+cd ../frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
+
 # Run against the configured Requesty model (capped at 500 calls by default, max 800):
 REQUESTY_API_KEY=... punland-evals --json-out eval-report.json --md-out eval-report.md
 

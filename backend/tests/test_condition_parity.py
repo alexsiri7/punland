@@ -1,28 +1,41 @@
-"""TS <-> Python parity over shared fixtures (dialogue spec, "What the character knows now"; #523).
+"""TS <-> Python parity over shared fixtures (dialogue spec, #523, #547).
 
-Runs frontend/tests/fixtures/conditions.json through `facts.check_condition` and `facts.holds`,
-and frontend/tests/fixtures/answers.json through `eligibility.answers`. Also verifies that a
-character sheet with an unknown condition in any `when` fails to load with a clear error, and
-that `rank` works in a character sheet's brief and triggers.
+Runs frontend/tests/fixtures/condition-ids.json through `facts.condition_id`,
+frontend/tests/fixtures/conditions.json through `facts.check_condition`, and
+frontend/tests/fixtures/answers.json through `eligibility.answers`. Also verifies that a
+character sheet with an unknown or malformed condition in any `when` fails to load, and that
+rendered lines follow the plan sent by the engine.
 """
 
 import json
 from pathlib import Path
 
 import pytest
+from plans import with_plan
 
 from punland_api.characters import character_from
 from punland_api.conversation import Conversation, canned, prepare
 from punland_api.eligibility import answers, offered_triggers
-from punland_api.facts import GameFacts, check_condition, holds
+from punland_api.facts import GameFacts, PromptPlan, check_condition, condition_id
 
 FIXTURES = Path(__file__).parents[2] / "frontend/tests/fixtures"
+CONDITION_ID_CASES = json.loads((FIXTURES / "condition-ids.json").read_text(encoding="utf-8"))
 CONDITION_CASES = json.loads((FIXTURES / "conditions.json").read_text(encoding="utf-8"))
 ANSWER_CASES = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"))
 
 
-# Requirement: What the character knows now. The backend SHALL read every condition the game
-# reads, the same way.
+# Requirement: The prompt from the NPC model (#547). Condition ids agree byte-for-byte with TS.
+@pytest.mark.parametrize(
+    "case",
+    CONDITION_ID_CASES,
+    ids=[f"{i}:{c['id']}" for i, c in enumerate(CONDITION_ID_CASES)],
+)
+def test_condition_id_matches_engine(case: dict) -> None:
+    assert condition_id(case["when"]) == case["id"]
+
+
+# Requirement: What the character knows now. `check_condition` accepts every valid condition
+# and refuses every malformed one when loading a sheet.
 @pytest.mark.parametrize(
     "case",
     CONDITION_CASES,
@@ -30,16 +43,12 @@ ANSWER_CASES = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"
         f"{i}:{json.dumps(c['condition'])}->{c['expected']}" for i, c in enumerate(CONDITION_CASES)
     ],
 )
-def test_condition_matches_engine(case: dict) -> None:
-    facts = GameFacts.model_validate(case["facts"])
+def test_check_condition_matches_engine(case: dict) -> None:
     if case["expected"] == "refused":
         with pytest.raises(ValueError):
             check_condition(case["condition"])
-        with pytest.raises(ValueError):
-            holds(facts, case["condition"])
         return
     check_condition(case["condition"])
-    assert holds(facts, case["condition"]) is case["expected"]
 
 
 @pytest.mark.parametrize(
@@ -64,6 +73,7 @@ def test_answer_trigger_matches_engine(case: dict) -> None:
             "questions": [q["id"] for q in case["questions"]],
             "objectives": case["objectives"],
             "known": case["known"],
+            "plan": PromptPlan(answers=[case["knowledge"]["id"]]).model_dump(),
         }
     )
     got = answers(character, facts)
@@ -81,34 +91,39 @@ def test_answer_trigger_matches_engine(case: dict) -> None:
 
 # Requirement: What the character knows now. Scenario: A sheet with a rank condition
 def test_sheet_with_rank_condition() -> None:
+    rank_cond = {"rank": "charts", "entry": "paws", "atMost": 2}
+    not_rank = {"not": rank_cond}
     sheet = character_from(
         {
             "name": "Promoter",
             "sheet": "You are the promoter.",
             "canned": "Busy.",
             "brief": [
-                {
-                    "line": "The cat is in the top two.",
-                    "when": [{"rank": "charts", "entry": "paws", "atMost": 2}],
-                },
-                {
-                    "line": "The cat has not cracked the top two yet.",
-                    "when": [{"not": {"rank": "charts", "entry": "paws", "atMost": 2}}],
-                },
+                {"line": "The cat is in the top two.", "when": [rank_cond]},
+                {"line": "The cat has not cracked the top two yet.", "when": [not_rank]},
             ],
             "triggers": [
                 {
                     "id": "book-headline",
                     "condition": "the cat asks to headline",
-                    "when": [{"rank": "charts", "entry": "paws", "atMost": 2}],
+                    "when": [rank_cond],
                 }
             ],
         },
         "promoter",
         "promoter.json",
     )
-    third = GameFacts(rankings={"charts": ["dog", "crows", "paws", "hum"]})
-    second = GameFacts(rankings={"charts": ["dog", "paws", "crows", "hum"]})
+    third = with_plan(
+        GameFacts(rankings={"charts": ["dog", "crows", "paws", "hum"]}),
+        sheet,
+        holding=[not_rank],
+    )
+    second = with_plan(
+        GameFacts(rankings={"charts": ["dog", "paws", "crows", "hum"]}),
+        sheet,
+        holding=[rank_cond],
+        triggers=[("book-headline", "open")],
+    )
     third_prompt = prepare(sheet, Conversation(), "Hi.", facts=third).messages[0]["content"]
     second_prompt = prepare(sheet, Conversation(), "Hi.", facts=second).messages[0]["content"]
     assert "not cracked the top two" in third_prompt
@@ -117,44 +132,6 @@ def test_sheet_with_rank_condition() -> None:
     assert "The cat is in the top two." in second_prompt
     assert "not cracked the top two" not in second_prompt
     assert [t.id for t in offered_triggers(sheet, second)] == ["book-headline"]
-
-
-def test_sheet_with_talked_and_any_conditions() -> None:
-    # Requirement: Conditions (progress spec, schema 1.43).
-    sheet = character_from(
-        {
-            "name": "Bartender",
-            "sheet": "You are the bartender.",
-            "canned": "Busy.",
-            "brief": [
-                {
-                    "line": "The cat already spoke with Russell.",
-                    "when": [{"talked": "third-crow"}],
-                }
-            ],
-            "triggers": [
-                {
-                    "id": "saw-mayor-proof",
-                    "condition": "the cat shows proof from the Mayor",
-                    "when": [{"any": [{"has": "mayors-approval"}, {"has": "mayors-rosette"}]}],
-                }
-            ],
-        },
-        "bartender",
-        "bartender.json",
-    )
-    unmet = GameFacts(carrying=["guitar"], talked=[])
-    unmet_prompt = prepare(sheet, Conversation(), "Hi.", facts=unmet).messages[0]["content"]
-    assert "already spoke with Russell" not in unmet_prompt
-    assert [t.id for t in offered_triggers(sheet, unmet)] == []
-    with_approval = GameFacts(carrying=["mayors-approval"], talked=["third-crow"])
-    approval_prompt = prepare(sheet, Conversation(), "Hi.", facts=with_approval).messages[0][
-        "content"
-    ]
-    assert "already spoke with Russell" in approval_prompt
-    assert [t.id for t in offered_triggers(sheet, with_approval)] == ["saw-mayor-proof"]
-    with_rosette = GameFacts(carrying=["mayors-rosette"])
-    assert [t.id for t in offered_triggers(sheet, with_rosette)] == ["saw-mayor-proof"]
 
 
 # Requirement: What the character knows now. Scenario: A sheet with an unknown condition
@@ -222,17 +199,11 @@ def test_sheet_with_malformed_conditions_is_refused_on_load() -> None:
             character_from(data, "n", "bad.json")
 
 
-def test_holds_refuses_unknown_condition() -> None:
-    with pytest.raises(ValueError, match="unknown condition"):
-        holds(GameFacts(), {"foo": 1})
-    with pytest.raises(ValueError, match="unknown condition"):
-        holds(GameFacts(), {})
-    with pytest.raises(ValueError, match="invalid 'any' condition"):
-        holds(GameFacts(), {"any": []})
-
-
 def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
     # Requirement: Band name substitution and context / Songs written count (schema 1.50, #602).
+    unnamed_cond = {"not": {"bandNamed": True}}
+    named_cond = {"bandNamed": True}
+    song_cond = {"songs": {"atLeast": 1}}
     sheet = character_from(
         {
             "name": "Bartender",
@@ -240,33 +211,25 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
             "canned": "Come back once {band} is ready.",
             "player_objective": "book {band} for Friday night",
             "brief": [
-                {
-                    "line": "Ask what {band} is going to be called.",
-                    "when": [{"not": {"bandNamed": True}}],
-                },
+                {"line": "Ask what {band} is going to be called.", "when": [unnamed_cond]},
                 {
                     "line": "{band} already has a name and a fresh song!",
-                    "when": [{"bandNamed": True}, {"songs": {"atLeast": 1}}],
+                    "when": [named_cond, song_cond],
                 },
             ],
-            "must_say": [
-                {
-                    "line": "Give {band} a slot on the bill.",
-                    "when": [{"bandNamed": True}],
-                }
-            ],
+            "must_say": [{"line": "Give {band} a slot on the bill.", "when": [named_cond]}],
             "triggers": [
                 {
                     "id": "next-task",
                     "condition": "the cat asks what {band} should do next",
-                    "when": [{"bandNamed": True}, {"songs": {"atLeast": 1}}],
+                    "when": [named_cond, song_cond],
                 }
             ],
         },
         "bartender",
         "bartender.json",
     )
-    unnamed = GameFacts.model_validate({})
+    unnamed = with_plan(GameFacts.model_validate({}), sheet, holding=[unnamed_cond])
     assert unnamed.songs == 0
     unnamed_prompt = prepare(sheet, Conversation(), "Hi.", facts=unnamed).messages[0]["content"]
     assert "watch the band climb." in unnamed_prompt
@@ -276,7 +239,12 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
     assert [t.id for t in offered_triggers(sheet, unnamed)] == []
     assert canned(sheet, band_name=None).line == "Come back once the band is ready."
 
-    named_with_song = GameFacts(band_name="The Alley Cats", songs=1)
+    named_with_song = with_plan(
+        GameFacts(band_name="The Alley Cats", songs=1),
+        sheet,
+        holding=[named_cond, song_cond],
+        triggers=[("next-task", "open")],
+    )
     named_prompt = prepare(sheet, Conversation(), "Hi.", facts=named_with_song).messages[0][
         "content"
     ]
@@ -295,52 +263,3 @@ def test_band_name_and_songs_in_chat_context_and_sheets() -> None:
         canned(sheet, band_name=named_with_song.band_name).line
         == "Come back once The Alley Cats is ready."
     )
-
-
-def test_sheet_with_highest_recent_tie() -> None:
-    # Requirement: The highest stat (progress spec, schema 1.54, #540).
-    sheet = character_from(
-        {
-            "name": "Critic",
-            "sheet": "You are a music critic.",
-            "canned": "No comment.",
-            "brief": [
-                {
-                    "line": "Their looks are stealing the show.",
-                    "when": [
-                        {
-                            "highest": "looks",
-                            "among": ["lyrics", "looks"],
-                            "tie": "recent",
-                        }
-                    ],
-                },
-                {
-                    "line": "Their lyrics are stealing the show.",
-                    "when": [
-                        {
-                            "highest": "lyrics",
-                            "among": ["lyrics", "looks"],
-                            "tie": "recent",
-                        }
-                    ],
-                },
-            ],
-        },
-        "critic",
-        "critic.json",
-    )
-    looks_recent = GameFacts.model_validate(
-        {
-            "stats": {"lyrics": 5, "looks": 5},
-            "stamps": {"stats": {"lyrics": {"step": 1}, "looks": {"step": 4}}},
-        }
-    )
-    prompt = prepare(sheet, Conversation(), "Hi.", facts=looks_recent).messages[0]["content"]
-    assert "Their looks are stealing the show." in prompt
-    assert "Their lyrics are stealing the show." not in prompt
-
-    unraised = GameFacts.model_validate({"stats": {"lyrics": 5, "looks": 5}})
-    prompt_unraised = prepare(sheet, Conversation(), "Hi.", facts=unraised).messages[0]["content"]
-    assert "Their lyrics are stealing the show." in prompt_unraised
-    assert "Their looks are stealing the show." not in prompt_unraised

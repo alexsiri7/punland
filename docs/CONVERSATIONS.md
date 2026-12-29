@@ -164,13 +164,13 @@ A new content file, `content/knowledge.json`, holds two lists:
 
 **Offline fallback, per question.** Without the AI, a character who knows the answer to an open question offers it as a choice, "Where do I find the Mayor?". Picking it says the item's `line`, in that character's voice or a per-NPC override, and runs the same effects. A character who doesn't know says its personality's shrug line. The game stays playable with no AI, and the answer is written once, on the knowledge item.
 
-**How the prompt is built.** For an improv turn, the backend builds the prompt from parts. It no longer uses hand-written briefs:
-1. The character's `personality`.
-2. Its `goals` whose conditions hold.
-3. The player's open questions **that this character can answer**, with the knowledge item's `fact`. The model may answer them; answering is an outcome that it reports.
+**How the prompt is built.** The TypeScript engine (`frontend/src/domain/prompt.ts`) is the only evaluator of conditions (#547). Before a turn, it compiles a `PromptPlan` of ids — holding condition ids (8-hex FNV-1a over canonical JSON) for each sheet list and world `says`, each trigger's state (`open`, `notYet` with its holding `not_yet` condition id, or `later`), answerable and already-told knowledge ids, and unlocked hint steps (plus `DealFact.not_yet` on stated deals) — and sends it in `state.plan`. The backend renders the prompt purely from the character's sheet and those ids, never evaluating conditions itself, and refuses unknown ids with HTTP 400 (the client drops them and retries once):
+1. The character's `personality` and `situation`/`knowsText`/`mustNotReveal` entries whose condition id is in the plan.
+2. Its `goals` and `brief`/`must_say` lines whose condition id is in the plan.
+3. The player's open questions **that this character can answer** (`plan.answers`), with the knowledge item's `fact`. The model may answer them; answering is an outcome that it reports.
 4. The open questions it **can't** answer. The model must not invent an answer; it may say who might know, a common-knowledge hint.
-5. **What's already done:** the questions this character already answered, its fired outcomes, and the reached goals in words (today's `story`). With this the character never asks for something again or repeats a hint, which is what the hand-written "never ask again" briefs do today.
-6. Its outcomes whose `requires` hold, as now.
+5. **What's already done:** the knowledge items already told (`plan.told`), its fired outcomes, and the reached goals in words (today's `story`). With this the character never asks for something again or repeats a hint, which is what the hand-written "never ask again" briefs do today.
+6. Its `open` triggers (`plan.triggers`), `notYet` refusal reasons, and active deals (`state.deals`), plus any unlocked hints (`plan.hints`) and holding `says` (`plan.says`).
 
 Briefs stay readable during the migration as `extra` text, for any situation the structure can't express. The target is none.
 

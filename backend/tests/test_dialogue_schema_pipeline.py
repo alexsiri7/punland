@@ -32,7 +32,7 @@ from punland_api.conversation import (
     with_suggested,
     without_repeats,
 )
-from punland_api.facts import DealFact, GameFacts, Story, Whereabout
+from punland_api.facts import DealFact, GameFacts, PromptPlan, Story, TriggerPlan, Whereabout
 from punland_api.model import Reply, ToolCall
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
@@ -120,6 +120,7 @@ def test_structured_options_parse_and_validate_with_full_backwards_compat() -> N
         carrying=["broken-guitar"],
         story=Story(carrying=["Broken guitar"]),
         strangers=["third-crow"],
+        plan=PromptPlan(triggers=[TriggerPlan(id="explained-rules", state="open")]),
     )
     prompt = prepare(RUSSELL, Conversation(), "Hi.", facts=facts)
     conv, outcome = conclude(Conversation(), prompt, ans)
@@ -222,7 +223,14 @@ def test_one_call_inline_triggers_fire_without_second_model_call(
     res = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "third-crow", "reply": "Can I play here?", "state": {"act": "1"}},
+        json={
+            "character": "third-crow",
+            "reply": "Can I play here?",
+            "state": {
+                "act": "1",
+                "plan": {"triggers": [{"id": t.id, "state": "open"} for t in RUSSELL.triggers]},
+            },
+        },
     )
     assert res.status_code == 200
     body = res.json()
@@ -240,6 +248,7 @@ def test_one_call_inline_choice_deal_infers_instrument_from_reply(
         "act": "2",
         "spent": [],
         "deals": {"elvis-parsley": [{"id": "join", "state": "ready", "can_give": True}]},
+        "plan": {},
     }
     inline_no_inst = {
         "line": "Count me in on the low end, kid!",
@@ -419,6 +428,7 @@ def test_compact_mode_caps_history_whereabouts_and_prompt_size() -> None:
         whereabouts=[
             Whereabout(name=f"Townie {i}", where=f"Location {i} off High Street") for i in range(10)
         ],
+        plan=PromptPlan(),
     )
     history = tuple(
         {"speaker": sp, "text": f"Exchange {i} {sp} message."}
@@ -478,7 +488,7 @@ def test_turn_telemetry_logs_structured_non_pii_summary(caplog: pytest.LogCaptur
         res = client.post(
             "/dialogue/turn",
             headers=PLAYER,
-            json={"character": "bartender", "reply": player_reply},
+            json={"character": "bartender", "reply": player_reply, "state": {"plan": {}}},
         )
     assert res.status_code == 200
     records = [
@@ -544,6 +554,7 @@ def test_telemetry_reports_two_call_tool_fallback_and_option_repairs(
         "here": ["get-egg"],
         "spent": [],
         "pending": [],
+        "plan": {"triggers": [{"id": "explained-rules", "state": "open"}]},
     }
     with caplog.at_level(logging.INFO, logger="punland_api.dialogue"):
         res = client.post(
@@ -572,6 +583,7 @@ def test_evaluate_supports_inline_triggers_and_instrument_inference(
         "act": "2",
         "spent": [],
         "deals": {"elvis-parsley": [{"id": "join", "state": "ready", "can_give": True}]},
+        "plan": {},
     }
     raw = json.dumps(
         {

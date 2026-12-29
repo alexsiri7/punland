@@ -4,8 +4,9 @@ backend/tests/snapshots/<character>/<state>.json is a game state and what the ca
 <state>.txt beside it is every prompt that turn sends the model. The story it is told from is the
 copy in snapshots/story/, not the live one, so a story sync never changes a snapshot.
 
-    python tests/prompt_snapshots.py               # the engine's prompts changed: write them again
-    python tests/prompt_snapshots.py --take-story  # copy the live story first
+    cd frontend && npx vitest run tests/unit/prompt-snapshots.test.ts -u  # rebuild *.plan.json
+    cd backend && python tests/prompt_snapshots.py                        # write *.txt again
+    cd backend && python tests/prompt_snapshots.py --take-story           # copy live story first
 
 Then read `git diff tests/snapshots`: it is what the characters are told differently.
 """
@@ -78,6 +79,22 @@ def _validate_facts(
     return facts
 
 
+def _merge_plan(state: str, raw: dict) -> dict:
+    """Merge the TS-compiled `<state>.plan.json` into a copy of `raw`."""
+    plan_path = SNAPSHOTS / f"{state}.plan.json"
+    plan_data = json.loads(plan_path.read_text(encoding="utf-8"))
+    merged = json.loads(json.dumps(raw))
+    merged["plan"] = plan_data["plan"]
+    not_yet = plan_data.get("not_yet") or {}
+    char_id = state.split("/")[0]
+    if not_yet and char_id in merged.get("deals", {}):
+        merged["deals"][char_id] = [
+            {**df, "not_yet": not_yet[df["id"]]} if df["id"] in not_yet else df
+            for df in merged["deals"][char_id]
+        ]
+    return merged
+
+
 def render(state: str) -> str:
     """Every prompt of the state's turn, told from its frozen story folder."""
     turn = json.loads((SNAPSHOTS / f"{state}.json").read_text(encoding="utf-8"))
@@ -88,7 +105,7 @@ def render(state: str) -> str:
         hints = characters.load_hints(sheets)
         goal_ids = characters.load_goal_ids()
     facts = with_names(
-        _validate_facts(state, turn["facts"], sheets, goal_ids),
+        _validate_facts(state, _merge_plan(state, turn["facts"]), sheets, goal_ids),
         {cid: sheet.name for cid, sheet in sheets.items()},
     )
     prompt = prepare(

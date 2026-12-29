@@ -27,7 +27,7 @@ from ..characters import (
 )
 from ..conversation import GESTURES, MOODS, Conversation, prepare
 from ..eligibility import ANSWER_PREFIX, DEAL_GIVE_PREFIX, DEAL_REVEAL_PREFIX, REFER_PREFIX
-from ..facts import GameFacts
+from ..facts import GameFacts, PromptPlan
 from ..song import HEARD_LINES, Pick
 from ..song import build_messages as build_song_messages
 
@@ -702,12 +702,46 @@ def _parse_seconds(data: dict[str, Any], ctx: str) -> float | None:
     return float(value)
 
 
+def _apply_eval_plan(
+    case_id: str,
+    char_id: str,
+    raw_state: dict[str, Any],
+    state: GameFacts,
+    plans: Mapping[str, Any],
+    ctx: str,
+) -> GameFacts:
+    regen = (
+        "regenerate with `cd backend && punland-evals --write-states` then "
+        "`cd frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u`"
+    )
+    entry = plans.get(case_id)
+    if not isinstance(entry, dict) or "plan" not in entry:
+        raise ValueError(f"{ctx}: missing compiled plan for {case_id!r} in plans.json; {regen}")
+    if entry.get("state") != raw_state:
+        raise ValueError(f"{ctx}: stale plan for {case_id!r} in plans.json; {regen}")
+    try:
+        plan = PromptPlan.model_validate(entry["plan"])
+    except ValidationError as exc:
+        raise ValueError(f"{ctx}: invalid plan for {case_id!r} in plans.json: {exc}") from exc
+    not_yet = entry.get("not_yet") or {}
+    if not isinstance(not_yet, dict):
+        raise ValueError(f"{ctx}: invalid not_yet for {case_id!r} in plans.json")
+    deals = dict(state.deals)
+    if char_id in deals and not_yet:
+        deals[char_id] = [
+            df.model_copy(update={"not_yet": not_yet[df.id]}) if df.id in not_yet else df
+            for df in deals[char_id]
+        ]
+    return state.model_copy(update={"plan": plan, "deals": deals})
+
+
 def _load_dialogue_case(
     path: Path,
     data: dict[str, Any],
     dir_character: str,
     characters: dict[str, Character],
     content: EvalContent,
+    plans: Mapping[str, Any] | None = None,
 ) -> DialogueCase:
     ctx = str(path)
     _check_unknown_keys(data, _DIALOGUE_KEYS, ctx)
@@ -724,7 +758,17 @@ def _load_dialogue_case(
 
     case_id = _optional_str(data, "id", ctx) or f"{char_id}/{path.stem}"
     description = _optional_str(data, "description", ctx) or ""
-    state = _parse_game_facts(data.get("state", {}), characters, content, ctx)
+    raw_state = data.get("state", {})
+    state = _parse_game_facts(raw_state, characters, content, ctx)
+    if plans is not None:
+        state = _apply_eval_plan(
+            case_id,
+            char_id,
+            raw_state if isinstance(raw_state, dict) else {},
+            state,
+            plans,
+            ctx,
+        )
     showing = _validate_showing(_optional_str(data, "showing", ctx), content, ctx)
     history = _parse_history(data.get("history"), ctx)
     settled = _parse_settled(data.get("settled"), character, ctx)
@@ -1069,6 +1113,13 @@ def load_cases(
     if catalog.hint_givers:
         effective_characters = attach_gives_hints(effective_characters, catalog.hint_givers)
 
+    plans_path = evals_dir / "plans.json"
+    plans: dict[str, Any] = {}
+    if plans_path.is_file():
+        loaded_plans = json.loads(plans_path.read_text(encoding="utf-8"))
+        if isinstance(loaded_plans, dict):
+            plans = loaded_plans
+
     cases: list[EvalCase] = []
     errors: list[str] = []
     seen_ids: dict[str, Path] = {}
@@ -1091,7 +1142,7 @@ def load_cases(
                     case: EvalCase = _load_song_case(path, data, effective_characters, catalog)
                 else:
                     case = _load_dialogue_case(
-                        path, data, entry.name, effective_characters, catalog
+                        path, data, entry.name, effective_characters, catalog, plans
                     )
             except ValueError as exc:
                 errors.append(str(exc))

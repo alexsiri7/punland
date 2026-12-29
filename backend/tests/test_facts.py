@@ -1,63 +1,25 @@
-"""The engine's conditions over a turn's facts, and a sheet's lines that hold under them."""
+"""Prompt rendering from `GameFacts` and `PromptPlan`, validation, and wording limits."""
 
 import pytest
+from plans import with_plan
 from pydantic import ValidationError
 
 from punland_api.characters import Brief, Character, MustSay, Says, character_from
 from punland_api.conversation import Conversation, prepare
-from punland_api.facts import GameFacts, holds
+from punland_api.facts import GameFacts, PromptPlan, condition_id
 
-FACTS = GameFacts(
-    carrying=["guitar"],
-    picked_up=["map"],
-    gathered=["same-song"],
-    flags={"talked": True, "coach": "gone"},
-    stats={"followers": 10},
-    act="1",
-    goals=["working-guitar"],
-    visited=["pub"],
-    world="street",
+SHERYL = Character(
+    id="sheryl-caw",
+    name="Sheryl Caw",
+    sheet="You are Sheryl.",
+    canned="Caw.",
+    brief=(
+        Brief("The cat's guitar works now: you heard it.", when=({"goal": "working-guitar"},)),
+        Brief("And it sounds sharp.", when=({"goal": "working-guitar"},)),
+        Brief("The cat's guitar is broken.", when=({"not": {"goal": "working-guitar"}},)),
+    ),
+    must_say=(MustSay("Play me something.", when=({"has": "guitar"},)),),
 )
-
-
-def test_each_condition_as_the_engine_reads_it() -> None:
-    assert holds(FACTS, {"has": "guitar"}) and not holds(FACTS, {"has": "map"})
-    assert holds(FACTS, {"pickedUp": "map"})
-    assert holds(FACTS, {"gathered": "same-song"})
-    assert holds(FACTS, {"flag": "talked"}) and holds(FACTS, {"flag": "coach", "is": "gone"})
-    assert not holds(FACTS, {"flag": "coach"}) and not holds(FACTS, {"flag": "unset"})
-    assert holds(FACTS, {"stat": "followers", "atLeast": 10})
-    assert not holds(FACTS, {"stat": "followers", "atLeast": 11})
-    assert holds(FACTS, {"act": "1"}) and holds(FACTS, {"goal": "working-guitar"})
-    assert holds(FACTS, {"visited": "pub"}) and holds(FACTS, {"world": "street"})
-    assert holds(FACTS, {"not": {"has": "map"}})
-    assert not holds(FACTS, {"shown": "anything"})
-
-
-def test_talked_and_any_conditions() -> None:
-    # Requirement: Conditions (progress spec, schema 1.43).
-    facts = GameFacts(carrying=["mayors-rosette"], talked=["third-crow"])
-    assert holds(facts, {"talked": "third-crow"})
-    assert not holds(facts, {"talked": "sheryl-caw"})
-    assert holds(facts, {"not": {"talked": "sheryl-caw"}})
-    either = {"any": [{"has": "mayors-approval"}, {"has": "mayors-rosette"}]}
-    assert holds(facts, either)
-    assert holds(GameFacts(carrying=["mayors-approval"]), either)
-    assert not holds(GameFacts(carrying=["guitar"]), either)
-    assert holds(GameFacts(carrying=["guitar"]), {"not": either})
-    nested = {
-        "any": [{"flag": "nope"}, {"any": [{"talked": "sheryl-caw"}, {"talked": "third-crow"}]}]
-    }
-    assert holds(facts, nested)
-    assert not holds(GameFacts(), nested)
-
-
-def test_what_the_cat_wears_as_the_engine_reads_it() -> None:
-    # Inventory spec, "Wearing an item" (#483): a sheet's `when` can read the disguise.
-    disguised = GameFacts(carrying=["cap-and-glasses"], wearing=["cap-and-glasses"])
-    assert holds(disguised, {"wearing": "cap-and-glasses"})
-    assert not holds(FACTS, {"wearing": "cap-and-glasses"})
-    assert holds(FACTS, {"not": {"wearing": "cap-and-glasses"}})
 
 
 def test_the_cat_is_told_wearing_his_disguise() -> None:
@@ -71,58 +33,38 @@ def test_the_cat_is_told_wearing_his_disguise() -> None:
     assert "wearing" not in game_state(character, GameFacts(story=story))
 
 
-def test_the_band_conditions_as_the_engine_reads_them() -> None:
-    # Dialogue spec, "What the character knows now": a sheet's `when` can read the band.
-    facts = GameFacts(
-        band=[
-            {"character": "kurt", "instrument": "guitar", "skill": 4},
-            {"character": "ringo", "instrument": "drums", "skill": 2},
-        ]
+def test_lines_hold_only_while_named_by_the_plan_and_shared_conditions_both_render() -> None:
+    fixed_facts = with_plan(
+        GameFacts(carrying=["guitar"], goals=["working-guitar"]),
+        SHERYL,
+        holding=[{"goal": "working-guitar"}, {"has": "guitar"}],
     )
-    assert holds(facts, {"inBand": "kurt"}) and not holds(facts, {"inBand": "sheryl-caw"})
-    assert holds(facts, {"bandHas": "drums"}) and holds(facts, {"bandHas": "drums", "skill": 2})
-    assert not holds(facts, {"bandHas": "drums", "skill": 3})
-    assert not holds(facts, {"bandHas": "bass"})
-    assert holds(facts, {"bandSize": {"atLeast": 2}}) and holds(facts, {"bandSize": {"atMost": 2}})
-    assert not holds(facts, {"bandSize": {"atLeast": 3}})
-    assert not holds(facts, {"bandSize": {"atMost": 1}})
-    assert holds(FACTS, {"bandSize": {"atMost": 0}}) and not holds(FACTS, {"inBand": "kurt"})
-
-
-SHERYL = Character(
-    id="sheryl-caw",
-    name="Sheryl Caw",
-    sheet="You are Sheryl.",
-    canned="Caw.",
-    brief=(
-        Brief("The cat's guitar works now: you heard it.", when=({"goal": "working-guitar"},)),
-        Brief("The cat's guitar is broken.", when=({"not": {"goal": "working-guitar"}},)),
-    ),
-    must_say=(MustSay("Play me something.", when=({"has": "guitar"},)),),
-)
-
-
-def test_stats_against_other_stats_and_the_highest() -> None:
-    # Requirement: Comparing stats, The highest stat (progress spec). The browser sends every
-    # stat's value, those that add others up too.
-    facts = GameFacts(stats={"paws": 10, "dog": 9, "looks": 4, "music": 4, "lyrics": 1})
-    assert holds(facts, {"stat": "paws", "atLeast": {"stat": "dog", "plus": 1}})
-    assert not holds(facts, {"stat": "paws", "atLeast": {"stat": "dog", "plus": 2}})
-    assert holds(facts, {"stat": "dog", "atLeast": {"stat": "dog"}})
-    assert not holds(facts, {"stat": "paws", "atLeast": {"plus": 1}})
-    assert holds(facts, {"highest": "looks", "among": ["looks", "music", "lyrics"]})
-    assert not holds(facts, {"highest": "music", "among": ["looks", "music", "lyrics"]})
-    assert holds(facts, {"highest": "music", "among": ["music", "looks"]})
-
-
-def test_lines_hold_only_while_their_conditions_do() -> None:
-    fixed = prepare(SHERYL, Conversation(), None, facts=FACTS).messages[0]["content"]
+    fixed = prepare(SHERYL, Conversation(), None, facts=fixed_facts).messages[0]["content"]
+    # Two lines sharing one condition id are both told.
     assert "Right now: The cat's guitar works now" in fixed
+    assert "Right now: And it sounds sharp." in fixed
     assert "is broken" not in fixed
     assert "Play me something." in fixed
-    broken = prepare(SHERYL, Conversation(), None, facts=GameFacts()).messages[0]["content"]
+
+    broken_facts = with_plan(
+        GameFacts(),
+        SHERYL,
+        holding=[{"not": {"goal": "working-guitar"}}],
+    )
+    broken = prepare(SHERYL, Conversation(), None, facts=broken_facts).messages[0]["content"]
     assert "Right now: The cat's guitar is broken." in broken
     assert "works now" not in broken and "Play me something." not in broken
+
+
+def test_two_says_lines_with_the_same_conditions_are_both_told() -> None:
+    from punland_api.conversation import game_state
+
+    cond = ({"flag": "encore"},)
+    says = (Says(text="First shared fact.", when=cond), Says(text="Second shared fact.", when=cond))
+    facts = GameFacts(plan=PromptPlan(says=[condition_id(cond)]))
+    text = game_state(SHERYL, facts, says)
+    assert "- First shared fact." in text
+    assert "- Second shared fact." in text
 
 
 def test_a_sheet_reads_brief_and_when() -> None:
@@ -228,14 +170,6 @@ def test_missing_day_and_week_fields_default_to_zero_or_false() -> None:
     assert facts.weekActionsLeft is None
     assert facts.stamps.flags["started"].day == 0
 
-    assert holds(facts, {"day": {"atMost": 0}})
-    assert not holds(facts, {"day": {"atLeast": 1}})
-    assert holds(facts, {"not": {"day": {"atLeast": 1}}})
-    assert holds(facts, {"ago": {"flag": "started"}, "steps": 0, "of": "day"})
-    assert not holds(facts, {"ago": {"flag": "started"}, "steps": 1, "of": "day"})
-    assert not holds(facts, {"dayOver": True})
-    assert not holds(facts, {"showNight": True})
-
 
 def test_whereabouts_tell_where_people_in_town_are_right_now() -> None:
     # Requirement: Characters move between rooms on their routines (#733):
@@ -258,15 +192,6 @@ def test_whereabouts_tell_where_people_in_town_are_right_now() -> None:
     assert "Where people in town" not in game_state(load_characters()["bartender"], GameFacts())
     with pytest.raises(ValidationError):
         GameFacts(whereabouts=[Whereabout(name="X", where="y")] * (WHEREABOUTS_MAX + 1))
-
-
-def test_a_name_is_a_fact_the_cat_obtains() -> None:
-    # Requirement: A name is a fact (progress spec, schema 1.70): `named` holds unless the browser
-    # says the character is still a stranger to the cat.
-    facts = GameFacts(strangers=["second-crow"])
-    assert not holds(facts, {"named": "second-crow"})
-    assert holds(facts, {"named": "bartender"})
-    assert holds(GameFacts(), {"named": "second-crow"})
 
 
 def test_the_newest_song_is_told_with_its_lines_and_how_good_it_is() -> None:

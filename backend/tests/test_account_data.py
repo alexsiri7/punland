@@ -205,7 +205,7 @@ def test_a_chat_started_while_deleting(tmp_path: Path, monkeypatch: pytest.Monke
         ):
 
             def say(character: str, reply: str | None):
-                body = {"character": character, "reply": reply}
+                body = {"character": character, "reply": reply, "state": {"plan": {}}}
                 return api.post("/dialogue/turn", headers=me, json=body)
 
             async def kept() -> list:
@@ -238,7 +238,7 @@ ANSWER = json.dumps({"line": "Hm.", "options": ["One.", "Two.", "Three."]})
 @pytest.mark.parametrize(
     ("path", "body"),
     [
-        ("/dialogue/evaluate", {"record": True, "raw_text": ANSWER}),
+        ("/dialogue/evaluate", {"record": True, "raw_text": ANSWER, "state": {"plan": {}}}),
         ("/dialogue/restore", {"conversation": Conversation().to_state()}),
     ],
 )
@@ -307,7 +307,13 @@ def test_downloading_a_conversation_the_database_had_no_room_for(tmp_path: Path)
     database = f"sqlite:///{tmp_path}/saves.db"
     app = create_app(settings(database_url=database, max_storage_bytes=0), rules=[])
     with TestClient(app) as client:
-        body = {"character": "cop", "reply": "Evening.", "record": True, "raw_text": ANSWER}
+        body = {
+            "character": "cop",
+            "reply": "Evening.",
+            "record": True,
+            "raw_text": ANSWER,
+            "state": {"plan": {}},
+        }
         for account in (ME, OTHER):
             headers = signed_in(account.sub)
             assert client.post("/dialogue/evaluate", headers=headers, json=body).is_success

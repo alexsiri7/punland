@@ -93,7 +93,7 @@ def turn(
     c: TestClient, token: str = TOKEN, project: str = "p1", reply: str | None = None
 ) -> httpx.Response:
     ref = {"project": project, "token": token}
-    body = {"character": "bartender", "reply": reply, "annie": ref}
+    body = {"character": "bartender", "reply": reply, "annie": ref, "state": {"plan": {}}}
     return c.post("/dialogue/turn", headers=PLAYER, json=body)
 
 
@@ -230,9 +230,12 @@ def test_only_the_dev_site_plays_games_from_annie() -> None:
 
 
 def test_annie_export_loads_game_wide_says_lines() -> None:
+    from punland_api.facts import condition_id
+
     humming = "Folk on the High Street are humming the cat's tune."
+    when = [{"stat": "score", "atLeast": 600}]
     model = FakeModel()
-    annie = Annie(says=[{"when": [{"stat": "score", "atLeast": 600}], "text": humming}])
+    annie = Annie(says=[{"when": when, "text": humming}])
     c = client(model, annie, Clock())
     res = c.post(
         "/dialogue/turn",
@@ -240,7 +243,7 @@ def test_annie_export_loads_game_wide_says_lines() -> None:
         json={
             "character": "bartender",
             "annie": {"project": "p1", "token": TOKEN},
-            "state": {"stats": {"score": 600}},
+            "state": {"stats": {"score": 600}, "plan": {"says": [condition_id(when)]}},
         },
     )
     assert res.status_code == 200

@@ -7,7 +7,7 @@ pointer (`refers`), who names the holder instead. The holder's name comes from i
 from punland_api.characters import character_from
 from punland_api.conversation import Conversation, prepare
 from punland_api.eligibility import offered_triggers, trigger_by_id
-from punland_api.facts import GameFacts, with_names
+from punland_api.facts import GameFacts, PromptPlan, with_names
 
 
 def townsfolk(cid: str, name: str):
@@ -47,9 +47,12 @@ def test_the_sheet_reads_spread() -> None:
 
 def test_a_spread_item_is_answered_only_by_this_games_holder() -> None:
     assert [t.id for t in offered_triggers(DOLLY, facts())] == []
-    assert [t.id for t in offered_triggers(DOLLY, facts(holds=["mayor-office"]))] == [
-        "answer-mayor-office"
-    ]
+    assert [
+        t.id
+        for t in offered_triggers(
+            DOLLY, facts(holds=["mayor-office"], plan=PromptPlan(answers=["mayor-office"]))
+        )
+    ] == ["answer-mayor-office"]
 
 
 def test_a_pointer_is_offered_a_refer_trigger_naming_the_holder() -> None:

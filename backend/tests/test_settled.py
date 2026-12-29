@@ -4,8 +4,7 @@ Once a character's trigger has fired, or the goal it reaches is reached some oth
 used on the character, or an act that is over), the trigger is no longer offered and is told to
 the character as done. Once none of its triggers is left for the cat, its objective gives way to a
 friendly chat, and its canned line no longer asks for anything. Talk from before what is settled
-changed is kept as past, not sent as turns. The facts are what the game sends
-(frontend/src/domain/settled.ts); the sheets are the game's own.
+changed is kept as past, not sent as turns.
 """
 
 from dataclasses import dataclass
@@ -25,7 +24,7 @@ from punland_api.conversation import (
     settled_canned,
 )
 from punland_api.eligibility import objective_done
-from punland_api.facts import DealFact, GameFacts, all_hold
+from punland_api.facts import DealFact, GameFacts, PromptPlan, TriggerPlan, condition_id
 
 AFTER_SHOW = {"first-show-played": True, "crows-marked": True, "mane-given": True}
 ACT1_DONE = ["arrival", "go-crows", "meet-crows", "fix-guitar", "shop-mend", "new-string"]
@@ -52,7 +51,6 @@ SHERYL_SPENT = [
 ]
 EDGAR_SPENT = ["second-crow/heard-own-song"]
 RUSSELL_SPENT = ["third-crow/saw-approval", "third-crow/saw-rosette"]
-# Sheryl Caw (or another crow) has told the cat how the crows decide.
 MET = {"crows-explained": True}
 
 SHERYL_BEFORE = facts(
@@ -64,6 +62,7 @@ SHERYL_BEFORE = facts(
     fired=["sheryl-caw/saw-broken-guitar"],
     spent=["sheryl-caw/saw-broken-guitar"],
     pending=["sheryl-caw/saw-working-guitar"],
+    plan=PromptPlan(triggers=[TriggerPlan(id="saw-working-guitar", state="open")]),
 )
 
 CASES = [
@@ -79,6 +78,7 @@ CASES = [
             flags={**MET, "talked-sheryl-caw": True},
             fired=["sheryl-caw/saw-broken-guitar"],
             spent=SHERYL_SPENT,
+            plan=PromptPlan(),
         ),
     ),
     # Her yes by her trigger, in the conversation.
@@ -92,6 +92,7 @@ CASES = [
             flags={**MET, "talked-sheryl-caw": True},
             fired=["sheryl-caw/saw-broken-guitar", "sheryl-caw/saw-working-guitar"],
             spent=SHERYL_SPENT,
+            plan=PromptPlan(),
         ),
     ),
     # Act 2: the act's goals start empty, and she still sees the guitar he carries.
@@ -104,6 +105,7 @@ CASES = [
             flags=AFTER_SHOW,
             fired=["sheryl-caw/saw-broken-guitar"],
             spent=SHERYL_SPENT,
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -115,6 +117,7 @@ CASES = [
             flags=AFTER_SHOW,
             fired=["sheryl-caw/saw-broken-guitar"],
             spent=SHERYL_SPENT,
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -128,6 +131,7 @@ CASES = [
             fired=["second-crow/asked-for-song"],
             spent=["second-crow/asked-for-song"],
             pending=EDGAR_SPENT,
+            plan=PromptPlan(),
         ),
         facts(
             act="1",
@@ -137,6 +141,7 @@ CASES = [
             shown=["own-song"],
             fired=["second-crow/asked-for-song"],
             spent=["second-crow/asked-for-song", *EDGAR_SPENT],
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -149,6 +154,7 @@ CASES = [
             fired=["second-crow/asked-for-song"],
             spent=["second-crow/asked-for-song"],
             pending=EDGAR_SPENT,
+            plan=PromptPlan(),
         ),
         facts(
             act="2",
@@ -156,6 +162,7 @@ CASES = [
             flags=AFTER_SHOW,
             fired=["second-crow/asked-for-song"],
             spent=["second-crow/asked-for-song", "second-crow/asked-for-song-fixed", *EDGAR_SPENT],
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -169,6 +176,7 @@ CASES = [
             fired=["third-crow/asked-for-proof"],
             spent=["third-crow/asked-for-proof"],
             pending=["third-crow/saw-approval"],
+            plan=PromptPlan(),
         ),
         facts(
             act="1",
@@ -178,6 +186,7 @@ CASES = [
             shown=["lives-here"],
             fired=["third-crow/asked-for-proof"],
             spent=["third-crow/asked-for-proof", *RUSSELL_SPENT],
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -190,6 +199,7 @@ CASES = [
             fired=["third-crow/asked-for-proof"],
             spent=["third-crow/asked-for-proof"],
             pending=["third-crow/saw-approval"],
+            plan=PromptPlan(),
         ),
         facts(
             act="2",
@@ -197,31 +207,34 @@ CASES = [
             flags=AFTER_SHOW,
             fired=["third-crow/asked-for-proof"],
             spent=["third-crow/asked-for-proof", *RUSSELL_SPENT],
+            plan=PromptPlan(),
         ),
     ),
     Case(
         "cop",
-        facts(act="arrive", carrying=["map"]),
+        facts(act="arrive", carrying=["map"], plan=PromptPlan()),
         facts(
             act="crows",
             carrying=["map"],
             flags={"crows-marked": True},
             known=["crows-pub"],
+            plan=PromptPlan(told=["crows-pub"]),
         ),
     ),
     Case(
         "cop",
-        facts(act="arrive", carrying=["map"]),
+        facts(act="arrive", carrying=["map"], plan=PromptPlan()),
         facts(
             act="2",
             carrying=["map", "guitar"],
             flags=AFTER_SHOW,
             known=["crows-pub"],
+            plan=PromptPlan(told=["crows-pub"]),
         ),
     ),
     Case(
         "mayor",
-        facts(act="1", carrying=["broken-guitar"], pending=["mayor/gave-mane"]),
+        facts(act="1", carrying=["broken-guitar"], pending=["mayor/gave-mane"], plan=PromptPlan()),
         facts(
             act="1",
             goals=["new-string"],
@@ -229,17 +242,19 @@ CASES = [
             flags={"mane-given": True},
             fired=["mayor/gave-mane"],
             spent=["mayor/gave-mane", "mayor/gave-mane-ticket"],
+            plan=PromptPlan(),
         ),
     ),
     Case(
         "mayor",
-        facts(act="1", carrying=["broken-guitar"], pending=["mayor/gave-mane"]),
+        facts(act="1", carrying=["broken-guitar"], pending=["mayor/gave-mane"], plan=PromptPlan()),
         facts(
             act="2",
             carrying=["guitar"],
             flags=AFTER_SHOW,
             fired=["mayor/gave-mane"],
             spent=["mayor/gave-mane", "mayor/gave-mane-ticket"],
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -249,6 +264,7 @@ CASES = [
             carrying=["broken-guitar"],
             flags={"string-sold-out": True},
             pending=["shop-owner/mended-guitar"],
+            plan=PromptPlan(),
         ),
         facts(
             act="1",
@@ -260,6 +276,7 @@ CASES = [
             known=["mem-mayor"],
             spent=["shop-owner/strung-guitar", "shop-owner/mended-guitar"],
             deals={"shop-owner": [DealFact(id="redeem-jimi-guitar", state="hidden")]},
+            plan=PromptPlan(),
         ),
     ),
     Case(
@@ -269,6 +286,7 @@ CASES = [
             carrying=["broken-guitar"],
             flags={"string-sold-out": True},
             pending=["shop-owner/mended-guitar"],
+            plan=PromptPlan(),
         ),
         facts(
             act="2",
@@ -278,9 +296,9 @@ CASES = [
             closed=["where-new-string"],
             spent=["shop-owner/mended-guitar"],
             deals={"shop-owner": [DealFact(id="redeem-jimi-guitar", state="done")]},
+            plan=PromptPlan(),
         ),
     ),
-    # The bartender after the last of her triggers: the festival booker, in the act after.
     Case(
         "bartender",
         facts(
@@ -288,6 +306,7 @@ CASES = [
             carrying=["broken-guitar"],
             flags={"milk-served": True},
             pending=["bartender/offered-job"],
+            plan=PromptPlan(),
         ),
         facts(
             act="4-band",
@@ -309,6 +328,7 @@ CASES = [
                 "bartender/asked-about-her",
                 "bartender/thanked-bartender",
             ],
+            plan=PromptPlan(),
         ),
     ),
 ]
@@ -323,59 +343,42 @@ def system(character: Character, f: GameFacts) -> str:
     return prepare(character, Conversation(), "Hi! How are you?", facts=f).messages[0]["content"]
 
 
-def ask_briefs(character: Character, before: GameFacts) -> list[str]:
-    """The briefs that hold before the objective: what the character asks for then."""
-    return [b.line for b in character.brief if b.when and all_hold(before, b.when)]
-
-
 @pytest.mark.parametrize("case", CASES, ids=lambda c: f"{c.character}-act{c.after.act}")
 def test_after_its_objective_a_character_no_longer_asks(
     sheets: dict[str, Character], case: Case
 ) -> None:
-    # Requirement: what is settled stays settled; the prompt after the objective has none of
-    # what the character asked for before it, no spent trigger, and no objective.
+    # Requirement: what is settled stays settled; the prompt after the objective has no spent
+    # trigger and no objective.
     character = sheets[case.character]
-    asked = ask_briefs(character, case.before)
-    assert asked, "the case's 'before' should be a state where the character asks for something"
     assert not objective_done(character, case.before)
     assert objective_done(character, case.after)
 
     prompt = prepare(character, Conversation(), "Hi! How are you?", facts=case.after)
     text = prompt.messages[0]["content"]
-    for line in asked:
-        assert line not in text
     assert prompt.offered == ()
     assert OBJECTIVE_DONE in text
     assert "What the cat is trying to do" not in text
-    # Each spent trigger is told to it as done.
     for trigger in character.triggers:
         if f"{character.id}/{trigger.id}" in (case.after.spent or []):
             assert trigger.condition in text
-    # What it told the cat is done, as a trigger it set off is (docs/CONVERSATIONS.md). A
-    # character whose only triggers are for a later act (the beet cop's Act 3 photo) has none spent.
     if any(f"{character.id}/{t.id}" in (case.after.spent or []) for t in character.triggers):
         assert "never ask the cat for it again" in text
     else:
         assert "already told the cat" in text
-    # And it has something to say now: a brief for this state.
-    assert any(b.when and all_hold(case.after, b.when) for b in character.brief)
 
 
-def test_sheryl_after_the_guitar_neither_asks_for_it_nor_offers_her_trigger(
-    sheets: dict[str, Character],
-) -> None:
+def test_sheryl_renders_only_the_briefs_in_the_plan(sheets: dict[str, Character]) -> None:
     sheryl = sheets["sheryl-caw"]
-    asked = ask_briefs(sheryl, SHERYL_BEFORE)
-    assert asked
-    # Acts 1 and 2, while the guitar is still news; by Act 3 her briefs are about other things.
-    for case in [c for c in CASES if c.character == "sheryl-caw" and c.after.act in ("1", "2")]:
-        after_briefs = ask_briefs(sheryl, case.after)
-        assert after_briefs
-        text = system(sheryl, case.after)
-        for line in asked:
-            assert line not in text
-        for line in after_briefs:
-            assert line in text
+    conditional = [b for b in sheryl.brief if b.when]
+    assert len(conditional) >= 2
+    first, second = conditional[0], conditional[1]
+    facts_first = CASES[0].after.model_copy(
+        update={"plan": PromptPlan(brief=[condition_id(first.when)])}
+    )
+    text = system(sheryl, facts_first)
+    assert first.line in text
+    if condition_id(second.when) != condition_id(first.when):
+        assert second.line not in text
 
 
 def test_a_trigger_whose_goal_is_reached_another_way_is_not_offered(

@@ -38,8 +38,11 @@ def test_dev_only_routes_refuse_production_and_unauthenticated_requests() -> Non
         create_app(settings(environment="production"), model=RecordingModel(), rules=[])
     )
     for path, body in (
-        ("/dialogue/prompt", {"character": "bartender", "reply": "Hi."}),
-        ("/dialogue/evaluate", {"character": "bartender", "reply": "Hi.", "raw_text": "{}"}),
+        ("/dialogue/prompt", {"character": "bartender", "reply": "Hi.", "state": {"plan": {}}}),
+        (
+            "/dialogue/evaluate",
+            {"character": "bartender", "reply": "Hi.", "raw_text": "{}", "state": {"plan": {}}},
+        ),
     ):
         assert client.post(path, json=body).status_code == 401
         assert client.post(path, headers=PROD, json=body).status_code == 403
@@ -54,7 +57,9 @@ def test_dev_only_routes_refuse_production_and_unauthenticated_requests() -> Non
     )
     assert (
         local_dev.post(
-            "/dialogue/prompt", headers=PROD, json={"character": "bartender", "reply": "Hi."}
+            "/dialogue/prompt",
+            headers=PROD,
+            json={"character": "bartender", "reply": "Hi.", "state": {"plan": {}}},
         ).status_code
         == 200
     )
@@ -65,7 +70,9 @@ def test_dev_only_routes_refuse_production_and_unauthenticated_requests() -> Non
     )
     assert (
         prod_with_flag.post(
-            "/dialogue/prompt", headers=PROD, json={"character": "bartender", "reply": "Hi."}
+            "/dialogue/prompt",
+            headers=PROD,
+            json={"character": "bartender", "reply": "Hi.", "state": {"plan": {}}},
         ).status_code
         == 403
     )
@@ -86,6 +93,7 @@ def test_prompt_matches_turn_without_calling_model_or_storing_history() -> None:
         "fired": [],
         "spent": [],
         "pending": ["bartender/serve-milk"],
+        "plan": {"triggers": [{"id": "serve-milk", "state": "open"}]},
     }
     prompt_res = client.post(
         "/dialogue/prompt",
@@ -147,6 +155,7 @@ def test_evaluate_runs_parse_answer_and_fired_triggers_statelessly() -> None:
         "fired": [],
         "spent": [],
         "pending": ["bartender/serve-milk"],
+        "plan": {"triggers": [{"id": "serve-milk", "state": "open"}]},
     }
     raw = json.dumps(
         {
@@ -223,6 +232,7 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
             "character": "bartender",
             "reply": "Hello!",
             "raw_text": "Sure, here is my reply without JSON",
+            "state": {"plan": {}},
         },
     )
     assert bad.status_code == 200
@@ -240,6 +250,7 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
         "fired": [],
         "spent": [],
         "pending": ["bartender/serve-milk"],
+        "plan": {"triggers": [{"id": "serve-milk", "state": "open"}]},
     }
     bad_with_trigger = client.post(
         "/dialogue/evaluate",
@@ -274,6 +285,7 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
             "character": "bartender",
             "reply": None,
             "raw_text": json.dumps({"line": "", "options": OPTIONS}),
+            "state": {"plan": {}},
         },
     )
     assert opening.status_code == 200
@@ -293,11 +305,17 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
     client = TestClient(create_app(settings(environment="production"), model=model, rules=[]))
 
     # Production sessions play device turns too: their own conversation (use_store/record) only.
+    empty_state = {"plan": {}}
     assert (
         client.post(
             "/dialogue/prompt",
             headers=PROD,
-            json={"character": "bartender", "reply": "Hi.", "use_store": True},
+            json={
+                "character": "bartender",
+                "reply": "Hi.",
+                "use_store": True,
+                "state": empty_state,
+            },
         ).status_code
         == 200
     )
@@ -310,6 +328,7 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
                 "reply": "Hi.",
                 "raw_text": json.dumps({"line": "Hey.", "options": OPTIONS}),
                 "record": True,
+                "state": empty_state,
             },
         ).status_code
         == 200
@@ -319,7 +338,12 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
     p1 = client.post(
         "/dialogue/prompt",
         headers=DEV,
-        json={"character": "bartender", "reply": "First device turn.", "use_store": True},
+        json={
+            "character": "bartender",
+            "reply": "First device turn.",
+            "use_store": True,
+            "state": empty_state,
+        },
     )
     assert p1.status_code == 200
     assert model.calls == []
@@ -332,6 +356,7 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
             "reply": "First device turn.",
             "raw_text": json.dumps({"line": "Device answer one.", "options": OPTIONS}),
             "record": True,
+            "state": empty_state,
         },
     )
     assert e1.status_code == 200
@@ -345,7 +370,7 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
     t2 = client.post(
         "/dialogue/turn",
         headers=DEV,
-        json={"character": "bartender", "reply": "Second server turn."},
+        json={"character": "bartender", "reply": "Second server turn.", "state": empty_state},
     )
     assert t2.status_code == 200
     assert len(model.calls) == 1
@@ -358,7 +383,12 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
     p3 = client.post(
         "/dialogue/prompt",
         headers=DEV,
-        json={"character": "bartender", "reply": "Third turn.", "use_store": True},
+        json={
+            "character": "bartender",
+            "reply": "Third turn.",
+            "use_store": True,
+            "state": empty_state,
+        },
     )
     assert p3.status_code == 200
     p3_msgs = p3.json()["messages"]
@@ -377,6 +407,7 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
             "reply": "Third turn.",
             "raw_text": "not json at all",
             "record": True,
+            "state": empty_state,
         },
     )
     assert bad3.status_code == 200
@@ -386,7 +417,7 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
     fallback3 = client.post(
         "/dialogue/turn",
         headers=DEV,
-        json={"character": "bartender", "reply": "Third turn."},
+        json={"character": "bartender", "reply": "Third turn.", "state": empty_state},
     )
     assert fallback3.status_code == 200
     assert len(model.calls) == 2
@@ -408,11 +439,14 @@ def test_a_recorded_device_turn_keeps_no_memory_note() -> None:
             "reply": "Hi.",
             "raw_text": json.dumps({"line": "Hey.", "options": OPTIONS, "remember": note}),
             "record": True,
+            "state": {"plan": {}},
         },
     )
     assert recorded.json()["parsed"] is True
     client.post(
-        "/dialogue/turn", headers=PROD, json={"character": "bartender", "reply": "Nice place."}
+        "/dialogue/turn",
+        headers=PROD,
+        json={"character": "bartender", "reply": "Nice place.", "state": {"plan": {}}},
     )
     messages, _ = model.calls[0]
     assert {"role": "assistant", "content": "Hey."} in messages
