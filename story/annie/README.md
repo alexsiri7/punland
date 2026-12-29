@@ -48,7 +48,8 @@ changed on purpose and the test follows it. Every other unit test under `fronten
 on fixture content (`frontend/tests/unit/story-free.test.ts` guards against reading live content or
 calling `readBuiltIn()` / `builtInGame()` elsewhere), so a unit-test failure outside
 `frontend/tests/unit/content/` is an engine bug. Backend tests and live-story e2e tests do read the
-story.
+story. Prompt snapshots (`backend/tests/snapshots/`) use their own frozen copy of the story in
+`backend/tests/snapshots/story/`, so a story sync neither fails nor updates them.
 
 Content unit tests, backend tests, and live-story e2e tests look up story prose, names, choices,
 and goals by id rather than quoting text, so rewording a line in Annie should not fail tests

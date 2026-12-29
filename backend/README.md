@@ -120,6 +120,15 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   runs them through `parse_answer`, `fired_triggers`, and `conclude`/`scripted` so device replies
   are judged by the same rules as server replies (with `record: true`, cleanly parsed turns are
   persisted in `DialogueStore` while unparseable replies leave the store untouched for fallback).
+- Prompt snapshots (`tests/snapshots/<character>/<state>.txt`, checked by
+  `tests/test_prompt_snapshots.py`) pin what each key Act 1 character is told across states
+  (`build_npc_messages`, `build_cat_options_messages`, `build_messages`, and `fire_tool`) against
+  a frozen copy of the story in `tests/snapshots/story/` so routine story syncs don't break CI.
+  When engine prompt building changes, run `python tests/prompt_snapshots.py` (from `backend/`)
+  to rewrite the `.txt` files, and review `git diff tests/snapshots` in the PR. To refresh the
+  frozen story copy from `src/punland_api/content/` as well, run
+  `python tests/prompt_snapshots.py --take-story`; if a story change alters flags or adds deals,
+  update the `facts` in `tests/snapshots/<character>/<state>.json` to match.
 
 ## Limits
 
