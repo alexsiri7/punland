@@ -481,7 +481,7 @@ describe('a deduction board in play', () => {
     });
   });
 
-  it('told wrong, the wrong strings come off as the player tries again; told right, it is solved and closing runs onSolved', () => {
+  it('told wrong, every string comes off as the player tries again; told right, it is solved and closing runs onSolved', () => {
     const { content, state } = deduction();
     const wrong = run(content, state, ...allWrong, { type: 'tellStory' }, { type: 'storyTold', lines: null });
     expect(wrong.events.at(-1)).toEqual({ type: 'storyTold', by: 'Bartender', lines: ["That doesn't make sense."], right: false });
@@ -496,15 +496,21 @@ describe('a deduction board in play', () => {
     expect(run(content, right.state, { type: 'closeStrings' }).state.flags.solved).toBe(true);
   });
 
-  it('told wrong, the strings that belong stay up as the player tries again', () => {
+  it('told wrong, the right strings come off with the wrong one, so nothing says which were right', () => {
     const { content, state } = deduction();
     const wrong = run(content, state, ...allRight, { type: 'tieString', a: 'stain', b: 'song' }, { type: 'tellStory' }, { type: 'storyTold', lines: null });
     expect(wrong.state.connecting?.strung).toHaveLength(3);
     const retried = run(content, wrong.state, { type: 'retryStrings' });
-    expect(retried.events.filter((e) => e.type === 'stringSnapped')).toEqual([{ type: 'stringSnapped', a: 'stain', b: 'song' }]);
-    expect(retried.state.connecting?.strung).toHaveLength(2);
-    const right = run(content, retried.state, { type: 'tellStory' });
-    expect(right.events.at(-1)).toMatchObject({ type: 'storyRequested', right: true });
+    expect(retried.events.filter((e) => e.type === 'stringSnapped')).toHaveLength(3);
+    expect(retried.state.connecting?.strung).toEqual([]);
+  });
+
+  it('left on a wrong story, no string is kept for the next time; left before one is told, they are', () => {
+    const { content, state } = deduction();
+    const strung = run(content, state, ...allWrong);
+    expect(Object.values(run(content, strung.state, { type: 'closeStrings' }).state.savedStrings ?? {})).toEqual([strung.state.connecting?.strung]);
+    const wrong = run(content, strung.state, { type: 'tellStory' }, { type: 'storyTold', lines: null });
+    expect(run(content, wrong.state, { type: 'closeStrings' }).state.savedStrings).toBeUndefined();
   });
 
   it("two right groups tied together are wrong: a group must be all one card's photos and no more", () => {

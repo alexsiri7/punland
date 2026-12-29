@@ -1154,11 +1154,15 @@ A `connect` effect MAY give `onRight`, the player's line as a right pair is tied
 - THEN the wrong line shows over the board as the string snaps, and then the right line as the right one is tied
 
 ### Requirement: A deduction board tells its story
-Once every photo is strung the player SHALL be able to ask for the story, which its teller SHALL tell: the AI is sent only the groups of photos and whether all are right (each group's conclusion only when right), else the board's `right` or `wrong` lines are told. Right is every group being exactly one card's photos. Told right, the board SHALL be solved and say "That's it!"; told wrong, the strings between different cards' photos SHALL come off as the player tries again, and the rest stay.
+Once every photo is strung the player SHALL be able to ask for the story, which its teller SHALL tell: the AI is sent only the groups of photos and whether all are right (each group's conclusion only when right), else the board's `right` or `wrong` lines are told. Right is every group being exactly one card's photos. Told right, the board SHALL be solved and say "That's it!"; told wrong, every string SHALL come off, right or wrong, as the player tries again or leaves the board, so nothing says which were right.
 
 #### Scenario: A wrong board's story falls apart
 - WHEN every photo is strung, into groups one of which is not exactly the photos of one card, and the player asks for the story
-- THEN the teller tells a story that ends by saying it doesn't make sense, and as the player tries again only the wrong strings come off
+- THEN the teller tells a story that ends by saying it doesn't make sense, and as the player tries again every string comes off, the right ones too
+
+#### Scenario: Left on a wrong story
+- WHEN the player leaves the board while a wrong story is up, and opens it again
+- THEN no string is on it
 
 #### Scenario: A right board's story solves it
 - WHEN every photo is strung into groups that are each exactly the photos of one card, and the player asks for the story
