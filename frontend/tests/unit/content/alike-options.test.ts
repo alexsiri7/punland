@@ -7,6 +7,7 @@ import { loadContent } from '../../../src/content';
 import { offers } from '../../../src/rules';
 import { alike, covers, retells } from '../../../src/app/alike';
 import { gameChats, writtenChats } from '../../../src/app/writtenChats';
+import shipped from '../../../src/content/chats.json';
 import type { DialogueBackend } from '../../../src/presentation/ui';
 
 const content = loadContent();
@@ -57,8 +58,10 @@ describe('One question, offered once', () => {
     goals: ['help-close'],
     known: ['prime-slot-ideas', 'found-lost-phone'] as unknown as NonNullable<GameState['known']>,
   });
-  const page = 'How do I set up my page online?';
-  const bird = 'How do I set up a page on The Bird Place?';
+  const page = offers(content, billy, 'pub-regular-goat').flatMap((o) =>
+    o.kind === 'say' && o.trigger === 'answer-bird-place-plot' ? [o.text] : [],
+  )[0]!;
+  const bird = (shipped.chats['pub-regular-goat'] as { id: string; topics: { ask: string }[] }[]).find((s) => s.id === 'act2-billy-feed')!.topics[0]!.ask;
 
   it("asks Billy how to set the page up once, and not again once he has said", async () => {
     let held = offers(content, billy, 'pub-regular-goat');
@@ -82,9 +85,15 @@ describe('One question, offered once', () => {
       goals: ['connect-amps', 'clean-bathroom', 'cook-for-chef', 'do-chores'],
     });
     const chat = chatWith('bartender', done);
-    const first = (await chat(null)).filter((text) => text.includes('Do I get the job?'));
+    const hiredAsks = new Set(
+      offers(content, done, 'bartender').flatMap((o) =>
+        o.kind === 'say' && (o.trigger === 'hired' || o.trigger === 'answer-job-hired') ? [o.text] : [],
+      ),
+    );
+    expect(hiredAsks.size).toBeGreaterThanOrEqual(1);
+    const first = (await chat(null)).filter((text) => hiredAsks.has(text));
     expect(first).toHaveLength(1);
-    expect((await chat(first[0]!)).filter((text) => text.includes('Do I get the job?'))).toEqual([]);
+    expect((await chat(first[0]!)).filter((text) => hiredAsks.has(text))).toEqual([]);
   });
 
   it('leaves the second wording out of the buttons too, before and after the first is asked', async () => {

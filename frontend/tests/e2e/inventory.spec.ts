@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import {
+  asPattern,
   arrive,
   bag,
   clickHotspot,
@@ -11,8 +12,12 @@ import {
   goal,
   goalNamed,
   hotspot,
+  hotspotText,
   inventory,
   inventoryItem,
+  itemIn,
+  itemText,
+  linesOf,
   newGame,
   pagePixel,
   playerPosition,
@@ -75,7 +80,10 @@ test('Using an item on another item', async ({ page }) => {
   });
   await continueGame(page);
   await useItemOnItem(page, content.maneString, content.brokenGuitar);
-  await expect(game(page)).toHaveAttribute('data-say', /make a knot of it/i);
+  await expect(game(page)).toHaveAttribute(
+    'data-say',
+    linesOf((itemIn('broken-guitar').uses as { item: string }[]).find((u) => u.item === 'mane-string'))[0]!,
+  );
   await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
   await expect(inventoryItem(page, content.maneString)).toBeAttached();
   await expect(inventoryItem(page, content.guitar)).toHaveCount(0);
@@ -128,7 +136,7 @@ test('Opening the map from the bar', async ({ page }) => {
   // bag opens it, and so does M; the map stays in the bag too.
   await seedSave(page, markedMapSave);
   await continueGame(page);
-  const mapButton = page.getByRole('button', { name: 'Map', exact: true });
+  const mapButton = page.getByRole('button', { name: content.mapItem, exact: true });
   await expect(mapButton).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('map-button.png') });
   await bag(page).click();
@@ -148,7 +156,7 @@ test('No map yet', async ({ page }) => {
   await seedSave(page, { ...markedMapSave, inventory: { items: ['broken-guitar'], pickedUp: [] } });
   await continueGame(page);
   await expect(bag(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Map', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: content.mapItem, exact: true })).toBeHidden();
   await page.keyboard.press('m');
   await page.waitForTimeout(500);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
@@ -223,8 +231,8 @@ test('Holding an item', async ({ page }) => {
   await expect(inventory(page)).toBeHidden();
   await expect(inventoryItem(page, content.guitar)).toHaveAttribute('aria-pressed', 'true');
   const putAway = page.getByRole('button', { name: /^Put away/ });
-  await expect(putAway).toHaveAccessibleName(/guitar/i);
-  await expect(page.getByText(/^Use guitar on…$/i)).toBeVisible();
+  await expect(putAway).toHaveAccessibleName(asPattern(itemText('guitar')));
+  await expect(page.getByText(new RegExp(`^Use ${itemText('guitar').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} on…$`, 'i'))).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('inventory-held.png') });
   await putAway.click();
   await expect(putAway).toBeHidden();
@@ -238,10 +246,10 @@ test('News of what the cat got', async ({ page }) => {
   await arrive(page);
   const news = page.getByRole('list', { name: 'Just now' });
   await clickHotspot(page, content.mapStand);
-  await expect(news).toContainText('Got: Map');
+  await expect(news).toContainText(`Got: ${itemText('map')}`);
   await expect(bag(page)).toHaveClass(/inventory-new/);
   await useItemOn(page, content.mapItem, content.cop);
-  await expect(news).toContainText(/New on the map: The Three Crows/, { timeout: 60_000 });
+  await expect(news).toContainText(`New on the map: ${hotspotText('map', 'pub')}`, { timeout: 60_000 });
   await page.screenshot({ path: test.info().outputPath('news-map.png') });
   await expect(inventoryItem(page, content.mapItem)).toHaveClass(/inventory-fresh/);
 });

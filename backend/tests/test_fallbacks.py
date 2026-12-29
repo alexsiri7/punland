@@ -181,15 +181,28 @@ def test_the_bartender_is_offered_milk_until_she_has_poured_it() -> None:
 
 def test_she_knows_a_repeat_order(monkeypatch: pytest.MonkeyPatch) -> None:
     bartender = load_characters()["bartender"]
+    holding_briefs = [
+        b.line
+        for b in bartender.brief
+        if b.when and {"flag": "milk-served"} in b.when and {"has": "glass-of-milk"} in b.when
+    ]
+    drunk_briefs = [b.line for b in bartender.brief if b.when and {"flag": "drank-milk"} in b.when]
+    assert holding_briefs and drunk_briefs
 
     def system(**facts: Any) -> str:
         prompt = prepare(bartender, Conversation(), "Another milk?", facts=GameFacts(**facts))
         return prompt.messages[0]["content"]
 
     holding = system(act="1", flags={"milk-served": True}, carrying=["glass-of-milk"])
-    assert "nod at the one in his paw" in holding
+    for line in holding_briefs:
+        assert line in holding
+    for line in drunk_briefs:
+        assert line not in holding
     drunk = system(act="1", flags={"milk-served": True, "drank-milk": True})
-    assert "the cows are on strike" in drunk and "Pour nothing more" in drunk
+    for line in drunk_briefs:
+        assert line in drunk
+    for line in holding_briefs:
+        assert line not in drunk
 
 
 def test_asked_for_milk_she_sets_off_serve_milk() -> None:

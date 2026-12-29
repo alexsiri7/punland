@@ -1,5 +1,16 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
+import {
+  clickHotspot,
+  continueGame,
+  game,
+  having,
+  hotspotIn,
+  hotspotNamed,
+  lineAt,
+  promptOf,
+  seedSave,
+  skipLines,
+} from './play';
 
 // Acceptance test for openspec/specs/worlds/spec.md ("A band photo shoot"): the photo place's
 // camera asks before a shoot, the band shows up and poses, and the shoot is a post (schema 1.73).
@@ -29,28 +40,32 @@ test('The camera asks for a photo shoot, and the band shows up and poses for it'
   await skipLines(page);
   await expect(page.locator('[data-hotspot="shoot-bob-marrow"]')).toHaveCount(0);
 
-  await clickHotspot(page, 'Camera');
-  const ask = page.getByRole('dialog', { name: 'Should we do a photo shoot?' });
+  const camera = hotspotNamed('photo-booth', 'camera');
+  const shootPrompt = promptOf(having(hotspotIn('photo-booth', 'camera').interactions, { bandSize: { atLeast: 1 } }));
+  const shootYes = shootPrompt.options[0]!;
+  const shootNo = shootPrompt.options[1]!;
+  await clickHotspot(page, camera);
+  const ask = page.getByRole('dialog', { name: shootPrompt.prompt });
   await expect(ask).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'test-results/photo-shoot-ask.png' });
 
   // Not now: nothing happens, and the band doesn't come.
-  await ask.getByRole('button', { name: 'Not now' }).click();
+  await ask.getByRole('button', { name: shootNo.text }).click();
   await expect(ask).toBeHidden();
   await expect(page.locator('[data-hotspot="shoot-bob-marrow"]')).toHaveCount(0);
 
-  await clickHotspot(page, 'Camera');
+  await clickHotspot(page, camera);
   await expect(ask).toBeVisible({ timeout: 15_000 });
-  await ask.getByRole('button', { name: 'Yes, get the band in!' }).click();
+  await ask.getByRole('button', { name: shootYes.text }).click();
   await expect(ask).toBeHidden();
   // The band is in the picture, Paws in the middle with his guitar.
-  await expect(game(page)).toHaveAttribute('data-say', /squeeze in/, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(shootYes, 0), { timeout: 15_000 });
   // Each flash brings out an instant print of the band as it stands.
   await expect(game(page)).toHaveAttribute('data-photo', 'snap', { timeout: 40_000 });
   const print = page.locator('.instant-print');
   await expect(print).toBeVisible();
   await expect(print.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
   await page.screenshot({ path: 'test-results/photo-shoot-band.png' });
-  await expect(game(page)).toHaveAttribute('data-say', /Posted/, { timeout: 40_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(shootYes, -1), { timeout: 40_000 });
   await page.screenshot({ path: 'test-results/photo-shoot-posted.png' });
 });

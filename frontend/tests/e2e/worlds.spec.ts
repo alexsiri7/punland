@@ -1,16 +1,23 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+  announceOf,
   arrive,
   clickHotspot,
   clickScene,
   content,
   continueGame,
   game,
+  having,
   hotspot,
+  hotspotNamed,
   inventoryItem,
+  lineAt,
+  memoryNamed,
   playerPosition,
+  roomData,
   seedSave,
+  worldNamed,
   worlds,
 } from './play';
 
@@ -26,11 +33,11 @@ async function dreamOpen(page: Page): Promise<void> {
 }
 
 /** The Online and Dream buttons the player can choose right now. */
-async function unlockedOtherWorlds(page: Page): Promise<Locator[]> {
-  const unlocked: Locator[] = [];
-  for (const name of ['Online', 'Dream']) {
-    const button = worlds(page).getByRole('button', { name });
-    if (await button.isEnabled()) unlocked.push(button);
+async function unlockedOtherWorlds(page: Page): Promise<{ id: string; button: Locator }[]> {
+  const unlocked: { id: string; button: Locator }[] = [];
+  for (const id of ['online', 'dream']) {
+    const button = worlds(page).getByRole('button', { name: worldNamed(id) });
+    if (await button.isEnabled()) unlocked.push({ id, button });
   }
   return unlocked;
 }
@@ -55,17 +62,16 @@ async function stopsAt(page: Page, near: { x: number; y: number }): Promise<{ x:
 test('Switching', async ({ page }) => {
   // Requirement: Switching worlds. The player can switch to any unlocked world.
   await dreamOpen(page);
-  await expect(worlds(page).getByRole('button', { name: 'Reality' })).toBeVisible();
+  await expect(worlds(page).getByRole('button', { name: worldNamed('street') })).toBeVisible();
   await expect(game(page)).toHaveAttribute('data-world', 'street');
   await clickScene(page, content.pavement);
   const left = await stopsAt(page, content.pavement);
   const [other] = await unlockedOtherWorlds(page);
   expect(other, 'an unlocked world besides the street').toBeDefined();
-  const name = (await other.textContent())?.trim().toLowerCase();
-  await other.click();
-  await expect(game(page)).toHaveAttribute('data-world', name ?? '');
+  await other!.button.click();
+  await expect(game(page)).toHaveAttribute('data-world', other!.id);
   await expect(game(page)).not.toHaveAttribute('data-scene', content.opening);
-  await worlds(page).getByRole('button', { name: 'Reality' }).click();
+  await worlds(page).getByRole('button', { name: worldNamed('street') }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'street');
   // Back in the street where the player left it, not at the room's start.
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
@@ -106,19 +112,19 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   await page.route('**/song/compose', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"lines":null}' }),
   );
-  await worlds(page).getByRole('button', { name: 'Dream' }).click();
+  await worlds(page).getByRole('button', { name: worldNamed('dream') }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'dream');
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
   // The songbook is at the dream's right-hand end: walk there, the camera following.
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(4_000);
   await page.keyboard.up('ArrowRight');
-  await clickHotspot(page, /^giant songbook$/i);
+  await clickHotspot(page, hotspotNamed('dream', 'songbook'));
   await expect(game(page)).toHaveAttribute('data-song', 'picking', { timeout: 30_000 });
   // The dog the cat just heard is there, a memory among the three he adds to his own song, in
   // view of the songbook.
   const song = page.getByRole('region', { name: 'Your song' });
-  for (const name of [/^the stolen song$/i, /^the night coach$/i, /^the last string$/i]) {
+  for (const name of [memoryNamed('mem-stolen-song'), memoryNamed('mem-coach'), memoryNamed('mem-last-string')]) {
     await clickHotspot(page, name);
     await song.getByRole('button', { name: 'Add to the song' }).click();
   }
@@ -132,7 +138,7 @@ test('The dream opens', async ({ page }) => {
   // its bathroom.
   test.slow();
   await arrive(page);
-  const dream = worlds(page).getByRole('button', { name: 'Dream' });
+  const dream = worlds(page).getByRole('button', { name: worldNamed('dream') });
   await expect(dream).toBeDisabled();
   await expect(dream).toHaveAccessibleDescription(/locked/i);
 
@@ -143,11 +149,13 @@ test('The dream opens', async ({ page }) => {
   await expect(dream).toBeDisabled();
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   // He walks up to the mirror and talks himself round (scenes spec, "In the mirror").
-  await expect(game(page)).toHaveAttribute('data-say', /mirror/, { timeout: 20_000 });
+  const mirrorCutscene = having(roomData('bathroom').onStart, { flag: 'dog-sang-first' });
+  const mirrorLine = lineAt(mirrorCutscene, 1);
+  await expect(game(page)).toHaveAttribute('data-say', mirrorLine, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await expect(dream).toBeEnabled();
   // Called out on its button (progress spec, "Calling out something new").
-  await expect(page.locator('.callout')).toHaveText('Now you can dream!');
+  await expect(page.locator('.callout')).toHaveText(announceOf(mirrorCutscene));
   await expect(dream).toHaveClass(/callout-flash/);
   await page.screenshot({ path: test.info().outputPath('dream-callout.png') });
   await dream.click();
@@ -159,8 +167,8 @@ test('Visiting a placeholder world', async ({ page }) => {
   await dreamOpen(page);
   const unlocked = await unlockedOtherWorlds(page);
   expect(unlocked.length, 'an unlocked online or dream world').toBeGreaterThan(0);
-  for (const world of unlocked) {
-    await world.click();
+  for (const { button } of unlocked) {
+    await button.click();
     await expect(game(page)).not.toHaveAttribute('data-world', 'street');
     await expect(game(page)).not.toHaveAttribute('data-scene', content.opening);
     await expect(page.locator('#game canvas')).toBeVisible();
@@ -185,7 +193,7 @@ test('The map opens in reality', async ({ page }) => {
   await page.getByRole('button', { name: content.mapItem, exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-world', 'street');
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
-  await expect(worlds(page).getByRole('button', { name: 'Reality' })).toHaveAttribute('aria-current', 'true');
+  await expect(worlds(page).getByRole('button', { name: worldNamed('street') })).toHaveAttribute('aria-current', 'true');
   await page.screenshot({ path: '/tmp/punland-map.png' });
   await page.getByRole('button', { name: content.mapItem, exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);

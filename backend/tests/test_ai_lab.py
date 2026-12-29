@@ -257,11 +257,14 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
     )
     assert bad_with_trigger.status_code == 200
     bwt = bad_with_trigger.json()
+    from punland_api.characters import load_characters
+
+    serve_milk = next(t for t in load_characters()["bartender"].triggers if t.id == "serve-milk")
     assert bwt["parsed"] is False
     assert bwt["fired"] == ["serve-milk"]
     assert bwt["outcome"]["fired"] == ["serve-milk"]
     assert bwt["outcome"]["reason"] == "unavailable"
-    assert "milk" in bwt["outcome"]["line"].lower()
+    assert serve_milk.line and bwt["outcome"]["line"] == serve_milk.line
 
     # Opening turn (reply=None) accepts an empty line.
     opening = client.post(

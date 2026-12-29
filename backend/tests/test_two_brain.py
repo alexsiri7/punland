@@ -75,7 +75,7 @@ def test_cat_brain_never_sees_npc_sheet_knows_or_unspoken_names() -> None:
     cat_msgs = build_cat_options_messages(prompt, npc_line="", fired_ids=())
     joined = "\n".join(str(m["content"]) for m in cat_msgs)
     assert "Wall of Fame" not in joined
-    assert "Nina" not in joined
+    assert bartender.name not in joined
     assert "the bartender (you do NOT know their name yet)" in joined
     assert all(m["role"] != "assistant" for m in cat_msgs)
 
@@ -103,8 +103,8 @@ def test_cat_brain_never_sees_npc_sheet_knows_or_unspoken_names() -> None:
         fired_ids=(),
     )
     sheryl_text = "\n".join(str(m["content"]) for m in sheryl_cat)
-    assert "Edgar Allan Caw" not in sheryl_text
-    assert "Russell Caw" not in sheryl_text
+    assert chars["second-crow"].name not in sheryl_text
+    assert chars["third-crow"].name not in sheryl_text
     assert all(m["role"] != "assistant" for m in sheryl_cat)
     assert "You (the cat): I fixed my guitar! Can I play your stage now?" in sheryl_text
 
@@ -674,7 +674,7 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
 
     chars = load_characters()
     edgar = chars["second-crow"]
-    assert edgar.appearance == "Gloomy crow in a bow tie"
+    assert edgar.appearance
 
     objs = [
         Objective(id="become-star", name="Become a star"),
@@ -682,7 +682,7 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
         Objective(
             id="convince-edgar",
             name="Convince the gloomy crow",
-            ask="How do I convince Edgar Allan Caw?",
+            ask=f"How do I convince {edgar.name}?",
         ),
         Objective(id="wash-plates", name="Wash a plate to serve it on"),
     ]
@@ -714,7 +714,7 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
     opening_prompt = prepare(edgar, prior_visit, None, frozenset(["guitar"]), facts)
     assert opening_prompt.suggest == "How do I convince you?"
     cat_user = build_cat_options_messages(opening_prompt)[1]["content"]
-    assert "Edgar Allan Caw (gloomy crow in a bow tie)" in cat_user
+    assert f"{edgar.name} ({edgar.appearance.lower()})" in cat_user
     assert "YOUR MAIN GOAL WITH THIS PERSON RIGHT NOW: Convince the gloomy crow" in cat_user
     assert "Priority question for Option 1" in cat_user
     assert '"How do I convince you?"' in cat_user
@@ -741,8 +741,8 @@ def test_meeting_someone_new_the_cat_introduces_himself_as_a_would_be_star() -> 
     # homage): on a first meeting one opener is a fresh take on "Hi, I'm Paws Anka, and I want to
     # be a star!"; not with someone he has met, and not in his Felix disguise.
     elvis = load_characters()["elvis-parsley"]
-    assert elvis.protagonist == "Paws Anka"
-    intro = "Hi, I'm Paws Anka, and I want to be a star!"
+    assert elvis.protagonist
+    intro = f"Hi, I'm {elvis.protagonist}, and I want to be a star!"
 
     def opening(facts: GameFacts) -> tuple[str, str]:
         prompt = prepare(elvis, Conversation(), None, facts=facts)
@@ -773,7 +773,7 @@ def test_crows_own_objectives_beat_common_knowledge_like_where_string() -> None:
     convince_edgar = Objective(
         id="convince-edgar",
         name="Convince the gloomy crow",
-        ask="How do I convince Edgar Allan Caw?",
+        ask=f"How do I convince {chars['second-crow'].name}?",
     )
     base_objs = [
         Objective(id="become-star", name="Become a star"),
@@ -865,7 +865,7 @@ def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
     assert prompt.has_scene_notes is True
 
     cat_user = build_cat_options_messages(prompt)[1]["content"]
-    assert "Nina" not in cat_user
+    assert bart.name not in cat_user
     assert "want to be a star" not in cat_user
     assert "SCENE DIRECTION FOR YOUR OPTIONS" in cat_user
     assert "Your relationship with this person:" in cat_user
@@ -887,14 +887,14 @@ def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
     assert all(not opt.leave for opt in turn_res.options)
     assert not any("sit with the bartender" in opt.text.lower() for opt in turn_res.options)
 
-    # Immediately on the turn `told-her-name` fires, Cat Brain transitions to post-Nina options.
+    # Immediately on the turn `told-her-name` fires, Cat Brain transitions to post-reveal options.
     cat_after = build_cat_options_messages(
         prompt,
-        npc_line="Took you long enough, kid. It's Nina.",
+        npc_line=f"Took you long enough, kid. It's {bart.name}.",
         fired_ids=("told-her-name",),
     )[1]["content"]
-    assert "She JUST told you her name is Nina" in cat_after
-    assert "name 'Nina'" in cat_after
+    assert f"She JUST told you her name is {bart.name}" in cat_after
+    assert f"name '{bart.name}'" in cat_after
 
 
 def test_act4_star_pidge_hilton_hides_carried_and_includes_story_context() -> None:
@@ -978,11 +978,25 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
     prompt = prepare(bob, conv, None, frozenset(["guitar"]), facts, says=says)
     cat_user = build_cat_options_messages(prompt)[1]["content"]
 
-    assert "Herbs grow on Bob Marrow" in cat_user
-    assert "prize wheel under a glass bell" in cat_user
+    from punland_api.conversation import _NPC_ONLY_SAYS_HINTS
+
+    herbs_says = [s.text for s in says if s.when and {"known": "bob-grows-herbs"} in s.when]
+    cheese_says = [s.text for s in says if s.when and {"known": "gordon-has-cheese"} in s.when]
+    npc_only_says = [
+        s.text
+        for s in says
+        if s.when
+        and {"flag": "new-song-fresh"} in s.when
+        and any(h in s.text.lower() for h in _NPC_ONLY_SAYS_HINTS)
+    ]
+    assert herbs_says and cheese_says
+    for text in (*herbs_says, *cheese_says):
+        assert text.removeprefix("The cat has found out: ") in cat_user
     assert "The cat has found out:" not in cat_user
     # NPC-only directive in `new-song-fresh` (`"If he asks one of them..."`) is excluded.
-    assert "If he asks one of them" not in cat_user
+    assert npc_only_says
+    for text in npc_only_says:
+        assert text not in cat_user
     assert "needed again): Play your first show; Write a new song." in cat_user
     assert "Punland Charts right now: 1. Bark Anthony; 2. The Alley Cats." in cat_user
     assert "What you and this person talked about before:" in cat_user
@@ -1111,7 +1125,7 @@ def test_memory_sanitization_blocks_secret_name_leak() -> None:
         options=("Fair enough.", "One milk please.", "See ya."),
         mood="smug",
         attitude="warm",
-        remember="The cat tried to guess my secret name Nina.",
+        remember=f"The cat tried to guess my secret name {bart.name}.",
     )
     conv_after, out = conclude(Conversation(), p, ans)
     assert conv_after.attitude == "warm"
@@ -1150,12 +1164,15 @@ def test_a_carried_item_the_character_takes_is_always_on_offer_to_show() -> None
 
 def test_a_line_that_refuses_what_the_game_has_just_done_is_put_right() -> None:
     # Requirement: Triggers fire once and for all: what the character says agrees with it.
+    heard_line = next(
+        t.line for t in load_characters()["second-crow"].triggers if t.id == "heard-own-song"
+    )
+    assert heard_line
+    refusal = "That's his quill, not yours. Nevermore."
+    faithful = f"Fine — {heard_line}"
     options = json.dumps({"option_check": "", "options": [{"text": "Bye.", "kind": "leave"}]})
     said = {}
-    for line in (
-        "That's his quill, not yours. Nevermore.",
-        "Annoyingly original. You have my yes.",
-    ):
+    for line in (refusal, faithful):
         model = SplitMockModel([json.dumps({"triggers": [], "line": line}), options])
         prompt = _edgar_with_the_song(showing="The Song Master's song", fired="heard-own-song")
         answer, _, _, _ = asyncio.run(
@@ -1163,10 +1180,7 @@ def test_a_line_that_refuses_what_the_game_has_just_done_is_put_right() -> None:
         )
         assert answer is not None
         said[line] = answer.line
-    assert list(said.values()) == [
-        "Now that's original. Annoyingly good, actually. You have my yes.",
-        "Annoyingly original. You have my yes.",
-    ]
+    assert list(said.values()) == [heard_line, faithful]
 
 
 def test_an_option_that_is_the_characters_own_line_is_left_out() -> None:

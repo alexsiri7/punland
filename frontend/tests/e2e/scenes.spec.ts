@@ -16,16 +16,25 @@ import {
   content,
   enterPub,
   game,
+  having,
   hotspot,
+  hotspotIn,
+  hotspotNamed,
   lookFor,
   lookToward,
   talkTo,
   inventoryItem,
+  itemIn,
+  itemNamed,
   lighthouse,
+  lineAt,
+  linesOf,
   manifest,
   openingSceneModel,
   playerPosition,
   pointAtHotspot,
+  roomData,
+  roomHint,
   scenePixel,
   scenePoint,
   seedSave,
@@ -139,7 +148,7 @@ test('The coach station', async ({ page }) => {
   // Requirement: The coach station. Its hint, and the cop, the map stand, the departures board
   // and the way out.
   await arrive(page);
-  await expect(page.getByText('Where every dreamer gets off. Free maps by the exit.')).toBeVisible();
+  await expect(page.getByText(roomHint('coach-station'))).toBeVisible();
   for (const name of [content.cop, content.mapStand, content.departures, content.wayOut]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
@@ -149,13 +158,10 @@ test('Picking up a map', async ({ page }) => {
   // Requirement: The coach station. The map stand gives a free map, and then has only a line.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await expect(game(page)).toHaveAttribute('data-say', /"Punland city map"/);
+  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('coach-station', 'map-stand'))[0]!);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await clickHotspot(page, content.mapStand);
-  await expect(game(page)).toHaveAttribute(
-    'data-say',
-    "I've got one already. One map is plenty. Two maps is a library.",
-  );
+  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('coach-station', 'map-stand-taken'))[0]!);
   await expect(inventoryItem(page, content.mapItem)).toHaveCount(1);
 });
 
@@ -163,10 +169,7 @@ test('Looking at the departures board', async ({ page }) => {
   // Requirement: The coach station. The departures board has the coach home.
   await arrive(page);
   await clickHotspot(page, content.departures);
-  await expect(game(page)).toHaveAttribute(
-    'data-say',
-    "Next coach to Literal Village: tomorrow. Not that I'm going back.",
-  );
+  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('coach-station', 'board'))[0]!);
 });
 
 test('The way out', async ({ page }) => {
@@ -175,23 +178,34 @@ test('The way out', async ({ page }) => {
   // Three Crows, with no cop, no signposts and no exits but the pub's door; the way back to the
   // coach station is the map too.
   await startOutsidePub(page);
-  await expect(page.getByText('Live music below. Everywhere else is on my map.', { exact: true })).toBeVisible();
+  await expect(page.getByText(roomHint('opening'), { exact: true })).toBeVisible();
   await expect(hotspot(page, content.cop)).toHaveCount(0);
-  await expect(hotspot(page, /high street|coach station/i)).toHaveCount(0);
+  await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
+  await expect(hotspot(page, content.places.coachStation)).toHaveCount(0);
   await travel(page, content.places.coachStation, content.coachStation);
 });
 
 test('Not before the pub is marked', async ({ page }) => {
   // Requirement: The map. Until the cop has marked The Three Crows on it, the map stays shut.
+  const unmarkedMapLine = linesOf(
+    (itemIn('map').onUse as { when?: unknown[] }[]).find(
+      (u) => JSON.stringify(u.when) === JSON.stringify([{ world: 'street' }, { not: { flag: 'crows-marked' } }]),
+    ),
+  )[0]!;
+  const unmarkedRoadLine = linesOf(
+    (hotspotIn('coach-station', 'road').interactions as { when?: unknown[] }[]).find(
+      (i) => JSON.stringify(i.when) === JSON.stringify([{ not: { flag: 'crows-marked' } }]),
+    ),
+  )[0]!;
   await arrive(page);
   await clickHotspot(page, content.mapStand);
   // Used, it stays shut and the cat says why, as the way out does; nothing is left held.
   await clickItem(page, content.mapItem);
-  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
+  await expect(game(page)).toHaveAttribute('data-say', unmarkedMapLine);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
   await expect(inventoryItem(page, content.mapItem)).toHaveAttribute('aria-pressed', 'false');
   await clickHotspot(page, content.wayOut);
-  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
+  await expect(game(page)).toHaveAttribute('data-say', unmarkedRoadLine);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 });
 
@@ -211,7 +225,7 @@ test('The map', async ({ page }) => {
   await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
   await expect(hotspot(page, content.places.cityHall)).toHaveCount(0);
   // No sign to close it by: the Map button beside the bag, pressed again.
-  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await page.getByRole('button', { name: content.mapItem, exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 
   await clickHotspot(page, content.wayOut);
@@ -242,10 +256,10 @@ test('Clicking a place’s building', async ({ page }) => {
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   const townHall = sceneNodePoint(content.map, 'hit_mayors-office');
   await pointAt(page, townHall);
-  await expect(game(page)).not.toHaveAttribute('data-hover', /city hall/i);
+  await expect(game(page)).not.toHaveAttribute('data-hover', content.places.cityHall);
   const pub = sceneNodePoint(content.map, 'hit_pub');
   await pointAt(page, pub);
-  await expect(game(page)).toHaveAttribute('data-hover', /the three crows/i);
+  await expect(game(page)).toHaveAttribute('data-hover', content.places.pub);
   await clickScene(page, pub);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
 });
@@ -253,6 +267,8 @@ test('Clicking a place’s building', async ({ page }) => {
 test('The Holding Pen from the street', async ({ page }) => {
   // Requirement: Exits. The steps down beside The Three Crows lead to The Holding Pen once all
   // three crows have agreed, and its stairs lead back up to them.
+  const steps = hotspotNamed('opening', 'stairs');
+  const blockedLine = linesOf(having(hotspotIn('opening', 'stairs').interactions, { shown: 'play-crows' }))[0]!;
   await seedSave(page, {
     room: content.opening,
     act: '1',
@@ -264,8 +280,8 @@ test('The Holding Pen from the street', async ({ page }) => {
     inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await clickHotspot(page, /^basement steps$/i);
-  await expect(game(page)).toHaveAttribute('data-say', /not yet/i, { timeout: 15_000 });
+  await clickHotspot(page, steps);
+  await expect(game(page)).toHaveAttribute('data-say', blockedLine, { timeout: 15_000 });
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
 
   await seedSave(page, {
@@ -277,9 +293,9 @@ test('The Holding Pen from the street', async ({ page }) => {
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await clickHotspot(page, /^basement steps$/i);
+  await clickHotspot(page, steps);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
-  await clickHotspot(page, /^stairs up$/i);
+  await clickHotspot(page, hotspotNamed('holding-pen', 'stairs'));
   await expect(game(page)).toHaveAttribute('data-scene', content.opening, { timeout: 15_000 });
 });
 
@@ -297,7 +313,7 @@ test('The crowd watches the stage', async ({ page }) => {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
-  for (const name of [/^sheryl caw$/i, content.bartender]) await expect(hotspot(page, name)).toBeAttached();
+  for (const name of [content.sherylCaw, content.bartender]) await expect(hotspot(page, name)).toBeAttached();
 });
 
 test('The rival plays his song on stage', async ({ page }) => {
@@ -313,9 +329,11 @@ test('The rival plays his song on stage', async ({ page }) => {
     flags: { arrived: true, 'crows-marked': true, 'crows-agreed': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
+  const rivalShow = having(roomData('holding-pen').onStart, { goal: 'play-crows' }, { not: { flag: 'dog-sang-first' } });
+  const rivalLine = lineAt(rivalShow, 3);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
-  await expect(game(page)).toHaveAttribute('data-say', /wrote it myself/i, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-say', rivalLine, { timeout: 30_000 });
   await expect(game(page)).toHaveAttribute('data-clips', /(^| )rival:[^ ]*strum/, { timeout: 15_000 });
   await expect(game(page)).toHaveAttribute('data-notes', 'on', { timeout: 15_000 });
   await expect(game(page)).not.toHaveAttribute('data-clips', /(^| )rival:[^ ]*strum/, { timeout: 60_000 });
@@ -381,7 +399,8 @@ test('The player sits on the bench, and stands to walk off', async ({ page }) =>
   // and walks him there.
   await arrive(page);
   // Snoop Hog sits in the middle of the bench: the cat points along it to a free end.
-  const bench = hotspot(page, /^bench$/i);
+  const benchPattern = hotspotNamed('coach-station', 'bench');
+  const bench = hotspot(page, benchPattern);
   await expect.poll(() => bench.boundingBox()).not.toBeNull();
   const box = (await bench.boundingBox())!;
   let spot: { x: number; y: number } | null = null;
@@ -389,7 +408,7 @@ test('The player sits on the bench, and stands to walk off', async ({ page }) =>
     for (const fx of [0.08, 0.15, 0.25, 0.92, 0.85, 0.75]) {
       const at = { x: box.x + box.width * fx, y: box.y + box.height * fy };
       await page.mouse.move(at.x, at.y);
-      if (/bench/i.test((await game(page).getAttribute('data-hover')) ?? '')) {
+      if (benchPattern.test((await game(page).getAttribute('data-hover')) ?? '')) {
         spot = at;
         break;
       }
@@ -443,7 +462,8 @@ test('Doors open as the cat and the dog go through them', async ({ page }) => {
   const log = await page.evaluate(() => (window as unknown as { doorLog: string[] }).doorLog);
   const inShop = log.findIndex((entry) => entry.startsWith('music-shop|'));
   expect(log.slice(0, inShop).some((entry) => /^high-street\|shop\|/.test(entry))).toBe(true);
-  const gig = log.findIndex((entry) => /gig tonight/i.test(entry));
+  const rivalExitLine = lineAt(roomData('music-shop').onStart[0], 3);
+  const gig = log.findIndex((entry) => entry.endsWith(`|${rivalExitLine}`));
   expect(gig).toBeGreaterThan(inShop);
   expect(log.slice(inShop, gig).some((entry) => /^music-shop\|door\|/.test(entry))).toBe(true);
   expect(log.slice(gig).some((entry) => /^music-shop\|door\|/.test(entry))).toBe(true);
@@ -606,7 +626,9 @@ test('The High Street, by the map', async ({ page }) => {
   for (const name of [content.musicShop, content.intercom]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
-  await expect(hotspot(page, /three crows|city hall/i)).toHaveCount(0);
+  for (const name of [content.places.pub, content.places.cityHall]) {
+    await expect(hotspot(page, name)).toHaveCount(0);
+  }
   await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
   await lookToward(page, content.coOp, 'right');
   await talkTo(page, content.coOp);
@@ -629,9 +651,9 @@ test('Looking at the Wall of Fame', async ({ page }) => {
     await expect(hotspot(page, name)).toBeVisible();
   }
   // A pub floor, tables and couches: no stage (the first show is downstairs).
-  await expect(hotspot(page, /stage/i)).toHaveCount(0);
+  await expect(hotspot(page, hotspotNamed('holding-pen', 'stage'))).toHaveCount(0);
   await clickHotspot(page, content.wallOfFame);
-  for (const photo of [/Rolling Stones/, /Beetles/, /Romaines/, /Katty Purry/]) {
+  for (const photo of linesOf(hotspotIn('pub', 'fame'))) {
     // A line stays up longer the longer it is (speechMs: 60 ms a character, the first photo's
     // 7.5 s), with a pause before the next: time enough for the longest and its pause.
     await expect(game(page)).toHaveAttribute('data-say', photo, { timeout: 20_000 });
@@ -879,18 +901,23 @@ test('Going into the kitchen', async ({ page }) => {
   // By the bar, the kitchen's swing door in view at the end of the 27 m pub.
   await seedSave(page, { room: 'pub', act: '1', goals: [], stats: content.newStats, flags: {}, at: { x: 2.5, z: -1.5 } });
   await continueGame(page);
-  await clickHotspot(page, /^kitchen$/i);
+  await clickHotspot(page, hotspotNamed('pub', 'kitchen'));
   // Along the 27 m pub to the swing door, through it as it opens (#503), then the fade.
   await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 30_000 });
+  const stoveLine = linesOf(having(hotspotIn('kitchen', 'stove').interactions, { not: { flag: 'chef-briefed' } }))[0]!;
+  const sinkLine = linesOf(having(hotspotIn('kitchen', 'sink').interactions, { not: { has: 'dirty-plate' } })).at(-1)!;
+  const rackLine = linesOf(
+    (hotspotIn('kitchen', 'dish-rack').interactions as { verb: string; when?: unknown }[]).find((i) => i.verb === 'look' && !i.when),
+  )[0]!;
   for (const [name, line] of [
-    [/^stove$/i, /range/],
-    [/^sink$/i, /speaking terms/], // the last line, once he has a dirty plate
-    [/^dish rack$/i, /saucers/],
+    [hotspotNamed('kitchen', 'stove'), stoveLine],
+    [hotspotNamed('kitchen', 'sink'), sinkLine], // the last line, once he has a dirty plate
+    [hotspotNamed('kitchen', 'dish-rack'), rackLine],
   ] as const) {
     await clickHotspot(page, name);
     await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 15_000 });
   }
-  await clickHotspot(page, /back to the bar/i);
+  await clickHotspot(page, hotspotNamed('kitchen', 'door'));
   // Across the kitchen to its door at a walking pace of 1.5 m/s (#492), then the fade: several seconds.
   await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 15_000 });
 });
@@ -1477,11 +1504,16 @@ test('The bathroom bin is too full for the mess', async ({ page }) => {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'bathroom');
-  await clickHotspot(page, /^bin$/i);
-  await expect(game(page)).toHaveAttribute('data-say', /won't shut/, { timeout: 15_000 });
-  await useItemOn(page, /bathroom mess/i, /^bin$/i);
-  await expect(game(page)).toHaveAttribute('data-say', /not one more chip/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /bathroom mess/i)).toBeAttached();
+  const bin = hotspotIn('bathroom', 'bin');
+  const binName = hotspotNamed('bathroom', 'bin');
+  const messName = itemNamed('bathroom-mess');
+  const binLookLine = linesOf((bin.interactions as { verb: string }[]).find((i) => i.verb === 'look'))[0]!;
+  const binUseLine = linesOf((bin.interactions as { item?: string }[]).find((i) => i.item === 'bathroom-mess'))[0]!;
+  await clickHotspot(page, binName);
+  await expect(game(page)).toHaveAttribute('data-say', binLookLine, { timeout: 15_000 });
+  await useItemOn(page, messName, binName);
+  await expect(game(page)).toHaveAttribute('data-say', binUseLine, { timeout: 15_000 });
+  await expect(inventoryItem(page, messName)).toBeAttached();
 });
 
 test('Overhearing two regulars', async ({ page }) => {

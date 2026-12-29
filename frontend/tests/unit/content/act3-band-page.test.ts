@@ -4,6 +4,7 @@ import { bandPage } from '../../../src/app/game';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameState, newGame } from '../../../src/domain';
 import { apply, isPresent } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 const content = loadContent();
 
@@ -76,6 +77,6 @@ describe('the band in Act 3', () => {
       if (!step.state.walk && !step.state.cue) break;
       step = apply(content, step.state, { type: 'tick', dtMs: 100 });
     }
-    expect(said).toEqual(["Four frames, and nobody in them. They've all gone."]);
+    expect(said).toEqual(linesOf(having(hotspotIn(content, 'feed', 'page').interactions, { act: '3' })));
   });
 });

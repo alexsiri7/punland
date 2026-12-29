@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { builtInGame, dialogueGame, loadBundle } from '../../src/app/games';
+import { dialogueGame, loadBundle } from '../../src/app/games';
 import { readManifest, SUPPORTED_SCHEMA } from '../../src/content';
 import type { RoomId } from '../../src/domain';
 import { fakeFetch, lighthouse, MANIFEST_URL, SITE } from './fixtures/bundle';
@@ -534,15 +534,11 @@ describe('loading a bundle', () => {
   });
 });
 
-describe('the built-in game', () => {
-  it('is Tune Story, whose saves a Tune Story bundle continues', () => {
-    expect(builtInGame()).toMatchObject({ id: 'tune-story', name: 'Tune Story' });
-  });
-
-  it("is the one game whose characters' sheets the backend keeps itself", async () => {
-    expect(dialogueGame(builtInGame())).toBeNull();
+describe('dialogueGame', () => {
+  it("names a bundle's game, and none for Tune Story whose sheets the backend keeps itself", async () => {
     const result = await load(lighthouse()).loaded;
     if (!('game' in result)) throw new Error(result.problems.join('\n'));
     expect(dialogueGame(result.game)).toBe('lighthouse');
+    expect(dialogueGame({ ...result.game, id: 'tune-story' })).toBeNull();
   });
 });

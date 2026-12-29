@@ -1,5 +1,5 @@
 import { expect, test, SAVE_KEY } from './fixtures';
-import { bundleProblem, conversation, draftUrl, game, stubDialogue } from './play';
+import { bundleProblem, conversation, draftUrl, game, lineAt, roomData, stubDialogue } from './play';
 
 // Acceptance tests for "Playing a draft" in openspec/specs/scenes/spec.md: Annie's Play button
 // opens the game with the author's draft and where to start carried in the link's fragment.
@@ -24,7 +24,7 @@ test('Playing a cutscene from Annie', async ({ page }) => {
   );
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
   await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
-  await expect(game(page)).toHaveAttribute('data-say', 'Move! Some of us have a gig tonight.', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(roomData('music-shop').onStart[0], 3), { timeout: 20_000 });
   expect(said).not.toContain('The first cutscene, not the one asked for.');
 });
 

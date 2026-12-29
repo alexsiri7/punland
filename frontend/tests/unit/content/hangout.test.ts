@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
+import { nonEmpty } from './files';
 import {
   approachingMusicians,
   type CharacterId,
@@ -84,8 +85,9 @@ describe('domain/hangout', () => {
   it('says Ozzy wants something brought without naming it, and maps Kurt sold-out to a qualitative pill', () => {
     const state = act2State();
     const ozzyReqs = qualitativeRequirements(content, state, 'ozzy-owlsbourne');
+    const cookieName = nonEmpty(content.items['browser-cookie']?.name, 'item browser-cookie');
     expect(ozzyReqs).toContain('Wants something you could bring');
-    expect(ozzyReqs.join(' ')).not.toMatch(/cookie/i);
+    expect(ozzyReqs.join(' ').toLowerCase()).not.toContain(cookieName.toLowerCase());
 
     const soldOutState = act2State({
       flags: { 'online-open': true, 'sold-out': true },
@@ -126,9 +128,9 @@ describe('domain/hangout', () => {
       [[{ stat: 'looks' as never, atLeast: 50 }], 'More stage presence'],
       [[{ stat: 'instruments' as never, atLeast: 3 }], 'Better gear'],
       [[{ bandSize: { atLeast: 2 } }], 'Bigger band'],
-      [[{ has: 'browser-cookie' as never }], 'Needs Cookie'],
-      [[{ inBand: 'bob-marrow' as CharacterId }], 'Wants Bob Marrow in band'],
-      [[{ not: { inBand: 'ozzy-owlsbourne' as CharacterId } }], "Won't play with Ozzy Owlsbourne"],
+      [[{ has: 'browser-cookie' as never }], `Needs ${nonEmpty(content.items['browser-cookie']?.name, 'item browser-cookie')}`],
+      [[{ inBand: 'bob-marrow' as CharacterId }], `Wants ${nonEmpty(content.characters['bob-marrow']?.name, 'character bob-marrow')} in band`],
+      [[{ not: { inBand: 'ozzy-owlsbourne' as CharacterId } }], `Won't play with ${nonEmpty(content.characters['ozzy-owlsbourne']?.name, 'character ozzy-owlsbourne')}`],
       [[{ not: { showNight: true } }], 'Not on show night'],
       [[{ bandNamed: true }], 'Name your band'],
       [[{ songs: { atLeast: 1 } }], 'Write a song first'],
@@ -315,7 +317,7 @@ describe('UI Musicians Hangout', () => {
     guitarChoice.click();
     const updatedCard = dialog.querySelector<HTMLElement>('[data-musician="elvis-parsley"]')!;
     const recruitBtn = updatedCard.querySelector<HTMLButtonElement>('.hangout-recruit')!;
-    expect(recruitBtn.textContent).toContain('Rhythm guitar');
+    expect(recruitBtn.textContent).toContain(content.instruments['rhythm-guitar']!.name);
     recruitBtn.click();
 
     // Elvis is now in the band, card closed, Elvis leaves the park, and his gives.line was spoken!
@@ -324,6 +326,10 @@ describe('UI Musicians Hangout', () => {
     expect(ui.locked?.()).toBe(false);
     expect(session.isPresent(elvisHotspot)).toBe(false);
     expect(session.state.saying?.by).toBe('elvis-parsley');
-    expect(session.state.saying?.line).toContain("The King's in your band");
+    const elvisLine = nonEmpty(
+      content.characters['elvis-parsley']!.deals!.find((d) => d.gives.effects.some((e) => 'join' in e))?.gives.line,
+      'elvis-parsley join gives.line',
+    );
+    expect(session.state.saying?.line).toBe(elvisLine);
   });
 });

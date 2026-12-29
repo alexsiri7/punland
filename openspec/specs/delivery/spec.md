@@ -7,14 +7,14 @@ How the game gets from its sources to where it is played, by jobs that run on th
 ## Requirements
 
 ### Requirement: Story changes come from Annie by themselves
-A change to the game in Annie SHALL reach the repository by itself: a job that runs every hour SHALL start a story sync when Annie's version of the game is one it has not handed on yet, and a daily sync SHALL put Annie's export in one pull request, opened or added to, that merges by itself only once the required checks pass. With nothing changed, there SHALL be no pull request.
+A change to the game in Annie SHALL reach the repository by itself: a job that runs every hour SHALL start a story sync when Annie's version of the game is one it has not handed on yet, and that sync SHALL put Annie's export in a pull request that merges by itself only once the required checks pass. With nothing changed, there SHALL be no pull request.
 
 #### Scenario: The story changed in Annie
 - WHEN the hourly job finds a version of the game it has not handed on yet
 - THEN it starts a story sync, once for that version
 
 #### Scenario: An export that differs
-- WHEN a daily sync's export differs from the repository
+- WHEN a story sync's export differs from the repository
 - THEN a pull request holds the difference, and merges only once the required checks pass
 
 #### Scenario: Nothing new

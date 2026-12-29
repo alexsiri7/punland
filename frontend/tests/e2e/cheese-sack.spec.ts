@@ -1,5 +1,17 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, continueGame, game, hotspot, seedSave } from './play';
+import {
+  clickHotspot,
+  continueGame,
+  game,
+  having,
+  hotspot,
+  hotspotIn,
+  hotspotNamed,
+  lineAt,
+  promptOf,
+  roomData,
+  seedSave,
+} from './play';
 
 // Acceptance test for the cheese-sack ride (Alex 2026-12-21): in the sack, the view is dark but
 // the lines are heard; the cat climbs out when the player clicks, and the sack lies in Bark's flat.
@@ -91,37 +103,40 @@ test('The ride in the cheese sack is heard in the dark, and a click gets the cat
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'co-op');
   // The sack is at the Co-op's far end, off to the right of the view.
+  const sack = hotspotNamed('co-op', 'cheese-sack');
+  const arrival = having(roomData('bark-flat').onStart, { flag: 'sack-delivered' });
+  const climbOut = promptOf(arrival);
   const right = page.getByRole('button', { name: 'More room to the right' });
-  for (let i = 0; i < 4 && !(await hotspot(page, /cheese sack/i).count()); i++) {
+  for (let i = 0; i < 4 && !(await hotspot(page, sack).count()); i++) {
     await right.click();
     await page.waitForTimeout(1500);
   }
   await page.screenshot({ path: '/tmp/punland-sack-coop.png' });
-  await clickHotspot(page, 'Cheese sack');
+  await clickHotspot(page, sack);
   await expect(game(page)).toHaveAttribute('data-scene', 'bark-flat', {
     timeout: 30_000,
   });
-  await expect(game(page)).toHaveAttribute('data-say', "What's that?", {
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(arrival, 1), {
     timeout: 30_000,
   });
   await expect(page.locator('.fade')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: '/tmp/punland-sack-dark.png' });
-  const out = page.getByRole('button', { name: 'Climb out of the sack' });
+  const out = page.getByRole('button', { name: climbOut.options[0]!.text });
   await expect(out).toBeVisible({ timeout: 30_000 });
   // The cat says so himself, with no card, and the line waits for the player (Alex 2026-12-26).
   await expect(page.locator('.prompt-sheet')).toBeHidden();
   await page.waitForTimeout(4000);
   await expect(page.locator('.speech')).toBeVisible();
-  await expect(game(page)).toHaveAttribute('data-say', "I think I'm safe. I can get out.");
-  await expect(page.locator('.speech')).toHaveText("I think I'm safe. I can get out.");
+  await expect(game(page)).toHaveAttribute('data-say', climbOut.prompt);
+  await expect(page.locator('.speech')).toHaveText(climbOut.prompt);
   await expect(page.locator('.fade')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: '/tmp/punland-sack-prompt.png' });
   // Anywhere on the view will do, and so would Enter: the view has the focus.
   await expect(out).toBeFocused();
   const view = (await out.boundingBox())!;
   await page.mouse.click(view.x + view.width * 0.15, view.y + view.height * 0.6);
-  await expect(game(page)).toHaveAttribute('data-say', 'Cheddar in my ears. Worth it.', { timeout: 30_000 });
-  await expect(hotspot(page, /cheese sack/i)).toBeAttached();
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(arrival, 3), { timeout: 30_000 });
+  await expect(hotspot(page, hotspotNamed('bark-flat', 'cheese-sack'))).toBeAttached();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: '/tmp/punland-sack-out.png' });
 });

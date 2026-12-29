@@ -1,6 +1,20 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bundleProblem, conversation, game, stubDialogue, talkTo, tuneStoryBundle } from './play';
+import {
+  asPattern,
+  bundleProblem,
+  content,
+  conversation,
+  game,
+  goalAsk,
+  hotspotIn,
+  hotspotText,
+  itemText,
+  lineAt,
+  stubDialogue,
+  talkTo,
+  tuneStoryBundle,
+} from './play';
 
 // Acceptance tests for "Playing from Annie" in openspec/specs/bundle-loading/spec.md: the dev
 // site reads a game straight from Annie's export, with the token the author connected it with.
@@ -177,7 +191,7 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   await expect(editor.getByRole('status')).toContainText('Not saved yet');
   await expect(editor.getByRole('combobox', { name: 'Gives: which' })).toBeFocused();
   expect(saved).toHaveLength(0);
-  await editor.getByRole('combobox', { name: 'Gives: which' }).selectOption({ label: 'The Three Crows' });
+  await editor.getByRole('combobox', { name: 'Gives: which' }).selectOption({ label: hotspotText('map', 'pub') });
   await page.screenshot({ path: '/tmp/punland-chat-editor.png' });
   await editor.getByText(/^Other options here/).click();
   await editor.getByText(/^Other options here/).scrollIntoViewIfNeeded();
@@ -209,7 +223,7 @@ test('Changing what the story requires and gives', async ({ page }) => {
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
   await page.goto(`/#annie=p1&token=${TOKEN}&act=1&room=pub&talk=bartender`);
-  await conversation(page).getByRole('button', { name: /Ask for: Milktini/ }).click();
+  await conversation(page).getByRole('button', { name: asPattern(`Ask for: ${itemText('glass-of-milk')}`) }).click();
   await expect(conversation(page)).toContainText('The conversation is over.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
   const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
@@ -243,7 +257,7 @@ test('Changing what the story requires and gives', async ({ page }) => {
 test('A written reply closes the conversation', async ({ page }) => {
   // Requirement: Character AI setting (dialogue spec). Offline, a written reply that `ends` the
   // conversation is said in place of the game's own answer, and only Leave remains.
-  const ask = 'Where do the musicians play around here?';
+  const ask = goalAsk('ask-around');
   const reply = 'The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map.';
   await annie(page, (files) => {
     files['manifest.json'].files = [...new Set([...files['manifest.json'].files, 'content/chats.json'])];
@@ -285,7 +299,7 @@ test('Fixing a cutscene line in dev mode', async ({ page }) => {
   });
   await page.goto(`/#annie=p1&token=${TOKEN}&room=pub`);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
-  await talkTo(page, /^Bartender$/);
+  await talkTo(page, content.bartender);
   await expect(conversation(page)).toContainText('Evening, kid. Busy night.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
   const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
@@ -313,12 +327,13 @@ test('Fixing a line said on picking something up', async ({ page }) => {
   });
   await page.goto(`/#annie=p1&token=${TOKEN}&room=coach-station`);
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
-  await page.getByRole('button', { name: /map stand/i }).first().press('Enter');
-  await expect(page.locator('.speech')).toContainText('Punland city map', { timeout: 20_000 });
+  const mapPickupLine = lineAt(hotspotIn('coach-station', 'map-stand'), 0);
+  await page.getByRole('button', { name: content.mapStand }).first().press('Enter');
+  await expect(page.locator('.speech')).toContainText(mapPickupLine, { timeout: 20_000 });
   await page.getByRole('button', { name: 'Dev mode: off' }).click();
   await page.getByRole('tab', { name: 'Lines' }).click();
   const log = page.getByRole('region', { name: 'Dev: lines' });
-  await log.getByRole('button', { name: /Edit line: .*Punland city map/ }).click();
+  await log.getByRole('button', { name: asPattern(`Edit line: ${mapPickupLine}`) }).click();
   const box = log.getByRole('textbox');
   const was = await box.inputValue();
   await box.fill('Free map? In Punland, everything costs something.');

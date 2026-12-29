@@ -476,14 +476,17 @@ describe('The Colonel turns up around town with a different temptation in each p
   });
 
   it('is in one place a day, and tempts Paws in another the next', () => {
+    const introFirst = new Set(
+      spots.map((room) => linesOf(having(content.rooms[room]!.onStart, { set: 'colonel-seen', to: true }))[0]!),
+    );
     let state = base();
     const lures = new Set<string>();
     for (const [i, room] of spots.slice(0, 3).entries()) {
       state = { ...state, day: 2 + i };
       const { state: after, events } = enter(state, room);
-      expect(said(events).some((l) => /^Psst\. Kitten!/.test(l))).toBe(i === 0);
+      expect(said(events).some((l) => introFirst.has(l))).toBe(i === 0);
       expect(after.flags[`pike-lured-${room}`]).toBe(true);
-      const offer = events.find((e) => e.type === 'said' && e.by === 'colonel' && !/^Psst/.test(e.line));
+      const offer = events.find((e) => e.type === 'said' && e.by === 'colonel' && !introFirst.has(e.line));
       lures.add(offer?.type === 'said' ? offer.line : '');
       for (const other of spots) expect(isThere(after, other), `${room} -> ${other}`).toBe(other === room);
       // Elsewhere the same day, he does not turn up again.
@@ -512,9 +515,10 @@ describe('The Colonel turns up around town with a different temptation in each p
   });
 
   it.each(spots)('does not introduce himself at %s once he has pitched', (room) => {
+    const introFirst = linesOf(having(content.rooms[room]!.onStart, { set: 'colonel-seen', to: true }))[0]!;
     const state = base();
     const { events } = enter({ ...state, flags: { ...state.flags, 'colonel-pitched': true } }, room);
-    expect(said(events).some((l) => /^Psst\. Kitten!|^A pike in a white suit/.test(l))).toBe(false);
+    expect(said(events)).not.toContain(introFirst);
   });
 
   it('has Paws at his side for the High Street temptation, whichever way he came in', () => {

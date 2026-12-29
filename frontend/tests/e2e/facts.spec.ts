@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { type Bundle, bundleUrl, clickHotspot, game, hotspot, seedSave, serveBundle, skipLines, tuneStoryBundle } from './play';
+import { type Bundle, bundleUrl, clickHotspot, content, game, hotspot, seedSave, serveBundle, skipLines, tuneStoryBundle } from './play';
 
 // Acceptance tests for progress spec, "Facts the player finds out" (schema 1.68): a knowledge item
 // that answers nothing is a fact a `learn` effect gives, and `known` holds for it from then on.
@@ -41,7 +41,7 @@ test('Finding something out', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'high-street', { timeout: 30_000 });
   await expect(hotspot(page, /^Door$/)).toHaveCount(1);
 
-  await clickHotspot(page, 'Intercom');
+  await clickHotspot(page, content.intercom);
   await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 30_000 });
   await skipLines(page);
   await expect(hotspot(page, 'Door I know about')).toHaveCount(1, { timeout: 30_000 });

@@ -44,8 +44,41 @@ committing and restore what only this repository holds**. Known so far: the phon
 ### Fixing tests in a sync pull request
 
 A failure in `frontend/tests/unit/content/` is about the story: either the story broke, or it
-changed on purpose and the test follows it. Every other unit test runs on fixture content, so a
-failure elsewhere in `frontend/tests/unit/` is an engine bug.
+changed on purpose and the test follows it. Every other unit test under `frontend/tests/unit/` runs
+on fixture content (`frontend/tests/unit/story-free.test.ts` guards against reading live content or
+calling `readBuiltIn()` / `builtInGame()` elsewhere), so a unit-test failure outside
+`frontend/tests/unit/content/` is an engine bug. Backend tests and live-story e2e tests do read the
+story.
+
+Content unit tests, backend tests, and live-story e2e tests look up story prose, names, choices,
+and goals by id rather than quoting text, so rewording a line in Annie should not fail tests
+unless the change hits one of the known engine prose contracts:
+
+- **Refused chart band name (`frontend/src/domain/band.ts`):** `TAKEN_BAND_NAMES` reserves
+  `"The Beetles"`, checked against `rankings.json` (`the-beetles`) by
+  `frontend/tests/unit/content/band-name.test.ts`.
+- **Online post portraits and band-chat detection (`frontend/src/domain/post.ts`):** `namedIn()`
+  matches character names, `stranger` descriptions, `@handle`, and `#hashtag`; group-chat lines
+  match `(?:\{band\}|\bband)(?:['’]?s)? group chat\b`.
+- **Stranger name reveal (`frontend/src/domain/names.ts`):** `saysName()` reveals a stranger once a
+  spoken line contains their character name (or capitalised first word, excluding titles).
+- **Fallback goal icons (`frontend/src/presentation/ui/goalIcons.ts`):** when a goal omits `icon`,
+  keywords in `${goal.id} ${goal.name}` pick the icon.
+- **Song memory topics (`frontend/src/domain/song.ts`):** `memory.topic` maps to
+  `frontend/public/pictures/song/topic-<slug>.svg`.
+- **Duplicate offline question folding (`frontend/src/app/alike.ts`):** matching a trigger's
+  `ask` against a written-chat topic's `ask` relies on English filler words and shared content
+  stems.
+- **Backend sheet prose signals (`backend/src/punland_api/conversation.py`):** `"your name"` in
+  `mustNotReveal` hides the character's name; option-direction phrases (`"in his options"`,
+  `"so his options"`, `"include an option"`) in `brief` pass scene notes to Cat Brain; NPC-only
+  hint phrases in `says` filter lines out of Cat Brain; `"money in punland is the pund"` prefix in
+  `says` is skipped for Cat Brain; `"The cat has found out: "` is stripped as a prefix in `says`;
+  `"ask about"` prefix in an objective's `ask` falls back to `natural_ask`; `"goodnight"` in a
+  trigger's `condition` (or id `said-goodnight`) blocks client-side `leave` options.
+- **Age wording lint (`backend/tests/test_chat_lengths.py`):** any backend content JSON
+  (`backend/src/punland_api/content/**/*.json`) matching `\bteen(age|aged|ager|agers|s)\b` fails,
+  except `"teenage grey-brown emu"` and `"teenage emu"` in `charli-d-emu-lio.json`.
 
 ### Repository secrets
 

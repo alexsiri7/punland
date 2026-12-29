@@ -36,6 +36,7 @@ from punland_api.evals import (
     transcript_markdown,
 )
 from punland_api.evals.lines import JUDGE_MODEL as LINES_JUDGE_MODEL
+from punland_api.evals.loader import load_content
 from punland_api.evals.runner import _played
 from punland_api.model import Reply, ToolCall
 from punland_api.song import HEARD_LINES
@@ -461,11 +462,12 @@ lines:
 notFires: ["*"]
 """,
     )
+    broken_guitar_name = load_content().items_by_id["broken-guitar"]
     _write_yaml(
         tmp_path,
         "sheryl-caw/showing-name.yaml",
-        """
-showing: Broken guitar
+        f"""
+showing: {json.dumps(broken_guitar_name)}
 state:
   act: "1"
   carrying: [broken-guitar]
@@ -479,9 +481,10 @@ lines:
     c3 = cases["sheryl-caw/showing-then-reply"]
     c4 = cases["sheryl-caw/showing-name"]
     assert isinstance(c1, DialogueCase) and c1.not_fires == ("*",)
-    assert isinstance(c2, DialogueCase) and c2.showing == "Broken guitar"
-    assert isinstance(c3, DialogueCase) and c3.showing == "Broken guitar" and c3.not_fires == ("*",)
-    assert isinstance(c4, DialogueCase) and c4.showing == "Broken guitar"
+    assert isinstance(c2, DialogueCase) and c2.showing == broken_guitar_name
+    assert isinstance(c3, DialogueCase)
+    assert c3.showing == broken_guitar_name and c3.not_fires == ("*",)
+    assert isinstance(c4, DialogueCase) and c4.showing == broken_guitar_name
 
 
 def test_loader_rejects_duplicate_case_ids(tmp_path: Path) -> None:
@@ -789,8 +792,8 @@ pass: 1.0
     second_picks = [
         p["name"] for p in json.loads(model.calls[1]["messages"][1]["content"])["picks"]
     ]
-    assert first_picks == ["Sheryl Caw", "The Mayor", "Guitar"]
-    assert second_picks == ["The Mayor", "Guitar", "Sheryl Caw"]
+    assert first_picks == [characters["sheryl-caw"].name, characters["mayor"].name, "Guitar"]
+    assert second_picks == [characters["mayor"].name, "Guitar", characters["sheryl-caw"].name]
 
 
 def test_song_scorer_rejects_bad_score_drift_and_missing_memory(tmp_path: Path) -> None:

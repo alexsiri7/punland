@@ -606,8 +606,13 @@ def test_evaluate_supports_inline_triggers_and_instrument_inference(
 
 def test_a_goal_about_somebody_else_is_no_question_for_a_bystander() -> None:
     """Blind run 2026-12-28: "Can I bring Edgar Allan Caw an original song?" to the whole pub."""
-    onion = load_characters()["pub-patron-onion"]
-    song = {"id": "own-song", "name": "Bring a song", "ask": "Can I bring Edgar Allan Caw a song?"}
+    chars = load_characters()
+    onion = chars["pub-patron-onion"]
+    song = {
+        "id": "own-song",
+        "name": "Bring a song",
+        "ask": f"Can I bring {chars['second-crow'].name} a song?",
+    }
     egg = {"id": "get-egg", "name": "Get an egg"}
     state = {"objectives": [egg, song], "here": ["get-egg", "own-song"]}
     prompt = prepare(onion, Conversation(), "Hi.", facts=GameFacts.model_validate(state))
@@ -620,7 +625,7 @@ def test_an_option_that_asks_again_makes_way() -> None:
     asked = "Do you sell guitar strings here?"
     prompt = prepare(onion, Conversation(), asked, facts=GameFacts.model_validate({}))
     conv = Conversation()
-    line = "I'm Rosie Shallot, and I sell nothing."
+    line = f"I'm {onion.name}, and I sell nothing."
     options = (
         Option(text="Do you sell any guitar strings here?"),
         Option(text="What's your name?"),

@@ -2071,14 +2071,14 @@ def _cat_world_facts(says: tuple[Says, ...], facts: GameFacts) -> tuple[str, ...
     return tuple(out)
 
 
-def _cat_relationship_note(character_id: str, facts: GameFacts) -> str | None:
+def _cat_relationship_note(character_id: str, facts: GameFacts, character_name: str) -> str | None:
     """Shared relationship closeness with key recurring characters (never leaks secret names)."""
     if character_id != "bartender" or not facts.act or facts.act == "1":
         return None
     if facts.flags.get("encore-together"):
         return (
-            "You and Nina (the bartender) are together now after everything you've been through "
-            "from your first milk on the house to clearing your name."
+            f"You and {character_name} (the bartender) are together now after everything you've "
+            "been through from your first milk on the house to clearing your name."
         )
     bond = int(facts.stats.get("bond", 0))
     if facts.act == "4" or facts.act.startswith("4-"):
@@ -2228,7 +2228,7 @@ def _build_cat_context(
         tuple(story.reached[-REACHED_TOLD:]) if story is not None and story.reached else ()
     )
     charts = tuple(story.charts) if story is not None and story.charts else ()
-    relationship_note = _cat_relationship_note(character.id, facts)
+    relationship_note = _cat_relationship_note(character.id, facts, character.name)
     story_so_far = _cat_story_so_far(facts)
     # Deepest open objectives this character specifically helps with (never polluted by other NPCs
     # or town-wide `common: true` knowledge like `shop-strings`).
@@ -2519,10 +2519,11 @@ def build_cat_options_messages(
     active_scene_notes = ctx.scene_notes
     if "told-her-name" in fired_set:
         active_scene_notes = (
-            "She JUST told you her name is Nina and agreed to be together! Do NOT ask her name "
-            "again and do NOT still ask 'will you be mine?' as if she hasn't answered. Offer 3 "
-            "warm, natural options: savoring the moment / saying her name / planning tomorrow "
-            'together, plus an option to say a sweet goodnight (kind:"talk", NEVER kind:"leave").',
+            f"She JUST told you her name is {ctx.character_name} and agreed to be together! Do NOT "
+            "ask her name again and do NOT still ask 'will you be mine?' as if she hasn't "
+            "answered. Offer 3 warm, natural options: savoring the moment / saying her name / "
+            "planning tomorrow together, plus an option to say a sweet goodnight "
+            '(kind:"talk", NEVER kind:"leave").',
         )
 
     if active_scene_notes:

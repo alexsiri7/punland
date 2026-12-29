@@ -33,6 +33,9 @@ describe('Talking to the fox while the NO FOXES sign is up', () => {
     const replies = turn!.options.map((o) => [o.text, () => undefined, o.leave ? 'Leave' : undefined, o.aside ? 'aside' : o.gossip ? 'gossip' : undefined] as const);
     const shown = suggested(replies, []).map(([text]) => text);
     expect(shown).toHaveLength(MAX_SUGGESTIONS);
-    expect(shown).toContain('Do you ever shop at the Co-op?');
+    const coopAsk = (shipped.chats['pub-regular-fox'] as { id: string; topics: { ask: string }[] }[]).find(
+      (stage) => stage.id === 'act1-before-graffiti',
+    )!.topics[0]!.ask;
+    expect(shown).toContain(coopAsk);
   });
 });

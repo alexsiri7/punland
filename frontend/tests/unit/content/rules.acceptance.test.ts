@@ -3,18 +3,18 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, load, play } from '../support/modules';
-import { goalIn, having, hotspotIn, linesOf, triggerIn } from './files';
+import { goalIn, having, hotspotIn, lineAt, nonEmpty, triggerIn } from './files';
 
 // Acceptance tests for openspec/specs/architecture/spec.md, requirement "Rules as commands and
 // events". The commands and events are in docs/ARCHITECTURE.md, section 4.
 
 const story = loadContent();
 // The Song Master lets nobody up without cheese: the first buzz sends the cat looking for some.
-const NO_CHEESE = linesOf(having(hotspotIn(story, 'high-street', 'intercom').interactions, { set: 'sm-wants-cheese' })).at(-1)!;
-const SHERYL_AGREES = linesOf(hotspotIn(story, 'pub', 'sheryl-caw').interactions.find((i) => i.item === 'guitar'))[0]!;
-const MAP_NO_USE = story.items.map!.noUse;
-const SHERYL_TURNS_IT_DOWN = triggerIn(story, 'sheryl-caw', 'saw-broken-guitar').line;
-const FIRST_SHOW = linesOf(goalIn(story, 'play-crows').onReach)[0]!;
+const NO_CHEESE = lineAt(having(hotspotIn(story, 'high-street', 'intercom').interactions, { set: 'sm-wants-cheese' }), -1);
+const SHERYL_AGREES = lineAt(hotspotIn(story, 'pub', 'sheryl-caw').interactions.find((i) => i.item === 'guitar'), 0);
+const MAP_NO_USE = nonEmpty(story.items.map?.noUse, 'noUse on item map');
+const SHERYL_TURNS_IT_DOWN = nonEmpty(triggerIn(story, 'sheryl-caw', 'saw-broken-guitar').line, 'line on sheryl-caw/saw-broken-guitar');
+const FIRST_SHOW = lineAt(goalIn(story, 'play-crows').onReach, 0);
 
 async function newGame() {
   const { loadContent } = await load('content');

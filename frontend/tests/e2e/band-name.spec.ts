@@ -4,7 +4,9 @@ import {
   clickHotspot,
   continueGame,
   game,
+  hotspotIn,
   lighthouse,
+  lineAt,
   seedSave,
   serveBundle,
   skipLines,
@@ -58,11 +60,16 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await expect(banner).toHaveAttribute('data-banner-text', 'The Alley Cats');
 
   // Looking at the Band page fence now uses the `{bandNamed: true}` branch and `{band}` substitution.
+  const namedPageLine = lineAt(
+    (hotspotIn('feed', 'page').interactions as { when?: unknown }[]).find((i) => !i.when),
+    0,
+    'The Alley Cats',
+  );
   const pageHotspot = page.locator('[data-hotspot="page"]');
   const pageBox = await pageHotspot.boundingBox();
   expect(pageBox).not.toBeNull();
   await page.mouse.click(pageBox!.x + pageBox!.width * 0.5, pageBox!.y + pageBox!.height * 0.75);
-  await expect(game(page)).toHaveAttribute('data-say', /The Alley Cats's page/, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', namedPageLine, { timeout: 15_000 });
 
   // Reload and Continue -> band name persists.
   await page.goto('/');

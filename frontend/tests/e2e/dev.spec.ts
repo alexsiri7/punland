@@ -1,8 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+  ARRIVAL,
   arrive,
+  asPattern,
   bundleUrl,
+  characterPattern,
+  characterText,
   clickHotspot,
   content,
   continueGame,
@@ -10,14 +14,22 @@ import {
   enterPub,
   expectReached,
   game,
+  goalNamed,
+  goalText,
+  hotspotText,
+  instrumentText,
   inventoryItem,
+  itemNamed,
+  itemText,
   lighthouse,
   openInventory,
   openMap,
+  presetText,
   seedSave,
   serveBundle,
   skipLines,
   startOutsidePub,
+  statText,
   stubDialogue,
   talkTo,
 } from './play';
@@ -43,14 +55,14 @@ test('Carrying anything', async ({ page }) => {
     expect(side!.x).toBeGreaterThanOrEqual(scene!.x + scene!.width - 1);
   }).toPass();
   const items = page.getByRole('region', { name: 'Dev: items' });
-  const box = items.getByRole('checkbox', { name: 'Milktini' });
+  const box = items.getByRole('checkbox', { name: itemText('glass-of-milk') });
   await expect(box).not.toBeChecked();
   await box.check();
   await openInventory(page);
-  await expect(inventoryItem(page, /milktini/i)).toBeVisible();
+  await expect(inventoryItem(page, itemNamed('glass-of-milk'))).toBeVisible();
   await page.keyboard.press('Escape');
   await box.uncheck();
-  await expect(inventoryItem(page, /milktini/i)).toHaveCount(0);
+  await expect(inventoryItem(page, itemNamed('glass-of-milk'))).toHaveCount(0);
   // Remembered: on again after a reload.
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -66,14 +78,14 @@ test('Opening places on the map and reaching objectives', async ({ page }) => {
   await page.getByRole('region', { name: 'Dev: items' }).getByRole('checkbox', { name: content.mapItem }).check();
   await devTab(page, 'Map');
   const places = page.getByRole('region', { name: 'Dev: places on the map' });
-  const pub = places.getByRole('checkbox', { name: 'The Three Crows' });
+  const pub = places.getByRole('checkbox', { name: hotspotText('map', 'pub') });
   await expect(pub).not.toBeChecked();
   await pub.check();
   await devTab(page, 'Goals');
   const objectives = page.getByRole('region', { name: 'Dev: objectives' });
-  await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
+  await objectives.getByRole('checkbox', { name: goalText('meet-crows') }).check();
   await expectReached(page, 'meet-crows');
-  await expect(objectives.getByRole('checkbox', { name: /Convince Sheryl Caw/ })).toBeVisible();
+  await expect(objectives.getByRole('checkbox', { name: goalNamed('convince-sheryl') })).toBeVisible();
   await page.screenshot({ path: 'test-results/dev-mode-places.png' });
   await openMap(page);
   await clickHotspot(page, content.places.pub);
@@ -118,13 +130,13 @@ test('Going from one tab to another', async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const items = page.getByRole('region', { name: 'Dev: items' });
   const back = page.locator('.dev-steps button').first();
-  await expect(items.getByRole('checkbox', { name: 'Amp manual' })).toBeVisible();
-  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toHaveCount(0);
+  await expect(items.getByRole('checkbox', { name: itemText('amp-manual') })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: itemText('pumpkin') })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/dev-mode-tabs.png' });
   const act = page.getByRole('combobox', { name: 'Show' });
   await act.selectOption({ label: 'Act 3' });
-  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toBeVisible();
-  await expect(items.getByRole('checkbox', { name: 'Amp manual' })).toHaveCount(0);
+  await expect(items.getByRole('checkbox', { name: itemText('pumpkin') })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: itemText('amp-manual') })).toHaveCount(0);
   await devTab(page, 'Goals');
   await page.screenshot({ path: 'test-results/dev-mode-tabs-act3.png' });
   await devTab(page, 'Band');
@@ -156,8 +168,9 @@ test("Seeing the band's state", async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
-  await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('42');
-  await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
+  const bob = characterText('bob-marrow');
+  await expect(band.getByRole('spinbutton', { name: statText('followers'), exact: true })).toHaveValue('42');
+  await expect(band).toContainText(asPattern(`${bob} (${instrumentText('ukulele')}): unhappy`));
   await expect(band).toContainText('has been ignored too long');
   await band.locator('.dev-band-members').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/dev-mode-band.png' });
@@ -185,14 +198,17 @@ test('Editing the band and its numbers', async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
-  const followers = band.getByRole('spinbutton', { name: 'Followers', exact: true });
+  const followersName = statText('followers');
+  const bob = characterText('bob-marrow');
+  const vocals = instrumentText('vocals');
+  const followers = band.getByRole('spinbutton', { name: followersName, exact: true });
   await followers.fill('250');
   await followers.press('Enter');
-  await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('250');
-  await band.getByRole('combobox', { name: "Bob Marrow's instrument" }).selectOption({ label: 'Vocals' });
-  await band.getByRole('checkbox', { name: 'Bob Marrow' }).check();
-  await expect(band.locator('.dev-band-members')).toContainText(/Bob Marrow \(Vocals\)/);
-  await band.getByRole('checkbox', { name: 'Bob Marrow' }).uncheck();
+  await expect(band.getByRole('spinbutton', { name: followersName, exact: true })).toHaveValue('250');
+  await band.getByRole('combobox', { name: `${bob}'s instrument` }).selectOption({ label: vocals });
+  await band.getByRole('checkbox', { name: bob }).check();
+  await expect(band.locator('.dev-band-members')).toContainText(asPattern(`${bob} (${vocals})`));
+  await band.getByRole('checkbox', { name: bob }).uncheck();
   await expect(band.locator('.dev-band-members')).toContainText('No one in the band yet.');
   await page.screenshot({ path: 'test-results/dev-mode-band-edit.png' });
 });
@@ -205,9 +221,9 @@ test('Starting from a playtest preset', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
   await page.getByRole('button', { name: 'Presets (dev)' }).click();
   const presets = page.getByRole('list', { name: 'Playtest presets' });
-  await expect(presets.getByRole('button', { name: /amps puzzle/ })).toBeEnabled();
+  await expect(presets.getByRole('button', { name: asPattern(presetText('amps')) })).toBeEnabled();
   await page.screenshot({ path: 'test-results/dev-presets.png' });
-  await presets.getByRole('button', { name: /case board/ }).click();
+  await presets.getByRole('button', { name: asPattern(presetText('case-board')) }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'detectives-office', { timeout: 15_000 });
   await skipLines(page);
   await expect(page.getByRole('dialog', { name: 'Case board' })).toBeVisible({ timeout: 20_000 });
@@ -245,7 +261,7 @@ test('Having a chat again', async ({ page }) => {
       if (!(await said.isVisible())) await page.keyboard.press('.');
       await expect(said).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 60_000 });
-  await talkTo(page, /^tina turnip$/i);
+  await talkTo(page, characterPattern('tina-turnip'));
   await answered(1);
   await conversation(page).getByRole('button', { name: /I am going to be a star/ }).click();
   await answered(2);
@@ -267,35 +283,38 @@ test('Stepping back in a cutscene', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   const dev = page.getByRole('button', { name: /^Dev mode/ });
   await dev.click({ timeout: 30_000 });
+  const firstLine = ARRIVAL[0]!;
+  const lastLine = ARRIVAL[ARRIVAL.length - 1]!;
   const say = (text: string | RegExp) => expect(game(page)).toHaveAttribute('data-say', text, { timeout: 30_000 });
-  await say(/I want to be a star/);
+  await say(lastLine);
   // Any step is one click away in the list, however far back.
   await page.getByRole('tab', { name: 'Lines' }).click();
   const list = page.getByRole('region', { name: 'Dev: lines' });
-  await list.getByRole('button', { name: 'Go to: Punland! Finally here!' }).click();
-  await say('Punland! Finally here!');
+  await list.getByRole('button', { name: `Go to: ${firstLine}` }).click();
+  await say(firstLine);
   const speech = page.locator('.speech');
   // Longer than the line is up for as it plays: it is held.
   await page.waitForTimeout(4_000);
   await expect(speech).toBeVisible();
-  await expect(list.locator('[aria-current=step]')).toContainText('Punland! Finally here!');
+  await expect(list.locator('[aria-current=step]')).toContainText(firstLine);
   await expect(page.getByRole('button', { name: 'Skip the cutscene' })).toBeHidden();
   await page.screenshot({ path: 'test-results/dev-step-back-line.png' });
   // On again to a later one, and back with the key.
-  await list.getByRole('button', { name: /^Go to: .*I want to be a star/ }).click();
-  await say(/I want to be a star/);
+  await list.getByRole('button', { name: asPattern(`Go to: ${lastLine}`) }).click();
+  await say(lastLine);
   await page.screenshot({ path: 'test-results/dev-step-back-on.png' });
-  await list.getByRole('button', { name: 'Go to: Punland! Finally here!' }).click();
-  await say('Punland! Finally here!');
+  await list.getByRole('button', { name: `Go to: ${firstLine}` }).click();
+  await say(firstLine);
   // The coach is still at the stop, on the beats before it drives off.
+  const coach = hotspotText('coach-station', 'coach');
   await page.keyboard.press(',');
-  await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach goes/);
+  await expect(list.locator('[aria-current=step]')).toContainText(`${coach} goes`);
   await page.keyboard.press(',');
-  await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach moves/);
+  await expect(list.locator('[aria-current=step]')).toContainText(`${coach} moves`);
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: 'test-results/dev-step-back-coach.png' });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await say('Punland! Finally here!');
+  await say(firstLine);
   await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
 });
 

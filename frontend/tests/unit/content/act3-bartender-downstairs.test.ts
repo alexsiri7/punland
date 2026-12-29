@@ -9,6 +9,7 @@ import {
 } from "../../../src/domain";
 import { startState } from "../../../src/app/draft";
 import { apply, isPresent } from "../../../src/rules";
+import { having, hotspotIn, linesOf } from "./files";
 
 const content = loadContent();
 
@@ -92,7 +93,17 @@ describe("Act 3: the bartender is downstairs at Bark's show, ignoring Felix unti
       { type: "activate", hotspot: "bartender" },
     ]);
     const lines = looked.events.flatMap((e) => (e.type === "said" ? [e.line] : []));
-    expect(lines.some((l) => /watching the show/i.test(l))).toBe(true);
+    const ignoreLines = linesOf(
+      having(
+        hotspotIn(content, "holding-pen", "bartender").interactions.filter(
+          (i) => i.item === undefined && !JSON.stringify(i.when ?? []).includes("bartender-knows"),
+        ),
+        { act: "3" },
+        { flag: "bark-show-seen" },
+        { not: { goal: "rescue-song-master" } },
+      ),
+    );
+    expect(lines).toEqual(expect.arrayContaining(ignoreLines));
     expect(looked.state.inventory.carried).not.toContain("stall-key");
   });
 
@@ -126,8 +137,9 @@ function comingIn(flags: Record<string, boolean>, goals: string[] = []) {
 }
 
 describe("Act 3: Bark calls a fan up on stage once Paws has found the rat in the stall", () => {
-  const CALL = "You, come up on stage.";
-  const KEY = "Brass. Same as that padlock.";
+  const showLines = linesOf(having(content.rooms["holding-pen"]!.onStart, { set: "bark-show-seen", to: true }));
+  const keyScene = having(content.rooms["holding-pen"]!.onStart, { set: "bark-key-seen", to: true });
+  const [CALL, KEY] = linesOf(keyScene) as [string, string];
 
   it("not during the show itself, which still sets the rescue going", () => {
     const base = afterTheShow("pub", {
@@ -141,7 +153,7 @@ describe("Act 3: Bark calls a fan up on stage once Paws has found the rat in the
     ]);
     const lines = events.flatMap((e) => (e.type === "said" ? [e.line] : []));
     expect(state.room).toBe("holding-pen");
-    expect(lines).toContain("Trapped... in the last stall... the last stall!");
+    expect(lines).toContain(showLines.at(-1));
     expect(lines).not.toContain(CALL);
     expect(state.flags["bark-show-seen"]).toBe(true);
     expect(state.goals).toContain("go-to-show");

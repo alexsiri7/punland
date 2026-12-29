@@ -73,10 +73,15 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(laid.state.room).toBe('high-street');
 
     // The hen comes over to where the egg drops first, and only then takes fright and lays it.
+    const eggScene = having(content.rooms['co-op']!.onStart, { set: 'egg-laid' }).effects;
+    const enterAt = eggScene.findIndex((e) => 'enter' in e);
+    const moveAfterEnter = eggScene.findIndex((e, i) => i > enterAt && 'move' in e && e.move === 'eggy-pop');
+    const foxLine = linesOf(eggScene.slice(enterAt + 1, moveAfterEnter))[0]!;
+    const frightLine = linesOf(eggScene.slice(moveAfterEnter + 1))[0]!;
     const step = (test: (e: (typeof laid.events)[number]) => boolean) => laid.events.findIndex(test);
-    const fox = step((e) => e.type === 'said' && e.line.startsWith('Afternoon, officer'));
+    const fox = step((e) => e.type === 'said' && e.line === foxLine);
     const over = laid.events.findIndex((e, i) => i > fox && e.type === 'entityMoved' && e.hotspot === 'eggy-pop');
-    const fright = step((e) => e.type === 'said' && e.line.startsWith('F-F-FOX'));
+    const fright = step((e) => e.type === 'said' && e.line === frightLine);
     const egg = step((e) => e.type === 'hotspotShown' && e.hotspot === 'laid-egg');
     expect(fox).toBeGreaterThan(-1);
     expect(over).toBeGreaterThan(fox);

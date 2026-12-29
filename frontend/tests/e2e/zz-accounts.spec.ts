@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { E2E_SESSION, expect, test } from './fixtures';
 import {
   arrive,
+  characterPattern,
   clickHotspot,
   content,
   conversation,
@@ -361,7 +362,7 @@ for (const [who, account] of [
     await deleteInAnotherTab(page, account);
     expect(await kept(page, ACCOUNT_SAVE)).toBeNull();
     sent.length = 0;
-    await talkTo(page, /^tina turnip$/i);
+    await talkTo(page, characterPattern('tina-turnip'));
     await expect(conversation(page)).toContainText('Evening.');
     await conversation(page).getByRole('button', { name: 'Leave' }).click();
     await skipLines(page);
@@ -417,7 +418,7 @@ test('A game still open, with a model on the device: once someone else signs in,
     SESSION_KEY,
     JSON.stringify({ ...E2E_SESSION, token: 'other-token', name: 'Other Cat', account: 'other-account' }),
   ]);
-  await talkTo(page, /^tina turnip$/i);
+  await talkTo(page, characterPattern('tina-turnip'));
   await expect(conversation(page)).toContainText('Evening.');
   expect(sent).toEqual([
     { path: '/dialogue/prompt', token: undefined },

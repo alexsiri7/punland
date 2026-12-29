@@ -195,7 +195,11 @@ def test_secret_name_strips_unspoken_vocative_even_when_not_in_strangers() -> No
     assert prompt.hide_name is True
     answer = Answer(
         line="Evening, kid.",
-        options=("Thanks, Nina. What's new?", "Nice pub.", "See you, Nina."),
+        options=(
+            f"Thanks, {bartender.name}. What's new?",
+            "Nice pub.",
+            f"See you, {bartender.name}.",
+        ),
     )
     _, outcome = conclude(Conversation(), prompt, answer)
-    assert all("Nina" not in o.text for o in outcome.options)
+    assert all(bartender.name not in o.text for o in outcome.options)

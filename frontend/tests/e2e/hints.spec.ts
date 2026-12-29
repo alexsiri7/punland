@@ -40,6 +40,7 @@ function hintsTuneStoryBundle(): Bundle {
 
   const act1 = (json['content/acts.json'].acts as Json[]).find((a) => a.id === '1');
   const fixGuitar = findGoal(act1!.goals, 'fix-guitar');
+  fixGuitar!.name = 'Fix the guitar';
   fixGuitar!.hints = [
     { after: { steps: 5 }, text: 'Folk on the High Street mend broken instruments.' },
     { after: { asks: 2 }, text: 'Take it to Mr P. Ano at the music shop with a new string.' },
@@ -130,8 +131,8 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await skipLines(page);
 
   // Non-hint-giver (Sheryl Caw) never offers the hint button.
-  await talkTo(page, /sheryl caw/i);
-  await expect(conversation(page)).toHaveAccessibleName(/sheryl caw/i, { timeout: 30_000 });
+  await talkTo(page, content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
   await expect(
     conversation(page).getByRole('button', { name: /Any idea how to fix the guitar\?/i }),
   ).toHaveCount(0);
