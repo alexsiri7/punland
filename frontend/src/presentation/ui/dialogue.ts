@@ -602,9 +602,10 @@ export function createDialoguePanel(
   /**
    * A line said while the drawer is up (a cutscene's chat, the lines leading into a chat, what a
    * trigger or an offer sets off): it goes here, after the talk so far, never over the speakers.
-   * Someone other than the one the drawer is with is named before their line.
+   * Someone other than the one the drawer is with is named before their line. `heard`: it was said
+   * in the room already, so it isn't voiced again.
    */
-  const sayInDrawer = (text: string, by: string) => {
+  const sayInDrawer = (text: string, by: string, heard = false) => {
     const mine = by === 'player';
     // The line the character is already saying here (a fallback's, put up by `fellBack`).
     if (!mine && !line.hidden && (streamTarget === text || line.textContent === text)) return;
@@ -624,7 +625,7 @@ export function createDialoguePanel(
     slot.hidden = false;
     (mine ? line : said).hidden = true;
     toFoot();
-    voice.speak(by, text);
+    if (!heard) voice.speak(by, text);
   };
   // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
   // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
@@ -1381,7 +1382,14 @@ export function createDialoguePanel(
         updateShowButton();
         if (!showTray.hidden) renderTray();
       }
-    } else if (event.type === 'chatStarted') script(event.character, true);
+    } else if (event.type === 'chatStarted') {
+      // The cat's line to them right before the chat, said in the room (the Arrival's "Hi, I'm ...",
+      // which the cop answers): it opens the talk here, unless the drawer was up and has it already.
+      const mine = lastMine?.character === event.character && !carries(event.character) ? lastMine.line : undefined;
+      lastMine = null;
+      script(event.character, true);
+      if (mine !== undefined) sayInDrawer(mine, 'player', true);
+    }
     else if (event.type === 'named') {
       if (event.character === character && !panel.hidden) {
         const title = nameOf(session.content, session.state, event.character);

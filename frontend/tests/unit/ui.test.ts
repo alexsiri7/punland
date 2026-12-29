@@ -1159,6 +1159,32 @@ describe('the DOM UI', () => {
       await Promise.resolve();
       expect(panel.hidden).toBe(true);
     });
+
+    it("opens with the cat's line that led into it, said in the room as the cutscene ran", async () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'reply',
+        nodes: [
+          { id: 'reply', type: 'line', speaker: 'bartender', text: 'Are you sure, kid?', next: 'ask' },
+          { id: 'ask', type: 'choice', options: [{ text: 'Bye.', next: null }] },
+        ],
+      };
+      copy['content/rooms/pub.json'].onStart = [
+        { effects: [{ say: 'At last!' }, { say: 'I want to be a star!', to: 'bartender' }, { converse: 'hello' }] },
+      ];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      game.dispatch({ type: 'begin' });
+      expect(panel.hidden).toBe(true);
+      while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(panel.hidden).toBe(false);
+      expect([...panel.querySelectorAll('.dialogue-log li')].map((li) => li.textContent)).toEqual(['I want to be a star!']);
+      expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Are you sure, kid?');
+    });
   });
 
   describe('the dialogue panel', () => {

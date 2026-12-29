@@ -24,6 +24,10 @@ Every line of a chat SHALL show in the chat drawer, none over the speakers: the 
 - WHEN the character's answer sets off a trigger that has the character and the cat say a line each
 - THEN both lines follow the answer in the drawer, not over the speakers
 
+#### Scenario: A line said to a character before their chat opens
+- WHEN a room's cutscene has the cat say a line to the cop ("Hi, I'm Paws Anka, and I want to be a star!") and then opens the cop's written chat on his answer
+- THEN the cat's line heads the talk in the drawer, above the cop's answer
+
 ### Requirement: A chat's drawer until the player moves on
 A cutscene's chat that a talk with the same character follows SHALL stay in the drawer's log as the talk opens. Once a chat is over, its drawer SHALL stay up as it was, with the close-up held, until the player leaves, walks or does something else; lines said after that, such as the cat's goodbye as he leaves, SHALL show in the room.
 
