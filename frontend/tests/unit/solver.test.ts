@@ -189,7 +189,6 @@ describe('no-AI act solver (fixtures)', () => {
         },
       ],
     });
-    // Gate the `job` goal only via the outcome after fallback sets `offered-shift` (verified via state flag).
     const start = play(content, newGame(content, 1), [{ type: 'begin', opening: true }]).state;
 
     const result = solve(content, start);

@@ -12,6 +12,7 @@ import { allHold, apply, isPresent, isUnlocked, offers, triggersOf } from '../..
  * What this solver does NOT do:
  * - backtrack between greedy commits;
  * - wait on the town clock for routine characters to arrive;
+ * - run in rooms (`ran` watches are never triggered);
  * - track step-counted gates (`ago` in steps, step-based `showNight`, or `songs` counts above 3),
  *   because `steps` is omitted from state identity;
  * - solve boards or puzzles as a human would (string boards are solved from their own `links`,
@@ -102,12 +103,7 @@ export function play(content: Content, from: GameState, move: Move): Played {
         state = step(state, { type: 'closeBandLineup' });
       } else if (state.connecting) {
         state = step(state, stringCommand(state.connecting));
-      } else if (
-        state.talking !== undefined &&
-        state.improv &&
-        !state.improv.fellBack &&
-        hasImprovFallback(content, state.improv)
-      ) {
+      } else if (state.talking !== undefined && state.improv) {
         state = step(state, { type: 'fallback', character: state.talking });
       } else {
         break;
@@ -130,14 +126,6 @@ export function play(content: Content, from: GameState, move: Move): Played {
     state,
     ended: actChanged || completedFinalAct({ content, state }) !== null,
   };
-}
-
-function hasImprovFallback(content: Content, improv: NonNullable<GameState['improv']>): boolean {
-  const conversation = Object.hasOwn(content.conversations, improv.conversation)
-    ? content.conversations[improv.conversation]
-    : undefined;
-  const node = conversation?.nodes[improv.node];
-  return node?.type === 'improv' && node.fallback !== undefined;
 }
 
 function stringCommand(board: NonNullable<GameState['connecting']>): Command {
