@@ -345,7 +345,7 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
   await inTheMusicShop(page, ['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true, 'mane-given': true });
   await clickHotspot(page, content.shopOwner);
   await pick(page, /something strong as wire/i);
-  await expect(conversation(page)).toContainText("Twenty Punds and she's yours.", { timeout: 30_000 });
+  await expect(conversation(page)).toContainText("Twenty Punds and she's yours", { timeout: 30_000 });
   await pick(page, /see you around/i);
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await expectReached(page, 'new-string');
