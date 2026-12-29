@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+  asPattern,
   bundleUrl,
   clickHotspot,
   conversation,
   expectReached,
   game,
+  instrumentText,
+  itemNamed,
   itemNoUse,
   itemText,
   seedSave,
@@ -231,21 +234,23 @@ test('Elvis Parsley RECRUIT deal shows notYet offline before ready and works off
   await expect(conversation(page)).toContainText('Come back when folk on the High Street know your name.');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
 
-  // At/above follower threshold: offers "Ask to join: on guitar / bass / vocals".
+  // At/above follower threshold: offers "Ask to join: on guitar / <bass> / <vocals>".
+  const bassName = instrumentText('bass');
+  const vocalsName = instrumentText('vocals');
   await openPubBundle(page, { followers: 450 });
   await clickHotspot(page, /elvis parsley/i);
   await expect(conversation(page)).toHaveAccessibleName(/elvis parsley/i);
   await expect(conversation(page).getByRole('button', { name: /Ask to join: on guitar/i })).toBeVisible();
-  await expect(conversation(page).getByRole('button', { name: /Ask to join: on bass/i })).toBeVisible();
-  await expect(conversation(page).getByRole('button', { name: /Ask to join: on vocals/i })).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: asPattern(`Ask to join: on ${bassName}`) })).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: asPattern(`Ask to join: on ${vocalsName}`) })).toBeVisible();
 
-  await conversation(page).getByRole('button', { name: /Ask to join: on bass/i }).click();
+  await conversation(page).getByRole('button', { name: asPattern(`Ask to join: on ${bassName}`) }).click();
   await expect(game(page)).toHaveAttribute('data-say', /count me in/i, { timeout: 15_000 });
   await skipLines(page);
 
-  // Band list in the Goals panel shows Elvis on Bass.
+  // Band list in the Goals panel shows Elvis on bass.
   const goalsPanel = page.getByRole('list', { name: 'Band' });
-  await expect(goalsPanel).toContainText(/Elvis Parsley on Bass/i);
+  await expect(goalsPanel).toContainText(asPattern(`Elvis Parsley on ${bassName}`));
 });
 
 test('Elvis Parsley RECRUIT deal works with stubbed AI choosing an instrument', async ({ page }) => {
@@ -270,7 +275,7 @@ test('Elvis Parsley RECRUIT deal works with stubbed AI choosing an instrument', 
   await expect(conversation(page)).toContainText('Vocals? All right, kid — count me in!');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
 
-  await expect(page.getByRole('list', { name: 'Band' })).toContainText(/Elvis Parsley on Vocals/i);
+  await expect(page.getByRole('list', { name: 'Band' })).toContainText(asPattern(`Elvis Parsley on ${instrumentText('vocals')}`));
 });
 
 test('Multi-fire (#536) and deals in play (#546): model reveal+give, Show, offline Ask/Show/Say', async ({ page }) => {
@@ -296,7 +301,7 @@ test('Multi-fire (#536) and deals in play (#546): model reveal+give, Show, offli
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
 
   // Now vouch is ready: using the guitar on Deal Crow gives the engine-judged deal deterministically.
-  await useItemOn(page, /^guitar$/i, /deal crow/i);
+  await useItemOn(page, itemNamed('guitar'), /deal crow/i);
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i, { timeout: 15_000 });
   await expectReached(page, 'lives-here');
 });
@@ -323,10 +328,11 @@ test('Deals in play (#546) offline Ask -> Show and Say faces without the AI', as
   await expect(game(page)).toHaveAttribute('data-say', /Show me proof/i, { timeout: 15_000 });
   await skipLines(page);
 
-  // Second talk offline: vouch is now ready -> offers Show: Guitar.
+  // Second talk offline: vouch is now ready -> offers Show: <guitar>.
+  const showGuitar = asPattern(`Show: ${itemText('guitar')}`);
   await clickHotspot(page, /deal crow/i);
-  await expect(conversation(page).getByRole('button', { name: /Show: Guitar/i })).toBeVisible();
-  await conversation(page).getByRole('button', { name: /Show: Guitar/i }).click();
+  await expect(conversation(page).getByRole('button', { name: showGuitar })).toBeVisible();
+  await conversation(page).getByRole('button', { name: showGuitar }).click();
   await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i, { timeout: 15_000 });
   await expectReached(page, 'lives-here');
 });

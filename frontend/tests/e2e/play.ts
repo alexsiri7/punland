@@ -150,11 +150,8 @@ export const presetText = (id: string): string =>
 export const worldIn = (id: string): Json =>
   found((contentFile('worlds.json').worlds as Json[]).find((w) => w.id === id), `world ${id}`);
 
-/** A world's name in worlds.json, by id. */
-export const worldText = (id: string): string => nonEmpty(worldIn(id).name, `name on world ${id}`);
-
 /** A world's name in worlds.json, by id, as a whole-name pattern. */
-export const worldNamed = (id: string): RegExp => named(worldText(id));
+export const worldNamed = (id: string): RegExp => named(nonEmpty(worldIn(id).name, `name on world ${id}`));
 
 /** A character's entry in characters.json, by id. */
 export const characterIn = (id: string): Json =>

@@ -13,6 +13,7 @@ import {
   hotspotIn,
   inventoryItem,
   itemIn,
+  itemText,
   linesOf,
   nodeLine,
   skipLines,
@@ -178,8 +179,9 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
     return controls.map(({ name }) => name);
   };
   // The Map button beside the bag too (inventory spec, "The map within reach").
+  const mapName = itemText('map');
   expect(await sized()).toEqual(
-    expect.arrayContaining([expect.stringMatching(/^Inventory/), expect.stringMatching(/^Goals/), 'Map']),
+    expect.arrayContaining([expect.stringMatching(/^Inventory/), expect.stringMatching(/^Goals/), mapName]),
   );
   await tapItem(page, content.brokenGuitar);
   await expect(inventory(page)).toBeHidden();
@@ -187,7 +189,7 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
   await bag(page).tap();
   await expect(inventory(page)).toBeVisible();
   expect(await sized()).toEqual(
-    expect.arrayContaining([expect.stringMatching(content.brokenGuitar), 'Use Map on…', 'Close inventory']),
+    expect.arrayContaining([expect.stringMatching(content.brokenGuitar), `Use ${mapName} on…`, 'Close inventory']),
   );
   await page.screenshot({ path: test.info().outputPath('sideways-inventory.png') });
   await page.getByRole('button', { name: 'Close inventory' }).tap();
