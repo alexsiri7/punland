@@ -70,7 +70,7 @@ const offerTrigger = (character: string, id: string): Command => ({ type: 'offer
 
 /**
  * Up to Russell's three conditions met, the guitar mended and the Song Master's song carried: ready
- * for the three yeses (as in walkthrough.test.ts, with the AI's one answer as a trigger).
+ * for the three yeses (with the AI's one answer as a trigger).
  */
 function ready(): GameState {
   const begun = play(newGame(content), [{ type: 'begin' }, pick(null)]).state;
