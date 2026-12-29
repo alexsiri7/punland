@@ -324,6 +324,14 @@ The game SHALL play a suggested reply marked to leave by having the cat say it a
 - WHEN the player picks "OK, I'm going to go write my own song (Leave)"
 - THEN the cat says it, the conversation ends, and the character gives no further turn
 
+### Requirement: Written replies that leave
+A written conversation's option that ends it SHALL carry the leave mark on its button, unless what waits for the conversation goes on to talk, and once the cat has said it the drawer SHALL close, on the dev site too.
+
+#### Scenario: Picking an option that ends the conversation
+- GIVEN the beet cop's written chat, playing on the dev site
+- WHEN the player picks "I'll move along. (Leave)"
+- THEN the cat says it and the drawer closes
+
 ### Requirement: Which goodbyes leave
 An unmarked goodbye that isn't a question SHALL leave too, unless it is marked to show an item, or is a reply of the kind `talk`, or an object with no kind, item or trigger, its words kept as written, beside one of the kind `leave`. A mark written in a reply's text, such as "(leave)", SHALL NOT hold another goodbye back. In a `stay` chat no reply SHALL leave, marked or not; nor, while a goodnight trigger may still fire, SHALL one suggested on a turn that only answers the cat's words.
 

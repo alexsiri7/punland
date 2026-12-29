@@ -1395,12 +1395,13 @@ function withoutChat(content: Content, effects: readonly Effect[], character: st
  * A conversation's node, from a `converse` (docs/CONVERSATIONS.md): the panel opens with its
  * character, and the effects that play the node come back, ending in the next node's `converse`;
  * or a choice is offered (`choiceOffered`), for the player to pick from. Null for a conversation
- * or node the content doesn't have.
+ * or node the content doesn't have. `after`: the effects that wait for the conversation to end.
  */
 function converse(
   content: Content,
   state: GameState,
   { converse: id, at, play }: { converse: string; at?: string; play?: PlayMode },
+  after: readonly Effect[],
   events: GameEvent[],
 ):
   | { state: GameState; effects: Effect[] }
@@ -1456,10 +1457,14 @@ function converse(
     case 'choice': {
       const options = node.options.filter(({ when }) => allHold(content, next, when));
       if (options.length === 0) return { state: next, effects: [] };
+      // An option that goes nowhere leaves, unless what waits for the conversation talks on.
+      const leaves =
+        talksTo(content, after) === undefined ? options.flatMap((o, i) => (o.next === null ? [i] : [])) : [];
       events.push({
         type: 'choiceOffered',
         character: conversation.character,
         options: options.map((o) => withBandName(o.text, state.bandName)),
+        ...(leaves.length > 0 && { leaves }),
       });
       // An item shown to open the chat has no part in written replies: it isn't kept for the next talk.
       const { showing: _, ...offered } = next;
@@ -2921,7 +2926,7 @@ function runEffects(
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
       if (walked >= MAX_WALKED) continue;
-      const step = converse(content, next, effect, events);
+      const step = converse(content, next, effect, effects.slice(i + 1), events);
       if (step === null) continue;
       if ('choice' in step) {
         const choosing = {

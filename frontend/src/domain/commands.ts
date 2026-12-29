@@ -383,8 +383,11 @@ export type GameEvent =
   | { type: 'chatEnded' }
   /** A `closeChat` (schema 1.91): the chat drawer closes, whatever the conversation was, and the rest plays in the room. */
   | { type: 'chatClosed' }
-  /** A conversation's choice: the options the player may pick, in order, until `chosen`. */
-  | { type: 'choiceOffered'; character: string; options: string[] }
+  /**
+   * A conversation's choice: the options the player may pick, in order, until `chosen`. `leaves`:
+   * the ones, by number, that end the conversation as the cat says them.
+   */
+  | { type: 'choiceOffered'; character: string; options: string[]; leaves?: number[] }
   /** The option picked, numbered as offered. */
   | { type: 'chosen'; option: number }
   /** An improv node's fallback played: the character's `line`, for the panel, when it has one. */

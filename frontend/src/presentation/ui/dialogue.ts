@@ -669,6 +669,9 @@ export function createDialoguePanel(
   // A cutscene's chat ended: the drawer closes once the command's events are all in, unless a
   // chat with the same character takes it over (a `chat` then `talk`), keeping the talk so far.
   let ending = false;
+  // The options of the choice up that leave, by number, and whether the cat picked one of those.
+  let leaves: readonly number[] = [];
+  let leaving = false;
   // While the panel itself dispatches (a trigger, an offer, a show), what that sets off is part of
   // this chat, not a new interaction of the player's.
   let dispatching = 0;
@@ -772,6 +775,8 @@ export function createDialoguePanel(
     isOver = false;
     leading = false;
     ending = false;
+    leaves = [];
+    leaving = false;
     stopStream(false);
     line.classList.remove('thinking', 'streaming');
     panel.classList.remove('over');
@@ -1409,9 +1414,9 @@ export function createDialoguePanel(
         ending = true;
         queueMicrotask(() => {
           if (!ending) return;
-          if (on.editChat && on.canEditChat?.()) {
+          if (!leaving && on.editChat && on.canEditChat?.()) {
             // The dev site keeps the exchange up, over, to fix with "Edit chat", until the player
-            // leaves it or does something else (Alex 2026-12-21).
+            // leaves it or does something else (Alex 2026-12-21); a reply that leaves has left it.
             ending = false;
             panel.classList.add('over');
             leave.hidden = false;
@@ -1433,12 +1438,17 @@ export function createDialoguePanel(
       voice.stop();
     } else if (event.type === 'choiceOffered' && scripted) {
       // A conversation's choice (docs/CONVERSATIONS.md): numbered options, as replies are.
+      leaves = event.leaves ?? [];
       options.replaceChildren(
-        ...event.options.map((text, i) => button(text, () => session.dispatch({ type: 'choose', option: i }), i)),
+        ...event.options.map((text, i) =>
+          button(text, () => session.dispatch({ type: 'choose', option: i }), i, leaves.includes(i) ? 'Leave' : undefined),
+        ),
       );
       options.querySelector('button')?.focus();
-    } else if (event.type === 'chosen') options.replaceChildren();
-    else if (event.type === 'fellBack' && !scripted && event.line) {
+    } else if (event.type === 'chosen') {
+      leaving = leaves.includes(event.option);
+      options.replaceChildren();
+    } else if (event.type === 'fellBack' && !scripted && event.line) {
       fellBackLine = true;
       stopStream(false);
       line.classList.remove('thinking', 'streaming');
