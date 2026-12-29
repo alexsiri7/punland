@@ -40,11 +40,8 @@ def _validate_facts(
     sheets: dict[str, characters.Character],
     goal_ids: frozenset[str],
 ) -> GameFacts:
-    """Validate snapshot facts against GameFacts fields and the frozen story's goal/offer ids."""
-    unknown = sorted(set(raw) - set(GameFacts.model_fields))
-    if unknown:
-        raise ValueError(f"{state}: unknown GameFacts keys: {unknown}")
-    facts = GameFacts.model_validate(raw)
+    """Validate snapshot facts against GameFacts and the frozen story's goal and offer ids."""
+    facts = GameFacts.model_validate(raw, extra="forbid")
     used_goals = (
         set(facts.goals)
         | set(facts.shown)
@@ -55,14 +52,19 @@ def _validate_facts(
     bad_goals = sorted(used_goals - goal_ids)
     if bad_goals:
         raise ValueError(f"{state}: unknown goal ids: {bad_goals}")
-    offered = {
-        f"{cid}/{entry.id}"
-        for cid, sheet in sheets.items()
-        for entry in (*sheet.triggers, *sheet.deals)
+    deals = {f"{cid}/{deal.id}" for cid, sheet in sheets.items() for deal in sheet.deals}
+    offered = deals | {
+        f"{cid}/{trigger.id}" for cid, sheet in sheets.items() for trigger in sheet.triggers
     }
     bad_pending = sorted((set(facts.pending or ()) | set(facts.spent or ())) - offered)
     if bad_pending:
         raise ValueError(f"{state}: unknown trigger/deal ids: {bad_pending}")
+    bad_deals = sorted(
+        (set(facts.deals) - set(sheets))
+        | ({f"{cid}/{df.id}" for cid, dfs in facts.deals.items() for df in dfs} - deals)
+    )
+    if bad_deals:
+        raise ValueError(f"{state}: unknown deal ids: {bad_deals}")
     return facts
 
 
