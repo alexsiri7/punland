@@ -75,7 +75,7 @@ def test_cat_brain_never_sees_npc_sheet_knows_or_unspoken_names() -> None:
     cat_msgs = build_cat_options_messages(prompt, npc_line="", fired_ids=())
     joined = "\n".join(str(m["content"]) for m in cat_msgs)
     assert "Wall of Fame" not in joined
-    assert "Nina" not in joined
+    assert bartender.name not in joined
     assert "the bartender (you do NOT know their name yet)" in joined
     assert all(m["role"] != "assistant" for m in cat_msgs)
 
@@ -103,8 +103,8 @@ def test_cat_brain_never_sees_npc_sheet_knows_or_unspoken_names() -> None:
         fired_ids=(),
     )
     sheryl_text = "\n".join(str(m["content"]) for m in sheryl_cat)
-    assert "Edgar Allan Caw" not in sheryl_text
-    assert "Russell Caw" not in sheryl_text
+    assert chars["second-crow"].name not in sheryl_text
+    assert chars["third-crow"].name not in sheryl_text
     assert all(m["role"] != "assistant" for m in sheryl_cat)
     assert "You (the cat): I fixed my guitar! Can I play your stage now?" in sheryl_text
 
@@ -682,7 +682,7 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
         Objective(
             id="convince-edgar",
             name="Convince the gloomy crow",
-            ask="How do I convince Edgar Allan Caw?",
+            ask=f"How do I convince {edgar.name}?",
         ),
         Objective(id="wash-plates", name="Wash a plate to serve it on"),
     ]
@@ -773,7 +773,7 @@ def test_crows_own_objectives_beat_common_knowledge_like_where_string() -> None:
     convince_edgar = Objective(
         id="convince-edgar",
         name="Convince the gloomy crow",
-        ask="How do I convince Edgar Allan Caw?",
+        ask=f"How do I convince {chars['second-crow'].name}?",
     )
     base_objs = [
         Objective(id="become-star", name="Become a star"),
@@ -865,7 +865,7 @@ def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
     assert prompt.has_scene_notes is True
 
     cat_user = build_cat_options_messages(prompt)[1]["content"]
-    assert "Nina" not in cat_user
+    assert bart.name not in cat_user
     assert "want to be a star" not in cat_user
     assert "SCENE DIRECTION FOR YOUR OPTIONS" in cat_user
     assert "Your relationship with this person:" in cat_user
@@ -887,14 +887,14 @@ def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
     assert all(not opt.leave for opt in turn_res.options)
     assert not any("sit with the bartender" in opt.text.lower() for opt in turn_res.options)
 
-    # Immediately on the turn `told-her-name` fires, Cat Brain transitions to post-Nina options.
+    # Immediately on the turn `told-her-name` fires, Cat Brain transitions to post-reveal options.
     cat_after = build_cat_options_messages(
         prompt,
-        npc_line="Took you long enough, kid. It's Nina.",
+        npc_line=f"Took you long enough, kid. It's {bart.name}.",
         fired_ids=("told-her-name",),
     )[1]["content"]
-    assert "She JUST told you her name is Nina" in cat_after
-    assert "name 'Nina'" in cat_after
+    assert f"She JUST told you her name is {bart.name}" in cat_after
+    assert f"name '{bart.name}'" in cat_after
 
 
 def test_act4_star_pidge_hilton_hides_carried_and_includes_story_context() -> None:
@@ -1125,7 +1125,7 @@ def test_memory_sanitization_blocks_secret_name_leak() -> None:
         options=("Fair enough.", "One milk please.", "See ya."),
         mood="smug",
         attitude="warm",
-        remember="The cat tried to guess my secret name Nina.",
+        remember=f"The cat tried to guess my secret name {bart.name}.",
     )
     conv_after, out = conclude(Conversation(), p, ans)
     assert conv_after.attitude == "warm"

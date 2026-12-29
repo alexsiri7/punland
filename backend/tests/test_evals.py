@@ -792,8 +792,8 @@ pass: 1.0
     second_picks = [
         p["name"] for p in json.loads(model.calls[1]["messages"][1]["content"])["picks"]
     ]
-    assert first_picks == ["Sheryl Caw", "The Mayor", "Guitar"]
-    assert second_picks == ["The Mayor", "Guitar", "Sheryl Caw"]
+    assert first_picks == [characters["sheryl-caw"].name, characters["mayor"].name, "Guitar"]
+    assert second_picks == [characters["mayor"].name, "Guitar", characters["sheryl-caw"].name]
 
 
 def test_song_scorer_rejects_bad_score_drift_and_missing_memory(tmp_path: Path) -> None:
