@@ -153,6 +153,12 @@ export type AnimationName =
   | 'listen'
   | 'talk_b'
   | 'talk_c'
+  /** Personality talk loops (three3d/talk.ts): upper-body loops made from a biped's `idle`. */
+  | 'talk_deadpan'
+  | 'talk_grand'
+  | 'talk_nervous'
+  | 'talk_warm'
+  | 'talk_cool'
   | 'lean'
   | 'carry'
   | 'nod'
