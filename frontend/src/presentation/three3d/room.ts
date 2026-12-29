@@ -599,7 +599,7 @@ export function turnToward(yaw: number, target: number, dtMs: number): number {
 /** Faster than this over the ground, in m/s, an actor was put somewhere, not walked there. */
 const MAX_PACE = 8;
 /** How long a change in an actor's pace takes to show in its walk's rate, in ms (frames' paces vary). */
-const PACE_SMOOTH_MS = 120;
+const PACE_SMOOTH_MS = 45;
 
 /** Whether the player asked their device for less motion. */
 function stillness(): boolean {
@@ -2035,7 +2035,9 @@ export class Room {
         Math.hypot(at.x - last.at.x, at.z - last.at.z) / (dtMs / 1000);
       last.at.copy(at);
       if (mps > MAX_PACE) continue;
-      last.mps += (mps - last.mps) * Math.min(1, dtMs / PACE_SMOOTH_MS);
+      // Starting to walk from rest: match ground speed immediately so feet don't skate on the first steps.
+      if (last.mps < 0.05 && mps > 0.2) last.mps = mps;
+      else last.mps += (mps - last.mps) * Math.min(1, dtMs / PACE_SMOOTH_MS);
       if (last.mps > STROLLING_MPS) this.strollers.add(who);
       // Turning on the spot (#493), it steps round at half its walk's own rate.
       if (this.lags.get(actor.object)?.turning)
