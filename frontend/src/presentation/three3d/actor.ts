@@ -1,6 +1,7 @@
 import { type AnimationAction, AnimationClip, AnimationMixer, Box3, LoopOnce, Matrix4, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
 import type { AnimationName } from '../renderer';
 import { danceClip, isDance } from './dance';
+import { isTalkClip, talkClip } from './talk';
 
 /** Clips whose legs intentionally leave their standing rest spots (walking, sitting, lying, turning, tiptoeing). */
 const UNPLANTED_CLIPS: ReadonlySet<string> = new Set([
@@ -191,7 +192,21 @@ const SEATED: ReadonlySet<string> = new Set<AnimationName>(['sit']);
 /** Seated upper-body rest loops played over `sit` (#598). */
 const SEATED_RESTS: ReadonlySet<string> = new Set<AnimationName>(['eat', 'drink', 'chat', 'laugh']);
 /** What a seated character plays with its upper body alone: its talk, eat, drink and social loops. */
-const SEATED_TALK: ReadonlySet<string> = new Set<AnimationName>(['talk', 'talk_b', 'talk_c', 'listen', 'eat', 'drink', 'laugh', 'chat']);
+const SEATED_TALK: ReadonlySet<string> = new Set<AnimationName>([
+  'talk',
+  'talk_b',
+  'talk_c',
+  'talk_deadpan',
+  'talk_grand',
+  'talk_nervous',
+  'talk_warm',
+  'talk_cool',
+  'listen',
+  'eat',
+  'drink',
+  'laugh',
+  'chat',
+]);
 /** How much faster `walk` plays for a model with no `run` clip. */
 const RUN_PACE = 1.8;
 /**
@@ -467,7 +482,11 @@ export class Actor {
   }
 
   private find(name: string): AnimationClip | null {
-    return AnimationClip.findByName(this.object.animations, name) ?? (isDance(name) ? danceClip(this.object, name) : null);
+    return (
+      AnimationClip.findByName(this.object.animations, name) ??
+      (isDance(name) ? danceClip(this.object, name) : null) ??
+      (isTalkClip(name) ? talkClip(this.object, name) : null)
+    );
   }
 
   /** The clip's two halves for this model's bones; null for a model played whole. */

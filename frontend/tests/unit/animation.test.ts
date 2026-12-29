@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { beatOf, lineHash, ONCE_MS } from '../../src/app/animation';
+import { beatOf, lineHash, ONCE_MS, talkStyleOf } from '../../src/app/animation';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { type GameState, newGame, speechMs } from '../../src/domain';
@@ -216,6 +216,30 @@ describe('character animation', () => {
     expect(new Set(talks.slice(0, 4)).size).toBeGreaterThan(1);
     expect(talks.every((clip) => ['talk', 'talk_b', 'talk_c'].includes(clip))).toBe(true);
     expect(talks[4]).toBe('talk_c');
+  });
+
+  it('gives distinct Punland characters their own personality talk styles when supported', async () => {
+    expect(talkStyleOf('cop')).toBe('deadpan');
+    expect(talkStyleOf('mayor')).toBe('grand');
+    expect(talkStyleOf('bartender')).toBe('warm');
+    expect(talkStyleOf('sheryl-caw')).toBe('cool');
+    expect(talkStyleOf('player')).toBe('nervous');
+
+    const full = Object.assign(new FakeRenderer(), { clipTiming: () => ({ ms: ONCE_MS, contactMs: null }) });
+    const answer: DialogueTurn = { line: 'Move along.', options: [], ended: false };
+    const opening: DialogueTurn = { line: '', options: [{ text: 'Hello' }], ended: false };
+    await start(newGame(content), content, async (reply) => (reply === null ? opening : answer), full);
+    game.dispatch({ type: 'activate', hotspot: 'door' });
+    await walk();
+    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+    await walk();
+    await vi.advanceTimersByTimeAsync(0);
+    container.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    // Bartender uses the warm talk style pool (talk_warm / talk_b / talk).
+    const bartenderClips = played('bartender').filter((c) => c !== 'listen' && c !== 'idle');
+    expect(bartenderClips.length).toBe(1);
+    expect(['talk_warm', 'talk_b', 'talk']).toContain(bartenderClips[0]);
   });
 
 });
