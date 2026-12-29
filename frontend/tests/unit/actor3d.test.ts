@@ -328,4 +328,57 @@ describe('the 3D renderer, animating the upper body over the base', () => {
     for (let i = 0; i < 120; i++) actor.update(1 / 30);
     expect(actor.upper).toBe('idle');
   });
+
+  it('keeps both feet planted on the floor with zero sliding during standing clips', async () => {
+    for (const id of ['protagonist', 'bartender', 'rival', 'sheryl-caw']) {
+      const scene = await load(id);
+      scene.position.set(1.8, 0.1, -0.7);
+      scene.rotation.y = 0.9;
+      scene.scale.setScalar(0.9);
+      scene.updateMatrixWorld(true);
+      const inv = scene.matrixWorld.clone().invert();
+      const footL = scene.getObjectByName('foot_l')!;
+      const footR = scene.getObjectByName('foot_r')!;
+      const restL = footL.getWorldPosition(new Vector3()).applyMatrix4(inv);
+      const restR = footR.getWorldPosition(new Vector3()).applyMatrix4(inv);
+      const actor = new Actor(scene);
+
+      for (const clip of ['idle', 'talk', 'listen', 'bored', 'smug'] as const) {
+        actor.play(clip);
+        for (let i = 0; i < 45; i++) {
+          actor.update(1 / 30);
+          scene.updateMatrixWorld(true);
+          const curL = footL.getWorldPosition(new Vector3()).applyMatrix4(inv);
+          const curR = footR.getWorldPosition(new Vector3()).applyMatrix4(inv);
+          expect(curL.distanceTo(restL), `${id}:${clip}:foot_l@f${i}`).toBeLessThan(0.002);
+          expect(curR.distanceTo(restR), `${id}:${clip}:foot_r@f${i}`).toBeLessThan(0.002);
+        }
+      }
+    }
+  });
+
+  it('keeps the stance foot grounded on the floor throughout walk cycles without floating', async () => {
+    for (const id of ['protagonist', 'bartender', 'cop', 'rival']) {
+      const scene = await load(id);
+      scene.updateMatrixWorld(true);
+      const inv = scene.matrixWorld.clone().invert();
+      const footL = scene.getObjectByName('foot_l')!;
+      const footR = scene.getObjectByName('foot_r')!;
+      const restY = Math.min(
+        footL.getWorldPosition(new Vector3()).applyMatrix4(inv).y,
+        footR.getWorldPosition(new Vector3()).applyMatrix4(inv).y,
+      );
+      const actor = new Actor(scene);
+      actor.play('walk');
+      for (let i = 0; i < 60; i++) {
+        actor.update(1 / 30);
+        scene.updateMatrixWorld(true);
+        const lowY = Math.min(
+          footL.getWorldPosition(new Vector3()).applyMatrix4(inv).y,
+          footR.getWorldPosition(new Vector3()).applyMatrix4(inv).y,
+        );
+        expect(Math.abs(lowY - restY), `${id}:walk@f${i}`).toBeLessThan(0.002);
+      }
+    }
+  });
 });
