@@ -3,8 +3,7 @@
 GET and DELETE /account/data cover the whole Google account, whichever site or save slot a row is
 from. The tables come from saves.metadata: rows with a `player_id` are matched on every player id
 the account can have, rows with an `account` on the account's own id, so a new table keyed either
-way is covered without a change here. A game from before sign-in sits under an anonymous id only
-the browser knows, so it is included only when the request names it.
+way is covered without a change here.
 """
 
 import datetime as dt
@@ -38,18 +37,12 @@ class ExportInterrupted(Exception):
     """The database failed part-way through a download, which breaks off."""
 
 
-def _players(account: Account, slots: int, before_sign_in: uuid.UUID | None) -> Players:
-    players: Players = {
+def _players(account: Account, slots: int) -> Players:
+    return {
         Account(account.sub, site).player(slot): {"site": site, "slot": slot}
         for site in (PROD, DEV)
         for slot in range(slots)
     }
-    if before_sign_in is not None:
-        # Accounts' ids are UUIDv5s, so nobody can name another account's games here.
-        if before_sign_in.version != 4:
-            raise HTTPException(422, "player: not an anonymous player id")
-        players[before_sign_in] = {"site": None, "slot": None}
-    return players
 
 
 def _owned(table: sa.Table, account: Account, players: Players) -> sa.ColumnElement[bool] | None:
@@ -152,11 +145,9 @@ def router(store: DialogueStore) -> APIRouter:
     routes = APIRouter()
 
     @routes.get("/account/data")
-    async def download(
-        request: Request, account: SignedIn, player: uuid.UUID | None = None
-    ) -> StreamingResponse:
-        """Everything kept of the account, as JSON; `player`, a game from before sign-in too."""
-        players = _players(account, request.app.state.save_slots, player)
+    async def download(request: Request, account: SignedIn) -> StreamingResponse:
+        """Everything kept of the account, as JSON."""
+        players = _players(account, request.app.state.save_slots)
         not_stored = [
             {**players[owner], "character": character, "state": conversation.to_state()}
             for owner, character, conversation in store.unstored(players)
@@ -174,9 +165,9 @@ def router(store: DialogueStore) -> APIRouter:
         )
 
     @routes.delete("/account/data", status_code=204)
-    async def delete(request: Request, account: SignedIn, player: uuid.UUID | None = None) -> None:
+    async def delete(request: Request, account: SignedIn) -> None:
         """Deletes everything kept of the account but the day's usage counts."""
-        players = _players(account, request.app.state.save_slots, player)
+        players = _players(account, request.app.state.save_slots)
         engine = _engine(request)
         try:
             async with store.erasing(players):

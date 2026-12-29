@@ -3,8 +3,10 @@
 import asyncio
 import gc
 import json
+import time
 import uuid
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date as dt_date
 from pathlib import Path
 
@@ -13,7 +15,7 @@ from accounts import settings as make_settings
 from accounts import signed_in
 from fastapi.testclient import TestClient
 
-from punland_api import dialogue_store, limits
+from punland_api import dialogue_store, limits, saves
 from punland_api.app import create_app
 from punland_api.config import Settings
 from punland_api.conversation import Conversation
@@ -342,6 +344,32 @@ def test_past_the_ceiling_a_new_conversation_is_kept_in_memory(tmp_path: Path) -
     assert again.json()["line"] == "Hm."
 
 
+def test_simultaneous_new_saves_respect_the_byte_ceiling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = saves.upsert
+
+    def slow(*args: object) -> None:
+        time.sleep(0.05)
+        real(*args)
+
+    monkeypatch.setattr(saves, "upsert", slow)
+    app = create_app(
+        make_settings(database_url=f"sqlite:///{tmp_path}/s.db", max_storage_bytes=100),
+        rules=[],
+    )
+    with TestClient(app) as client, ThreadPoolExecutor(12) as pool:
+        codes = list(
+            pool.map(
+                lambda _: (
+                    client.put("/saves", headers=player(), json={"pad": "x" * 200}).status_code
+                ),
+                range(12),
+            )
+        )
+    assert sorted(codes) == [204] + [507] * 11
+
+
 # --- Bounded memory
 
 
@@ -395,14 +423,14 @@ def test_security_headers(client: TestClient) -> None:
 
 
 def test_sign_in_and_save_responses_are_never_cached() -> None:
-    rules = [limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(1, 1))]
+    rules = [limits.Rule(frozenset({"PUT"}), "/saves", limits.RateLimiter(1, 1))]
     with TestClient(create_app(make_settings(), rules=rules)) as client:
         signed_out = client.get("/saves")
-        client.post("/saves/import")
+        client.put("/saves")
         answers = {
             200: client.get("/auth/config"),
             401: signed_out,
-            429: client.post("/saves/import"),
+            429: client.put("/saves"),
         }
     for status, res in answers.items():
         assert res.status_code == status

@@ -206,16 +206,12 @@ def _store(
     quota: saves.StorageQuota | None,
 ) -> bool:
     """Stores the conversation; False when it is a new row and the quota has no room."""
-    if quota is not None:
-        table = saves.conversations
-        stored = saves.retrying_read(
-            saves.exists, engine, table, table.c.player_id == player, table.c.character == character
-        )
-        if not stored and not quota.admits(engine):
-            return False
-    saves.upsert(
-        engine, saves.conversations, {"player_id": player, "character": character, "state": state}
-    )
-    if quota is not None:
-        quota.added(len(json.dumps(state)))
-    return True
+    row = {"player_id": player, "character": character, "state": state}
+    if quota is None:
+        saves.upsert(engine, saves.conversations, row)
+        return True
+    size = len(json.dumps(state))
+    if saves.overwrite(engine, saves.conversations, row):
+        quota.added(size)
+        return True
+    return quota.insert(engine, saves.conversations, row, size)

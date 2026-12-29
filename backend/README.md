@@ -44,9 +44,6 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
 
 `GET`, `PUT` and `DELETE /saves?slot=<n>` keep the signed-in account's autosave (slot 0 by
 default). The save is an opaque JSON object; `GET` answers 204 when there is none.
-`POST /saves/import` `{"player": <old anonymous id>, "game": <its save, optional>}` brings a game
-played before sign-in (keyed by the browser's old `X-Player-Id`) into the account, with its
-conversations.
 
 - `DATABASE_URL` is the Postgres URL, authenticating as the app's own role (`punland`, or
   `punland_staging` on staging) through the session pooler on port 5432. Don't add
@@ -72,7 +69,6 @@ Google account: both sites and every save slot.
   running chat turns. A turn (or restore) that overlaps the deletion is answered, but its
   conversation is not stored. The day's counts in `model_calls` stay until the UTC day ends, so deleting
   doesn't hand out a new daily allowance.
-- `?player=<old anonymous id>` (a UUIDv4, else 422) includes a game from before sign-in, on either.
 - Tables are found in `saves.metadata`: by a `player_id` column (`Account.player`) or an `account`
   column (`Account.id`). Key a new table one of those ways and both routes cover it.
 - Slots are those `PUNLAND_SAVE_SLOTS` allows now: after lowering it, rows in the slots above are
@@ -179,7 +175,7 @@ The limits:
   day (above), save writes `PUNLAND_ACCOUNT_SAVE_BURST` (10) at once then
   `PUNLAND_ACCOUNT_SAVES_PER_MINUTE` (20) a minute (429 past that), saves of at most
   `PUNLAND_MAX_SAVE_KB` (512) KiB (413), and `PUNLAND_SAVE_SLOTS` (1) save slots (422 for others).
-  `POST /auth/google` is limited to 10 a minute per address and `POST /saves/import` to 5.
+  `POST /auth/google` is limited to 10 a minute per address.
 - Every response carries `Strict-Transport-Security` (with `includeSubDomains`),
   `X-Content-Type-Options: nosniff` and `Content-Security-Policy: frame-ancestors 'none'`. Those
   under `/auth/` and `/saves` also carry `Cache-Control: no-store`. The one exception is the bare

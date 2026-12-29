@@ -47,8 +47,8 @@ GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs"
 GOOGLE_ISSUERS = frozenset({"accounts.google.com", "https://accounts.google.com"})
 SESSION_ISSUER = "punland-api"
 SESSION_AUDIENCE = "punland"
-# Player ids are UUIDv5s of the account in this namespace; the browsers' old anonymous ids are
-# UUIDv4s, so the two can never collide and an import can tell them apart.
+# Player ids are UUIDv5s of the account in this namespace; the browsers' old anonymous ids were
+# UUIDv4s, so the two could never collide and migration 0005 could delete the old ones safely.
 PLAYERS = uuid.UUID("0d7f5f8e-5b1e-4f0a-9a6e-3c2b1a0f9e8d")
 KEYS_TTL = 3600.0
 # A Google ID token is about 1 KB; anything far bigger is not one.

@@ -140,22 +140,22 @@ test('Importing the old game: Continue resumes the game played before sign-in', 
     [LEGACY_SAVE_KEY, PLAYER_KEY, old, save, SESSION_KEY, JSON.stringify(E2E_SESSION)] as const,
   );
   const imported: unknown[] = [];
-  await page.route(API('/saves/import'), (route) => {
-    imported.push(route.request().postDataJSON());
+  await page.route(API('/saves'), (route) => {
+    if (route.request().method() === 'PUT') imported.push(route.request().postDataJSON());
     return route.fulfill({ status: 204, body: '' });
   });
-  await page.route(API('/saves'), (route) => route.fulfill({ status: 204, body: '' }));
   await page.goto('/');
   await expect(page.getByText('Bring the game you played here before into your Google account?')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('import-offer.png') });
   await page.getByRole('button', { name: 'Bring it in' }).click();
-  await expect.poll(() => imported).toEqual([{ player: old, game: JSON.parse(save) }]);
+  await expect.poll(() => imported).toEqual([JSON.parse(save)]);
   const cont = page.getByRole('button', { name: 'Continue' });
   await expect(cont).toBeVisible();
   await cont.click();
   await expect(page.locator('#game')).toHaveAttribute('data-scene', 'opening');
   // The old game is the account's now: it is not offered again.
   expect(await page.evaluate((key) => localStorage.getItem(key), LEGACY_SAVE_KEY)).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), PLAYER_KEY)).toBeNull();
 });
 
 // Requirement: The offer is for the account it was made to.
@@ -171,7 +171,7 @@ for (const answer of ['Bring it in', 'Not now']) {
     await page.route(API('/saves'), (route) => route.fulfill({ status: 204, body: '' }));
     const imports: string[] = [];
     page.on('request', (request) => {
-      if (new URL(request.url()).pathname === '/saves/import') imports.push(request.method());
+      if (request.method() === 'PUT' && new URL(request.url()).pathname === '/saves') imports.push(request.method());
     });
     await page.goto('/');
     const offered = page.getByRole('button', { name: answer });
@@ -278,9 +278,16 @@ for (const include of [false, true]) {
   test(`A game from before sign-in: ${include ? 'downloaded too when ticked' : 'not downloaded unless ticked'}`, async ({ page }) => {
     const { requests } = await openYourData(page, { [LEGACY_SAVE_KEY]: saved, [PLAYER_KEY]: OLD_PLAYER });
     if (include) await yourData(page).getByRole('checkbox', { name: 'Include the game played in this browser before sign-in' }).check();
+    const downloading = page.waitForEvent('download');
     await yourData(page).getByRole('button', { name: 'Download my data' }).click();
+    const download = await downloading;
     await expect(yourData(page).getByRole('status')).toHaveText('Your data has been downloaded.');
-    expect(requests).toEqual([include ? `GET ?player=${OLD_PLAYER}` : 'GET ']);
+    const file = JSON.parse(await readFile(await download.path(), 'utf8'));
+    const parsedSaved = JSON.parse(saved);
+    expect(file.saves).toEqual(
+      include ? [{ slot: 0 }, { site: null, slot: null, game: parsedSaved, updated_at: parsedSaved.savedAt }] : [{ slot: 0 }],
+    );
+    expect(requests).toEqual(['GET ']);
     expect(await kept(page, PLAYER_KEY)).toBe(OLD_PLAYER);
   });
 
@@ -292,7 +299,7 @@ for (const include of [false, true]) {
     await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
     await yourData(page).getByRole('button', { name: 'Delete everything' }).click();
     await expect(yourData(page).getByRole('status')).toContainText('has been deleted');
-    expect(requests).toEqual([include ? `DELETE ?player=${OLD_PLAYER}` : 'DELETE ']);
+    expect(requests).toEqual(['DELETE ']);
     expect(await kept(page, PLAYER_KEY)).toBe(include ? null : OLD_PLAYER);
     expect(await kept(page, LEGACY_SAVE_KEY)).toBe(include ? null : saved);
   });

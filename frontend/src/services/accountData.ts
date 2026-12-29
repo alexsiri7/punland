@@ -1,11 +1,9 @@
+import type { SaveGame } from '../domain/save';
 import { apiBase } from './api';
-import { PLAYER_KEY } from './player';
-import { SAVE_KEY } from './save';
-import { safeLocalStorage } from './storage';
 
 // The player's own data (accounts spec, "Your data"): GET and DELETE /account/data, for the whole
 // account. `token` is the session's that the player was shown: another tab may have signed in as
-// someone else since, whose data this must not touch. `player` is the anonymous id of a game from before sign-in, to include that game too.
+// someone else since, whose data this must not touch.
 
 /** The query parameter that opens "Your data" on the title screen (/?your-data). */
 export const YOUR_DATA = 'your-data';
@@ -18,10 +16,9 @@ export interface AccountDataOptions {
   fetch: typeof globalThis.fetch;
 }
 
-async function request(method: 'GET' | 'DELETE', token: string, player: string | null, options: Partial<AccountDataOptions>): Promise<Response | DataProblem> {
+async function request(method: 'GET' | 'DELETE', token: string, options: Partial<AccountDataOptions>): Promise<Response | DataProblem> {
   const fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
-  const query = player === null ? '' : `?${new URLSearchParams({ player })}`;
-  const res = await fetch(`${options.base ?? apiBase()}/account/data${query}`, {
+  const res = await fetch(`${options.base ?? apiBase()}/account/data`, {
     method,
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -29,33 +26,34 @@ async function request(method: 'GET' | 'DELETE', token: string, player: string |
   return res.ok ? res : 'failed';
 }
 
-/** Everything the backend keeps of the account, as a JSON file. */
-export async function downloadData(token: string, player: string | null, options: Partial<AccountDataOptions> = {}): Promise<Blob | DataProblem> {
+/** Everything the backend keeps of the account, as a JSON file; `old`, the browser's game from before sign-in. */
+export async function downloadData(
+  token: string,
+  old: SaveGame | null = null,
+  options: Partial<AccountDataOptions> = {},
+): Promise<Blob | DataProblem> {
   try {
-    const res = await request('GET', token, player, options);
+    const res = await request('GET', token, options);
     // The body is read here, so a download that breaks off part-way is a failure too.
-    return typeof res === 'string' ? res : await res.blob();
+    if (typeof res === 'string') return res;
+    if (!old) return await res.blob();
+    const data: unknown = JSON.parse(await res.text());
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) return 'failed';
+    const record = data as Record<string, unknown>;
+    const saves = Array.isArray(record.saves) ? record.saves : [];
+    const entry = { site: null, slot: null, game: old, updated_at: old.savedAt };
+    return new Blob([JSON.stringify({ ...record, saves: [...saves, entry] })], { type: 'application/json' });
   } catch {
     return 'failed';
   }
 }
 
 /** Deletes it. It may take a while: the backend waits for a chat turn still being answered. */
-export async function deleteData(token: string, player: string | null, options: Partial<AccountDataOptions> = {}): Promise<'deleted' | DataProblem> {
+export async function deleteData(token: string, options: Partial<AccountDataOptions> = {}): Promise<'deleted' | DataProblem> {
   try {
-    const res = await request('DELETE', token, player, options);
+    const res = await request('DELETE', token, options);
     return typeof res === 'string' ? res : 'deleted';
   } catch {
     return 'failed';
-  }
-}
-
-/** Forgets the game this browser played before sign-in. */
-export function forgetLegacy(storage: Storage | null = safeLocalStorage()): void {
-  try {
-    storage?.removeItem(PLAYER_KEY);
-    storage?.removeItem(SAVE_KEY);
-  } catch {
-    // Blocked storage: there was nothing to read from it either.
   }
 }

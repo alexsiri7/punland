@@ -121,31 +121,37 @@ def test_deleting_my_data(client: TestClient, engine: sa.Engine) -> None:
 
 
 def test_a_game_from_before_sign_in(client: TestClient, engine: sa.Engine) -> None:
-    # Requirement: Your data. The old game is included only when the request names it.
+    # Requirement: Bringing a game from before sign-in ("Only the old id is left").
     saves.store(engine, OLD, {"note": "old"})
     talk(engine, OLD, "cop")
     me = signed_in(ME.sub)
-    assert counts(client, ME)["saves"] == 0
-    assert client.delete("/account/data", headers=me).status_code == 204
-    named = client.get("/account/data", headers=me, params={"player": str(OLD)}).json()
-    assert [(s["site"], s["slot"], s["game"]) for s in named["saves"]] == [
-        (None, None, {"note": "old"})
-    ]
-    assert len(named["conversations"]) == 1
+    named = client.get("/account/data", headers=me, params={"player": str(OLD)})
+    assert named.status_code == 200
+    assert named.json()["saves"] == []
+    assert named.json()["conversations"] == []
     deleted = client.delete("/account/data", headers=me, params={"player": str(OLD)})
     assert deleted.status_code == 204
-    assert counts(client, ME, player=str(OLD)) == dict.fromkeys(EVERYTHING, 0)
+    assert saves.load(engine, OLD) == {"note": "old"}
+    with engine.connect() as connection:
+        convs = connection.execute(
+            sa.select(saves.conversations).where(saves.conversations.c.player_id == OLD)
+        ).all()
+    assert len(convs) == 1
 
 
 @pytest.mark.parametrize("method", ["GET", "DELETE"])
 def test_another_accounts_game_is_refused(
     client: TestClient, engine: sa.Engine, method: str
 ) -> None:
-    # Requirement: Your data. Only an anonymous id from before sign-in can be named.
+    # Requirement: Bringing a game from before sign-in. Naming another account's id returns and
+    # deletes nothing of theirs.
     play(client, engine, OTHER, "theirs")
     params = {"player": str(OTHER.player())}
     res = client.request(method, "/account/data", headers=signed_in(ME.sub), params=params)
-    assert res.status_code == 422
+    assert res.status_code == (200 if method == "GET" else 204)
+    if method == "GET":
+        assert "theirs" not in res.text
+        assert res.json()["saves"] == []
     assert counts(client, OTHER) == EVERYTHING
 
 

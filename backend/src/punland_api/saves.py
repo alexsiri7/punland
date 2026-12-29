@@ -2,10 +2,8 @@
 
 The player is the signed-in account (auth.py): its save is stored under a UUID derived from the
 account's Google `sub`, the site (production or dev) and the save slot, never under its email.
-Before sign-in existed the player was a UUID the browser made up; POST /saves/import moves such a
-game into the account that signs in on that browser. The save is an
-opaque JSON object: the backend never reads the game state, so new state (stats, acts)
-needs no change here or in the schema. Conversations with characters are the backend's own
+The save is an opaque JSON object: the backend never reads the game state, so new state (stats,
+acts) needs no change here or in the schema. Conversations with characters are the backend's own
 (dialogue_store.py keeps them in the conversations table) and go when the save is cleared.
 """
 
@@ -182,6 +180,16 @@ def upsert(engine: sa.Engine, table: sa.Table, row: dict[str, Any]) -> None:
         connection.execute(stmt)
 
 
+def overwrite(engine: sa.Engine, table: sa.Table, row: dict[str, Any]) -> bool:
+    """Overwrites the row with this one's primary key; False when there is none."""
+    key = [column == row[column.name] for column in table.primary_key.columns]
+    if not retrying_read(exists, engine, table, *key):
+        return False
+    with engine.begin() as connection:
+        stmt = sa.update(table).where(*key).values(**row, updated_at=dt.datetime.now(dt.UTC))
+        return connection.execute(stmt).rowcount > 0
+
+
 def exists(engine: sa.Engine, table: sa.Table, *where: sa.ColumnElement[bool]) -> bool:
     with engine.connect() as connection:
         return (
@@ -240,19 +248,23 @@ class StorageQuota:
         self._usage: Usage | None = None
         self._read_at = 0.0
 
-    def admits(self, engine: sa.Engine, new_save: bool = False) -> bool:
-        """Whether a new row fits; blocking (call it in a thread)."""
+    def insert(self, engine: sa.Engine, table: sa.Table, row: dict[str, Any], size: int) -> bool:
+        """Stores a row that isn't stored yet; False when there is no room. Blocking.
+
+        The lock is held from the check to the write, so rows stored at once can't share the
+        same room.
+        """
         with self._lock:
             if self._usage is None or self._clock() - self._read_at >= self._ttl:
                 self._usage = usage(engine)
                 self._read_at = self._clock()
             current = self._usage
-            fits = current.bytes < self.max_bytes and (
-                not new_save or current.saves < self.max_saves
-            )
-            if fits and new_save:
-                self._usage = Usage(saves=current.saves + 1, bytes=current.bytes)
-            return fits
+            new_save = table is saves
+            if current.bytes >= self.max_bytes or (new_save and current.saves >= self.max_saves):
+                return False
+            upsert(engine, table, row)
+            self._usage = Usage(saves=current.saves + new_save, bytes=current.bytes + size)
+            return True
 
     def added(self, size: int) -> None:
         with self._lock:
@@ -268,19 +280,6 @@ def clear(engine: sa.Engine, player: uuid.UUID) -> None:
     with engine.begin() as connection:
         connection.execute(sa.delete(saves).where(saves.c.player_id == player))
         connection.execute(sa.delete(conversations).where(conversations.c.player_id == player))
-
-
-def move_conversations(engine: sa.Engine, old: uuid.UUID, new: uuid.UUID) -> None:
-    """Gives `new` the conversations `old` had with characters `new` hasn't talked to yet."""
-    with engine.begin() as connection:
-        taken = sa.select(conversations.c.character).where(conversations.c.player_id == new)
-        connection.execute(
-            sa.update(conversations)
-            .where(conversations.c.player_id == old, conversations.c.character.not_in(taken))
-            .values(player_id=new)
-        )
-        connection.execute(sa.delete(conversations).where(conversations.c.player_id == old))
-        connection.execute(sa.delete(saves).where(saves.c.player_id == old))
 
 
 router = APIRouter()
@@ -337,24 +336,23 @@ async def _body(request: Request, limit: int) -> dict[str, Any]:
 async def _store(request: Request, player: uuid.UUID, game: dict[str, Any]) -> None:
     """Stores a player's game, within the per-address new-player and storage limits."""
     engine = _engine(request)
-    quota: StorageQuota | None = getattr(request.app.state, "storage_quota", None)
-    new_players: DailyCounter | None = getattr(request.app.state, "new_players", None)
+    quota: StorageQuota = request.app.state.storage_quota
+    new_players: DailyCounter = request.app.state.new_players
+    row = {"player_id": player, "game": game}
+    size = len(json.dumps(game))
     try:
-        if not await run_in_threadpool(
-            retrying_read, exists, engine, saves, saves.c.player_id == player
-        ):
-            # A new player: one client starts only so many a day, and only while there is room.
-            client = current_client.get()
-            if new_players is not None and client is not None and not new_players.take(client):
-                raise HTTPException(429, "too many new players")
-            if quota is not None and not await run_in_threadpool(quota.admits, engine, True):
-                logger.warning("saves full: a new player's save was not stored")
-                raise HTTPException(507, "saves are full")
-        await run_in_threadpool(store, engine, player, game)
+        if await run_in_threadpool(overwrite, engine, saves, row):
+            await run_in_threadpool(quota.added, size)
+            return
+        # A new player: one client starts only so many a day, and only while there is room.
+        client = current_client.get()
+        if client is not None and not new_players.take(client):
+            raise HTTPException(429, "too many new players")
+        if not await run_in_threadpool(quota.insert, engine, saves, row, size):
+            logger.warning("saves full: a new player's save was not stored")
+            raise HTTPException(507, "saves are full")
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable(error) from error
-    if quota is not None:
-        quota.added(len(json.dumps(game)))
 
 
 Slot = Annotated[int, Query()]
@@ -385,41 +383,5 @@ def delete_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
     _write_allowed(request, account)
     try:
         clear(_engine(request), player)
-    except sa.exc.SQLAlchemyError as error:
-        raise _unavailable(error) from error
-
-
-@router.post("/saves/import", status_code=204)
-async def import_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
-    """Brings the game this browser played before sign-in into the account.
-
-    The body is {"player": <the browser's old anonymous id>, "game": <its save>}; with no
-    game, the old player's save kept here is taken (a browser whose own copy was lost). The game
-    becomes the account's save in `slot`, and the old player's conversations with characters
-    move with it (those the account has no conversation with yet); the old player's rows go.
-    Only an old anonymous id (a UUIDv4) can be imported from, never another account's.
-    """
-    player = _player(request, account, slot)
-    _write_allowed(request, account)
-    data = await _body(request, request.app.state.max_save_bytes + 256)
-    try:
-        old = uuid.UUID(str(data.get("player")))
-    except ValueError as error:
-        raise HTTPException(422, "player: not an anonymous player id") from error
-    if old.version != 4 or old == player:
-        raise HTTPException(422, "player: not an anonymous player id")
-    game = data.get("game")
-    if game is None:
-        try:
-            game = await run_in_threadpool(retrying_read, load, _engine(request), old)
-        except sa.exc.SQLAlchemyError as error:
-            raise _unavailable(error) from error
-        if game is None:
-            raise HTTPException(404, "no save to import")
-    if not isinstance(game, dict):
-        raise HTTPException(422, "game: a save is a JSON object")
-    await _store(request, player, game)
-    try:
-        await run_in_threadpool(move_conversations, _engine(request), old, player)
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable(error) from error

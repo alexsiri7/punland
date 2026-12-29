@@ -6,6 +6,7 @@ or make a character forget what was said.
 """
 
 import asyncio
+import datetime as dt
 import time
 import uuid
 from pathlib import Path
@@ -13,11 +14,14 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 from accounts import settings, signed_in
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from punland_api import app as app_module
 from punland_api import dialogue_store, saves
 from punland_api.app import create_app
+from punland_api.auth import DEV, PROD, Account
 from punland_api.conversation import Conversation
 
 PLAYER = signed_in()
@@ -78,9 +82,46 @@ def test_every_call_gives_its_connection_back(engine: sa.Engine) -> None:
     assert saves.load(engine, player) == SAVE
     assert saves.exists(engine, saves.saves, saves.saves.c.player_id == player)
     saves.usage(engine)
-    saves.move_conversations(engine, uuid.uuid4(), player)
+    assert saves.overwrite(engine, saves.saves, {"player_id": player, "game": SAVE})
     saves.clear(engine, player)
     assert engine.pool.checkedout() == 0
+
+
+def test_migration_0005_drops_only_unclaimed_games(tmp_path: Path) -> None:
+    engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
+    config = Config()
+    config.set_main_option("script_location", "punland_api:migrations")
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0004")
+
+    accounts = {
+        Account(f"s{i}", site).player(slot)
+        for i in range(4)
+        for site in (PROD, DEV)
+        for slot in (0, 1)
+    }
+    old_ids = {uuid.uuid4(), uuid.uuid4(), uuid.uuid1()}
+    now = dt.datetime.now(dt.UTC)
+    with engine.begin() as connection:
+        for table, extra in (
+            (saves.saves, {"game": SAVE}),
+            (saves.conversations, {"character": "cop", "state": {"a": 1}}),
+        ):
+            connection.execute(
+                sa.insert(table),
+                [
+                    {"player_id": player, "updated_at": now, **extra}
+                    for player in accounts | old_ids
+                ],
+            )
+
+    saves.migrate(engine)
+    with engine.connect() as connection:
+        for table in (saves.saves, saves.conversations):
+            remaining = set(connection.execute(sa.select(table.c.player_id)).scalars())
+            assert remaining == accounts
+    engine.dispose()
 
 
 def test_a_failing_query_gives_its_connection_back(engine: sa.Engine) -> None:
