@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
+import { nonEmpty } from './files';
 import {
   approachingMusicians,
   type CharacterId,
@@ -324,7 +325,10 @@ describe('UI Musicians Hangout', () => {
     expect(ui.locked?.()).toBe(false);
     expect(session.isPresent(elvisHotspot)).toBe(false);
     expect(session.state.saying?.by).toBe('elvis-parsley');
-    const elvisLine = content.characters['elvis-parsley']!.deals!.find((d) => d.gives.effects.some((e) => 'join' in e))!.gives.line;
+    const elvisLine = nonEmpty(
+      content.characters['elvis-parsley']!.deals!.find((d) => d.gives.effects.some((e) => 'join' in e))?.gives.line,
+      'elvis-parsley join gives.line',
+    );
     expect(session.state.saying?.line).toBe(elvisLine);
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, COMPLAINTS_SOLVED_LINES, type GameEvent, type GameState, newGame, type RoomId, speechMs } from '../../../src/domain';
 import { allHold, apply, isPresent, offers } from '../../../src/rules';
-import { having, hotspotIn, linesOf, triggerIn } from './files';
+import { found, having, hotspotIn, linesOf, nonEmpty, triggerIn } from './files';
 
 // Act 2's shortcut puzzles (progress spec, "Shortcuts to fame"): each optional, once, and worth a
 // lot in one of the four things the charts score.
@@ -95,17 +95,17 @@ describe("the Boss's jacket", () => {
   const asked = () => {
     const at = act2('coach-station');
     const chat = play(at, [go('bruce-sproutsteen')]).state;
-    expect(offers(content, chat, 'bruce-sproutsteen')).toContainEqual({ kind: 'say', trigger: 'jacket-asked', text: jacketTrigger.ask });
+    expect(offers(content, chat, 'bruce-sproutsteen')).toContainEqual({ kind: 'say', trigger: 'jacket-asked', text: nonEmpty(jacketTrigger.ask, 'ask on bruce-sproutsteen/jacket-asked') });
     const told = play(chat, [{ type: 'offer', character: 'bruce-sproutsteen', trigger: 'jacket-asked' }]);
-    const expectedTold = [jacketTrigger.line!, ...linesOf(jacketTrigger.onFire)];
+    const expectedTold = [nonEmpty(jacketTrigger.line, 'line on bruce-sproutsteen/jacket-asked'), ...linesOf(jacketTrigger.onFire)];
     expect(told.said.slice(-expectedTold.length)).toEqual(expectedTold);
     paced(told.lines);
     // Asked again: no.
     const chatting = told.state.talking ? told.state : play(told.state, [go('bruce-waiting')]).state;
     const again = offers(content, chatting, 'bruce-sproutsteen').find((o) => o.kind === 'deal')!;
-    expect(again).toMatchObject({ deal: 'jacket-again', text: jacketAgain.say });
+    expect(again).toMatchObject({ deal: 'jacket-again', text: nonEmpty(jacketAgain.say, 'say on jacket-again') });
     const still = play(chatting, [{ type: 'offer', character: 'bruce-sproutsteen', deal: 'jacket-again', action: 'give' }]);
-    expect(still.said).toContain(jacketAgain.gives.line);
+    expect(still.said).toContain(nonEmpty(jacketAgain.gives.line, 'gives.line on jacket-again'));
     return play(still.state, [{ type: 'leave' }]).state;
   };
   const run = (state: GameState, running: boolean) => play({ ...state, at: { x: -2.5, y: -1 } }, [{ type: 'walk', to: { x: 3, y: -1 }, ...(running && { run: true }) }]);
@@ -233,8 +233,12 @@ describe('the Baa-nksy portrait', () => {
 
   const wrongIndices = baaOptions
     .map((o, i) => ({ o, i }))
-    .filter(({ o }) => o.effects.some((e) => 'set' in e && e.set === 'baanksy-bolted'))
+    .filter(({ o }) => !o.effects.some((e) => 'set' in e && e.set === 'portrait-painted'))
     .map(({ i }) => i);
+
+  it('has wrong answers that risk sending Baa-nksy away', () => {
+    expect(wrongIndices.length).toBeGreaterThanOrEqual(2);
+  });
 
   it.each(wrongIndices)('sends Baa-nksy running until the next day on wrong option #%i', (index) => {
     const talk = start().state;
@@ -256,8 +260,13 @@ describe('the Baa-nksy portrait', () => {
   });
 
   it("puts the same picture on Act 3's wanted posters", () => {
-    const saysOf = (room: string, id: string) =>
-      hotspotIn(content, room, id).interactions.flatMap((i) => i.effects.flatMap((e) => ('say' in e ? [e.say] : [])));
+    const saysOf = (room: string, id: string) => {
+      const says = hotspotIn(content, room, id).interactions.flatMap((i) =>
+        i.effects.flatMap((e) => ('say' in e && e.say.trim() !== '' ? [e.say] : [])),
+      );
+      found(says[0], `say on ${room}/${id}`);
+      return says;
+    };
     const online = { ...act2('trending'), act: '3' };
     expect(play(online, [go('trend-paws')]).said).toEqual(saysOf('trending', 'trend-paws'));
     const drawn = { ...online, flags: { ...online.flags, 'portrait-painted': true, 'portrait-up': true } };

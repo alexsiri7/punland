@@ -8,7 +8,7 @@ import { writtenChats } from '../../../src/app/writtenChats';
 import { suggested } from '../../../src/presentation/ui/dialogue';
 import shipped from '../../../src/content/chats.json';
 import type { DialogueBackend } from '../../../src/presentation/ui';
-import { triggerIn } from './files';
+import { nonEmpty, triggerIn } from './files';
 
 const content = loadContent();
 const WRITTEN_CHATS = shipped as WrittenChats;
@@ -35,7 +35,7 @@ describe('Asking the bartender for work once the job is on the goals list', () =
       .filter((o) => o.kind === 'hint')
       .map((o) => [o.text, () => undefined, undefined, 'hint'] as const);
     expect(hints).toHaveLength(4);
-    expect(suggested(replies, hints).map(([text]) => text)).toContain(triggerIn(content, 'bartender', 'offered-job').ask);
+    expect(suggested(replies, hints).map(([text]) => text)).toContain(nonEmpty(triggerIn(content, 'bartender', 'offered-job').ask, 'ask on bartender/offered-job'));
   });
 
   it('gives every chore once the trial goal shows, however it got there', () => {

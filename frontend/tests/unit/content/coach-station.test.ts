@@ -17,7 +17,7 @@ import {
 } from '../../../src/domain';
 import { apply, isPresent } from '../../../src/rules';
 import { type Step, chooseNext, commandOf, nextsNow } from '../support/chat';
-import { having, hotspotIn, linesOf } from './files';
+import { having, hotspotIn, lineAt, linesOf } from './files';
 
 // Act 1's opening as the story has it (story/CANON.md, #116): the Arrival in the coach station,
 // the map stand, and the map, played through the rules on the real content.
@@ -510,7 +510,7 @@ describe('the guitar mended at the music shop', () => {
     const hidden = shop.events.findIndex((e) => e.type === 'hotspotHidden' && e.hotspot === 'last-string');
     const sale = having(content.rooms['music-shop']!.onStart, { set: 'last-string-bought' }).effects;
     const paid = sale.findIndex((e) => 'set' in e && e.set === 'last-string-bought');
-    const [sold, off] = [linesOf(sale.slice(0, paid)).at(-1), linesOf(sale.slice(paid)).at(1)];
+    const [sold, off] = [lineAt(sale.slice(0, paid), -1), lineAt(sale.slice(paid), 1)];
     const bought = shop.events.findIndex((e) => e.type === 'said' && e.line === sold);
     const walksOff = shop.events.findIndex((e) => e.type === 'said' && e.line === off);
     expect(bought).toBeGreaterThan(-1);
