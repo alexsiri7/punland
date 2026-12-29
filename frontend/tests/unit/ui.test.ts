@@ -1151,7 +1151,7 @@ describe('the DOM UI', () => {
       game.dispatch({ type: 'begin' });
       expect(panel.hidden).toBe(false);
       const buttons = () => [...panel.querySelectorAll<HTMLButtonElement>('.dialogue-options button')];
-      expect(buttons().map((b) => b.textContent)).toEqual(['1A job?', '2Bye.']);
+      expect(buttons().map((b) => b.textContent)).toEqual(['1A job?', '2Bye.(Leave)']);
       buttons()[0]!.click();
       expect(buttons()).toEqual([]);
       expect(panel.querySelector('.dialogue-said')?.textContent).toBe('A job?');
