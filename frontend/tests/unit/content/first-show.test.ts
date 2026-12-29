@@ -89,6 +89,28 @@ function ready(): GameState {
 describe('the first show and the three crows', () => {
   const start = ready();
 
+  it('Edgar and Russell still state their conditions after the broken guitar is left at the shop', () => {
+    const at = startState(content, { act: '1', room: 'pub' });
+    if ('problem' in at) throw new Error(at.problem);
+    const when: Condition[] = [
+      { not: { has: item('broken-guitar') } },
+      { has: item('repair-ticket') },
+      { flag: 'guitar-at-shop' },
+      { flag: 'crows-explained' },
+      { goal: goal('meet-crows') },
+    ];
+    const droppedOff = meeting(content, at.state, when);
+    expect(when.filter((c) => !allHold(content, droppedOff, [c]))).toEqual([]);
+    expect(droppedOff.addedGoals).not.toContain('own-song');
+    expect(droppedOff.addedGoals).not.toContain('lives-here');
+
+    const afterEdgar = play(droppedOff, [activate('second-crow'), pick('ask-vote-branch'), pick(null)]).state;
+    expect(afterEdgar.addedGoals).toContain('own-song');
+
+    const afterRussell = play(afterEdgar, [activate('third-crow'), pick('ask-vote-branch'), pick(null)]).state;
+    expect(afterRussell.addedGoals).toContain('lives-here');
+  });
+
   const yes: Record<string, Command[]> = {
     sheryl: use('guitar', 'sheryl-caw'),
     edgar: use('master-song', 'second-crow'),

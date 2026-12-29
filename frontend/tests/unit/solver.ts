@@ -1,25 +1,19 @@
-import {
-  type Command,
-  type Condition,
-  type Content,
-  type GameEvent,
-  type GameState,
-  goalTree,
-  isGoalOpen,
-} from '../../src/domain';
+import { type Command, type Content, type GameState, openLeafGoals } from '../../src/domain';
 import { completedFinalAct } from '../../src/presentation/ui/credits';
-import { allHold, apply, isPresent, isUnlocked, offers } from '../../src/rules';
+import { allHold, apply, isPresent, isUnlocked, offers, triggersOf } from '../../src/rules';
 
 /**
  * Generic no-AI act solver over the pure game rules.
  *
  * Searches only moves a player can make when the AI is off or unavailable: hotspot interactions,
  * item uses and combinations, world/map travel, conversation choices, prompts, offline offers,
- * song picks, and running in rooms watched by `ran`. AI-only commands (`trigger`, `show`, `gifts`,
- * `heard`, `dev*`) are never issued.
+ * and song picks. AI-only commands (`trigger`, `show`, `gifts`, `heard`, `dev*`) are never issued.
  *
  * What this solver does NOT do:
+ * - backtrack between greedy commits;
  * - wait on the town clock for routine characters to arrive;
+ * - track step-counted gates (`ago` in steps, step-based `showNight`, or `songs` counts above 3),
+ *   because `steps` is omitted from state identity;
  * - solve boards or puzzles as a human would (string boards are solved from their own `links`,
  *   and optional overlays such as the complaints corkboard are closed);
  * - guarantee the shortest path in large acts (only acts solved in the initial BFS phase are
@@ -31,7 +25,6 @@ export type Move = readonly Command[];
 
 export interface Played {
   state: GameState;
-  events: GameEvent[];
   ended: boolean;
 }
 
@@ -40,8 +33,6 @@ export interface SolveOptions {
   budget?: number;
   /** Phase A initial full-state BFS expansion limit (default 1_000). */
   bfsFirst?: number;
-  /** Phase C stall-recovery full-state BFS expansion limit (default 5_000). */
-  bfsStall?: number;
 }
 
 export interface SolveSuccess {
@@ -67,27 +58,23 @@ const WALK_TICK_MS = 4_000;
 const MAX_AUTO_STEPS = 3_000;
 const DEFAULT_BUDGET = 30_000;
 const DEFAULT_BFS_FIRST = 1_000;
-const DEFAULT_BFS_STALL = 5_000;
 
 /**
  * Applies `move` and then everything that plays automatically (walks, cutscene waits, boards,
- * naming the band, and the game's own null-AI fallbacks). Stops as soon as the act changes.
+ * naming the band, improv offline fallbacks, and the game's null-AI fallbacks). Stops as soon
+ * as the act changes.
  */
 export function play(content: Content, from: GameState, move: Move): Played {
-  const events: GameEvent[] = [];
   let state = from;
   let actChanged = false;
 
   const step = (current: GameState, command: Command): GameState => {
     const result = apply(content, current, command);
-    events.push(...result.events);
     if (result.events.some((e) => e.type === 'actStarted')) actChanged = true;
     return result.state;
   };
 
-  for (const command of move) {
-    if (actChanged) break;
-    state = step(state, command);
+  const settle = (): void => {
     for (let i = 0; i < MAX_AUTO_STEPS && !actChanged; i++) {
       const prev = state;
       if (state.walk && !state.cue) {
@@ -114,61 +101,71 @@ export function play(content: Content, from: GameState, move: Move): Played {
       } else if (state.arrangingBand) {
         state = step(state, { type: 'closeBandLineup' });
       } else if (state.connecting) {
-        state = settleStrings(state, step, () => actChanged);
+        state = step(state, stringCommand(state.connecting));
+      } else if (
+        state.talking !== undefined &&
+        state.improv &&
+        !state.improv.fellBack &&
+        hasImprovFallback(content, state.improv)
+      ) {
+        state = step(state, { type: 'fallback', character: state.talking });
       } else {
         break;
       }
       if (state === prev) break;
     }
+  };
+
+  if (move.length === 0) {
+    settle();
+  } else {
+    for (const command of move) {
+      if (actChanged) break;
+      state = step(state, command);
+      settle();
+    }
   }
 
   return {
     state,
-    events,
     ended: actChanged || completedFinalAct({ content, state }) !== null,
   };
 }
 
-function settleStrings(
-  from: GameState,
-  step: (s: GameState, c: Command) => GameState,
-  stopped: () => boolean,
-): GameState {
-  let state = from;
-  const board = state.connecting;
-  if (!board) return state;
-  if (board.solved) return step(state, { type: 'closeStrings' });
-  if (board.telling && !board.telling.lines) return step(state, { type: 'storyTold', lines: null });
+function hasImprovFallback(content: Content, improv: NonNullable<GameState['improv']>): boolean {
+  const conversation = Object.hasOwn(content.conversations, improv.conversation)
+    ? content.conversations[improv.conversation]
+    : undefined;
+  const node = conversation?.nodes[improv.node];
+  return node?.type === 'improv' && node.fallback !== undefined;
+}
+
+function stringCommand(board: NonNullable<GameState['connecting']>): Command {
+  if (board.solved) return { type: 'closeStrings' };
+  if (board.telling && !board.telling.lines) return { type: 'storyTold', lines: null };
+  const strung = board.strung ?? [];
+  const isStrung = (a: string, b: string) =>
+    strung.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
   if (board.cards) {
-    if (board.missing?.length) return step(state, { type: 'closeStrings' });
-    for (const [a, b] of [...(board.strung ?? [])]) {
-      if (stopped()) return state;
-      state = step(state, { type: 'tieString', a, b });
-    }
+    if (board.missing?.length || !board.story || board.telling?.lines) return { type: 'closeStrings' };
     for (const card of board.cards) {
       const photos = board.links.flatMap(([x, y]) => (x === card.id ? [y] : y === card.id ? [x] : []));
       for (let k = 1; k < photos.length; k++) {
-        if (stopped()) return state;
-        state = step(state, { type: 'tieString', a: photos[k - 1]!, b: photos[k]! });
+        const [a, b] = [photos[k - 1]!, photos[k]!];
+        if (!isStrung(a, b)) return { type: 'tieString', a, b };
       }
     }
-    if (stopped()) return state;
-    const beforeTell = state;
-    state = step(state, { type: 'tellStory' });
-    if (state === beforeTell) state = step(state, { type: 'closeStrings' });
-    return state;
+    if (board.pins.every((pin) => strung.some((pair) => pair.includes(pin.id)))) {
+      return { type: 'tellStory' };
+    }
+    return { type: 'closeStrings' };
   }
   for (let idx = 0; idx < board.links.length; idx++) {
-    if (stopped() || !state.connecting) return state;
-    if (!state.connecting.tied.includes(idx)) {
-      const [a, b] = board.links[idx]!;
-      state = step(state, { type: 'tieString', a, b });
-    }
+    if (board.tied.includes(idx)) continue;
+    const [a, b] = board.links[idx]!;
+    if (!isStrung(a, b)) return { type: 'tieString', a, b };
   }
-  if (!stopped() && state.connecting && !state.connecting.solved) {
-    state = step(state, { type: 'closeStrings' });
-  }
-  return state;
+  return { type: 'closeStrings' };
 }
 
 /** The no-AI moves available to the player in `state`. */
@@ -229,15 +226,13 @@ export function playerMoves(content: Content, state: GameState): Move[] {
   const carried = state.inventory.carried;
   for (const hotspot of room.hotspots) {
     if (hotspot.memory !== undefined || !isPresent(content, state, hotspot)) continue;
-    if (state.selected === null) {
-      out.push([{ type: 'activate', hotspot: hotspot.id }]);
-    } else {
-      out.push([{ type: 'select', item: null }, { type: 'activate', hotspot: hotspot.id }]);
-    }
+    out.push([{ type: 'activate', hotspot: hotspot.id }]);
     const character = 'entity' in hotspot.target ? content.characters[hotspot.target.entity] : undefined;
     const takes = new Set<string>([
       ...hotspot.interactions.flatMap((interaction) => (interaction.item ? [interaction.item] : [])),
-      ...(character?.triggers ?? []).flatMap((trigger) => (trigger.useItem ? [trigger.useItem] : [])),
+      ...(character ? triggersOf(content, state, character.id) : []).flatMap((trigger) =>
+        trigger.useItem ? [trigger.useItem] : [],
+      ),
       ...(character?.deals ?? []).flatMap((deal) => deal.show ?? []),
     ]);
     for (const item of carried) {
@@ -263,12 +258,6 @@ export function playerMoves(content: Content, state: GameState): Move[] {
 
   out.push([{ type: 'openWorldMap' }]);
 
-  if (hasRanWatch(content, state.room)) {
-    for (const hotspot of room.hotspots.slice(0, 6)) {
-      out.push([{ type: 'walk', to: hotspot.walkTo, run: true }]);
-    }
-  }
-
   return out;
 }
 
@@ -278,38 +267,38 @@ export function playerMoves(content: Content, state: GameState): Move[] {
  * Phase A runs full-state BFS up to `bfsFirst` expansions (solving short acts by shortest path).
  * Phase B runs greedy place-BFS from the current state, committing to the best move that yields a
  * newly seen story fact.
- * Phase C runs full-state BFS up to `bfsStall` expansions when Phase B stalls, stopping at the
- * first new fact or newly holding condition gate before returning to Phase B.
+ * Phase C runs full-state BFS within the remaining `budget` when Phase B stalls, stopping at the
+ * first new story fact before returning to Phase B.
  */
 export function solve(content: Content, start: GameState, options: SolveOptions = {}): SolveResult {
   const budget = options.budget ?? DEFAULT_BUDGET;
   const bfsFirst = options.bfsFirst ?? DEFAULT_BFS_FIRST;
-  const bfsStall = options.bfsStall ?? DEFAULT_BFS_STALL;
 
-  if (completedFinalAct({ content, state: start }) !== null) {
-    return { solved: true, path: [], state: start, expansions: 0 };
+  const settled = play(content, start, []);
+  if (settled.ended) {
+    return { solved: true, path: [], state: settled.state, expansions: 0 };
   }
 
-  const gates = gatesOf(content);
-  const holding = (state: GameState): string[] =>
-    gates.flatMap(([key, when]) => (allHold(content, state, when) ? [`G:${key}`] : []));
-
-  const seen = new Set<string>([...atoms(start), ...holding(start)]);
-  const bestStats = new Map<string, number>(Object.entries(start.stats));
+  const initial = settled.state;
+  const seen = new Set<string>(atoms(initial));
+  const bestStats = new Map<string, number>(Object.entries(initial.stats));
   const path: Move[] = [];
-  let current = start;
+  let current = initial;
   let expansions = 0;
-  let frontierRooms: string[] = [start.room];
+  let frontierRooms: string[] = [initial.room];
 
-  const fail = (reason: 'stuck' | 'budget'): SolveFailure => ({
-    solved: false,
-    reason,
-    openGoals: leafOpenGoals(content, current),
-    path,
-    state: current,
-    rooms: frontierRooms,
-    expansions,
-  });
+  const fail = (reason: 'stuck' | 'budget'): SolveFailure => {
+    const act = content.acts.find((a) => a.id === current.act);
+    return {
+      solved: false,
+      reason,
+      openGoals: act ? openLeafGoals(act, current).map((g) => g.id) : [],
+      path,
+      state: current,
+      rooms: frontierRooms,
+      expansions,
+    };
+  };
 
   const novel = (state: GameState): number => {
     const fresh = atoms(state).filter((atom) => !seen.has(atom));
@@ -327,54 +316,78 @@ export function solve(content: Content, start: GameState, options: SolveOptions 
     path: Move[];
   }
 
-  const bfs = (
-    from: GameState,
-    max: number,
-    stopNovel: boolean,
-  ): (SearchNode & { win: boolean }) | null => {
+  interface BfsResult {
+    hit: (SearchNode & { win: boolean }) | null;
+    exhausted: boolean;
+    furthest: SearchNode;
+  }
+
+  const bfs = (from: GameState, max: number, stopNovel: boolean): BfsResult => {
     const queue: SearchNode[] = [{ state: from, path: [] }];
     const been = new Set<string>([spot(from) + storySig(from)]);
     const rooms = new Set<string>([from.room]);
     const limit = Math.min(expansions + max, budget);
+    let furthest = queue[0]!;
+    let truncated = false;
 
-    for (let i = 0; i < queue.length && expansions < limit; i++) {
+    for (let i = 0; i < queue.length; i++) {
       const node = queue[i]!;
       for (const move of playerMoves(content, node.state)) {
-        if (expansions >= limit) break;
+        if (expansions >= limit) {
+          truncated = true;
+          break;
+        }
         expansions++;
         const played = play(content, node.state, move);
         const nextPath = [...node.path, move];
-        if (played.ended) return { state: played.state, path: nextPath, win: true };
+        if (played.ended) {
+          return { hit: { state: played.state, path: nextPath, win: true }, exhausted: false, furthest };
+        }
         const key = spot(played.state) + storySig(played.state);
         if (been.has(key)) continue;
         been.add(key);
         rooms.add(played.state.room);
-        if (stopNovel) {
-          if (novel(played.state) > 0) return { state: played.state, path: nextPath, win: false };
-          if (holding(played.state).some((g) => !seen.has(g))) {
-            return { state: played.state, path: nextPath, win: false };
-          }
+        const nextNode: SearchNode = { state: played.state, path: nextPath };
+        if (
+          !stopNovel &&
+          (played.state.goals.length > furthest.state.goals.length ||
+            (played.state.goals.length === furthest.state.goals.length &&
+              played.state.addedGoals.length > furthest.state.addedGoals.length))
+        ) {
+          furthest = nextNode;
         }
-        queue.push({ state: played.state, path: nextPath });
+        if (stopNovel && novel(played.state) > 0) {
+          return { hit: { ...nextNode, win: false }, exhausted: false, furthest };
+        }
+        queue.push(nextNode);
       }
+      if (truncated) break;
     }
 
     if (!stopNovel) frontierRooms = [...rooms].sort();
-    return null;
+    return { hit: null, exhausted: !truncated, furthest };
   };
 
   const commit = (node: SearchNode): void => {
     path.push(...node.path);
     current = node.state;
-    for (const fact of [...atoms(current), ...holding(current)]) seen.add(fact);
+    for (const fact of atoms(current)) seen.add(fact);
     for (const [stat, value] of Object.entries(current.stats)) {
       if (value > (bestStats.get(stat) ?? 0)) bestStats.set(stat, value);
     }
   };
 
-  const first = bfs(start, bfsFirst, false);
-  if (first) {
-    return { solved: true, path: first.path, state: first.state, expansions };
+  const first = bfs(initial, bfsFirst, false);
+  if (first.hit) {
+    return { solved: true, path: first.hit.path, state: first.hit.state, expansions };
+  }
+  if (first.exhausted) {
+    commit(first.furthest);
+    return fail('stuck');
+  }
+  if (expansions >= budget) {
+    commit(first.furthest);
+    return fail('budget');
   }
 
   while (expansions < budget) {
@@ -417,13 +430,13 @@ export function solve(content: Content, start: GameState, options: SolveOptions 
     }
     if (expansions >= budget) return fail('budget');
 
-    const recovered = bfs(current, bfsStall, true);
-    if (!recovered) return fail(expansions >= budget ? 'budget' : 'stuck');
-    if (recovered.win) {
-      path.push(...recovered.path);
-      return { solved: true, path, state: recovered.state, expansions };
+    const recovered = bfs(current, budget - expansions, true);
+    if (!recovered.hit) return fail(recovered.exhausted ? 'stuck' : 'budget');
+    if (recovered.hit.win) {
+      path.push(...recovered.hit.path);
+      return { solved: true, path, state: recovered.hit.state, expansions };
     }
-    commit(recovered);
+    commit(recovered.hit);
   }
 
   return fail('budget');
@@ -444,15 +457,6 @@ export function explain(result: SolveResult): string {
     `last ${tail.length} moves:`,
     ...tail.map((line) => `  ${line}`),
   ].join('\n');
-}
-
-function leafOpenGoals(content: Content, state: GameState): string[] {
-  const act = content.acts.find((a) => a.id === state.act);
-  if (!act) return [];
-  const open = goalTree(act).filter((placed) => isGoalOpen(state, placed));
-  return open
-    .filter((placed) => !open.some((other) => other.above.includes(placed.goal)))
-    .map((placed) => placed.goal.id);
 }
 
 function atoms(state: GameState): string[] {
@@ -495,52 +499,9 @@ function spot(state: GameState): string {
     state.room,
     `${state.choosing?.conversation ?? ''}/${state.choosing?.node ?? ''}`,
     state.talking ?? '',
+    `${state.improv?.conversation ?? ''}/${state.improv?.node ?? ''}`,
     state.prompting?.text ?? '',
     state.composing?.picks.length ?? '',
     state.back?.room ?? '',
   ].join('|');
-}
-
-function usesConditionKey(conditions: readonly Condition[], key: 'ran' | 'world'): boolean {
-  return conditions.some((condition) => {
-    if (key in condition) return true;
-    if ('not' in condition) return usesConditionKey([condition.not], key);
-    if ('any' in condition) return usesConditionKey(condition.any, key);
-    return false;
-  });
-}
-
-function hasRanWatch(content: Content, room: string): boolean {
-  const matches = (conditions: readonly Condition[]): boolean =>
-    conditions.some((condition) => {
-      if ('ran' in condition) return condition.ran === room;
-      if ('not' in condition) return matches([condition.not]);
-      if ('any' in condition) return matches(condition.any);
-      return false;
-    });
-  return content.watches.some((watch) => matches(watch.when));
-}
-
-/** Every distinct `when`/`presentWhen` condition list outside `chats` and `presets`, skipping `ran` and `world`. */
-function gatesOf(content: Content): [string, readonly Condition[]][] {
-  const all = new Map<string, readonly Condition[]>();
-  const walk = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      for (const item of value) walk(item);
-    } else if (value !== null && typeof value === 'object') {
-      for (const [key, child] of Object.entries(value)) {
-        if ((key === 'when' || key === 'presentWhen') && Array.isArray(child) && child.length > 0) {
-          const conditions = child as readonly Condition[];
-          if (!usesConditionKey(conditions, 'ran') && !usesConditionKey(conditions, 'world')) {
-            all.set(JSON.stringify(conditions), conditions);
-          }
-        }
-        walk(child);
-      }
-    }
-  };
-  for (const [key, value] of Object.entries(content)) {
-    if (key !== 'chats' && key !== 'presets') walk(value);
-  }
-  return [...all];
 }

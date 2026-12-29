@@ -53,12 +53,17 @@ story.
 In particular, `frontend/tests/unit/content/solver.test.ts` plays every act from its own start
 without the AI and prints the frontier when it cannot finish:
 
-- **A named open goal with `stuck`** means a real offline dead end (for example, a progress trigger
-  missing its offline `ask`, `useItem`, or `give`, or a gate that cannot be reached in sequence).
-  Fix the story in Annie rather than editing the test.
-- **`budget`** means the solver spent its expansion limit without finding a path forward (often
-  looping on a repeatable action while a goal stays unreachable). Inspect the named open goals and
-  frontier first; only raise the budget if the act is genuinely solvable and simply larger.
+- **`stuck`** means the solver ran out of reachable states from its current path without finishing.
+  It is **not** proof by itself of a dead end: the greedy phase never backtracks, the solver does
+  not wait on the town clock for routine characters or track step-counted gates (`ago` in steps,
+  step-based `showNight`, or `songs` counts above 3), and it only takes its listed moves. Inspect
+  the named open goals, frontier, and last moves first; if the route genuinely has no offline path
+  (for example, a progress trigger missing its offline `ask`, `useItem`, or `give`, or a gate that
+  cannot be reached in sequence), fix the story in Annie rather than editing the test.
+- **`budget`** means the solver hit its expansion limit before exhausting the search space (either
+  looping on repeatable actions while a goal stays unreachable, or hitting a large search space).
+  Inspect the named open goals and frontier first; only raise the budget if the act is genuinely
+  solvable and simply larger.
 
 Content unit tests, backend tests, and live-story e2e tests look up story prose, names, choices,
 and goals by id rather than quoting text, so rewording a line in Annie should not fail tests
