@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 /** What reads the live story: the built-in content, or its JSON files imported or globbed. */
 const READS_STORY = [
   /\bloadContent\(\s*\)/,
+  /\breadBuiltIn\(\s*\)/,
+  /\bbuiltInGame\(\s*\)/,
   /\b(?:from|import)\s*\(?\s*['"`][^'"`]*\/src\/content\/[^'"`]*\.json['"`]/,
   /\bimport\.meta\.glob(?:<[^(]*>)?\([^)]*\/src\/content\/[^)]*\.json/,
 ];
@@ -25,6 +27,8 @@ describe('unit tests outside content/', () => {
 
   it.each([
     'const content = loadContent();',
+    'const { content } = readBuiltIn();',
+    'const game = builtInGame();',
     "import pub from '../../src/content/rooms/pub.json';",
     "const { default: acts } = await import('../../src/content/acts.json');",
     "import.meta.glob<Room>('/src/content/rooms/*.json', { eager: true })",
