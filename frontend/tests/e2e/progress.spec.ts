@@ -21,7 +21,7 @@ import {
   inventoryItem,
   itemNamed,
   lighthouse,
-  linesOf,
+  lineAt,
   newGame,
   nodeLine,
   pickNext,
@@ -32,6 +32,7 @@ import {
   talkTo,
   skipLines,
   startOutsidePub,
+  statText,
   stats,
   stubDialogue,
   stubSaves,
@@ -41,7 +42,7 @@ import {
   lookToward,
   toOutsidePub,
   travel,
-  triggerIn,
+  triggerLine,
   useItemOn,
   worlds,
 } from './play';
@@ -142,8 +143,8 @@ test('A stat changes', async ({ page }) => {
   });
   await continueGame(page);
   // The money stat is shown by its name, Punds.
-  for (const name of [/followers/i, /musicians/i, /punds/i]) {
-    await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
+  for (const id of ['followers', 'musicians', 'money']) {
+    await expect(stats(page).getByRole('listitem').filter({ hasText: statText(id) })).toBeVisible();
   }
   const before = await statValues(page);
   await clickHotspot(page, content.shopOwner);
@@ -258,7 +259,7 @@ test('A working guitar', async ({ page }) => {
   await expect(hotspot(page, content.lastString)).toHaveCount(0);
   // The broken guitar left with Mr P. Ano: he'll mend it, but it needs a string. A ticket for it.
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('shop-owner', 'took-guitar').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('shop-owner', 'took-guitar'), { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.repairTicket)).toBeAttached();
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
@@ -283,7 +284,7 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
   // Her hair handed to Mr P. Ano: he strings the guitar with it, and wants his 20.
   await useItemOn(page, content.maneString, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('shop-owner', 'strung-guitar').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('shop-owner', 'strung-guitar'), { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await useItemOn(page, itemNamed('ingredient-money'), content.shopOwner);
@@ -340,7 +341,7 @@ test('A song of his own', async ({ page }) => {
   await clickHotspot(page, content.intercom);
   await expect(game(page)).toHaveAttribute(
     'data-say',
-    linesOf(having(hotspotIn('high-street', 'intercom').interactions, { pickedUp: 'lesson-flyer' }, { has: 'cheese' }))[0]!,
+    lineAt(having(hotspotIn('high-street', 'intercom').interactions, { pickedUp: 'lesson-flyer' }, { has: 'cheese' }), 0),
   );
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-scene', 'flat');
@@ -394,7 +395,7 @@ test('Someone who lives here', async ({ page }) => {
   await continueGame(page);
   await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expectReached(page, 'convince-russell');
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('third-crow', 'saw-approval').line);
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('third-crow', 'saw-approval'));
 });
 
 test('Reaching the last act', async ({ page }) => {

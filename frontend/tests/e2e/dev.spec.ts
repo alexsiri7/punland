@@ -5,6 +5,7 @@ import {
   arrive,
   asPattern,
   bundleUrl,
+  characterText,
   clickHotspot,
   content,
   continueGame,
@@ -15,16 +16,19 @@ import {
   goalNamed,
   goalText,
   hotspotText,
+  instrumentText,
   inventoryItem,
   itemNamed,
   itemText,
   lighthouse,
   openInventory,
   openMap,
+  presetText,
   seedSave,
   serveBundle,
   skipLines,
   startOutsidePub,
+  statText,
   stubDialogue,
   talkTo,
 } from './play';
@@ -163,8 +167,9 @@ test("Seeing the band's state", async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
-  await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('42');
-  await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
+  const bob = characterText('bob-marrow');
+  await expect(band.getByRole('spinbutton', { name: statText('followers'), exact: true })).toHaveValue('42');
+  await expect(band).toContainText(asPattern(`${bob} (${instrumentText('ukulele')}): unhappy`));
   await expect(band).toContainText('has been ignored too long');
   await band.locator('.dev-band-members').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/dev-mode-band.png' });
@@ -192,14 +197,17 @@ test('Editing the band and its numbers', async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
-  const followers = band.getByRole('spinbutton', { name: 'Followers', exact: true });
+  const followersName = statText('followers');
+  const bob = characterText('bob-marrow');
+  const vocals = instrumentText('vocals');
+  const followers = band.getByRole('spinbutton', { name: followersName, exact: true });
   await followers.fill('250');
   await followers.press('Enter');
-  await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('250');
-  await band.getByRole('combobox', { name: "Bob Marrow's instrument" }).selectOption({ label: 'Vocals' });
-  await band.getByRole('checkbox', { name: 'Bob Marrow' }).check();
-  await expect(band.locator('.dev-band-members')).toContainText(/Bob Marrow \(Vocals\)/);
-  await band.getByRole('checkbox', { name: 'Bob Marrow' }).uncheck();
+  await expect(band.getByRole('spinbutton', { name: followersName, exact: true })).toHaveValue('250');
+  await band.getByRole('combobox', { name: `${bob}'s instrument` }).selectOption({ label: vocals });
+  await band.getByRole('checkbox', { name: bob }).check();
+  await expect(band.locator('.dev-band-members')).toContainText(asPattern(`${bob} (${vocals})`));
+  await band.getByRole('checkbox', { name: bob }).uncheck();
   await expect(band.locator('.dev-band-members')).toContainText('No one in the band yet.');
   await page.screenshot({ path: 'test-results/dev-mode-band-edit.png' });
 });
@@ -212,9 +220,9 @@ test('Starting from a playtest preset', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
   await page.getByRole('button', { name: 'Presets (dev)' }).click();
   const presets = page.getByRole('list', { name: 'Playtest presets' });
-  await expect(presets.getByRole('button', { name: /amps puzzle/ })).toBeEnabled();
+  await expect(presets.getByRole('button', { name: asPattern(presetText('amps')) })).toBeEnabled();
   await page.screenshot({ path: 'test-results/dev-presets.png' });
-  await presets.getByRole('button', { name: /case board/ }).click();
+  await presets.getByRole('button', { name: asPattern(presetText('case-board')) }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'detectives-office', { timeout: 15_000 });
   await skipLines(page);
   await expect(page.getByRole('dialog', { name: 'Case board' })).toBeVisible({ timeout: 20_000 });

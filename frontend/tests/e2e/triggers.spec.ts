@@ -19,9 +19,10 @@ import {
   inventoryItem,
   itemIn,
   itemNamed,
+  itemNoUse,
   itemText,
-  knowledgeIn,
-  linesOf,
+  knowledgeLine,
+  lineAt,
   nodeIn,
   nodeLine,
   openMap,
@@ -30,7 +31,8 @@ import {
   talkTo,
   skipLines,
   stubDialogue,
-  triggerIn,
+  triggerAsk,
+  triggerLine,
   useItemOn,
 } from './play';
 
@@ -96,7 +98,7 @@ test('Without the AI, the broken guitar shown to Sheryl', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.sherylCaw);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('sheryl-caw', 'saw-broken-guitar').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('sheryl-caw', 'saw-broken-guitar'), { timeout: 15_000 });
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -151,10 +153,10 @@ test('Without the AI, the crows ask for their conditions and agree to the items 
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.secondCrow);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('second-crow', 'asked-for-song').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('second-crow', 'asked-for-song'), { timeout: 15_000 });
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
   await useItemOn(page, content.brokenGuitar, content.thirdCrow);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('third-crow', 'asked-for-proof').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('third-crow', 'asked-for-proof'), { timeout: 15_000 });
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -216,7 +218,7 @@ test('The bartender and Bob Marrow without the AI', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheBar(page);
   await useItemOn(page, content.brokenGuitar, content.bartender);
-  await expect(game(page)).toHaveAttribute('data-say', knowledgeIn('shop-strings').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', knowledgeLine('shop-strings'), { timeout: 15_000 });
   await atTheBar(page, {}, content.highStreet);
   await talkTo(page, BOB);
   await pickNext(page, 'bob-marrow-act1', 'busk-ask', 'start');
@@ -335,7 +337,7 @@ test('Without the AI, the Mayor grants her approval when shown the flat key', as
   // Through her button: she stands behind her desk, which covers the middle of her.
   await holdItem(page, itemNamed('gutter-lane-key'));
   await talkTo(page, content.mayor);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('mayor', 'gave-mane').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('mayor', 'gave-mane'), { timeout: 15_000 });
   await expect(inventoryItem(page, content.mayorsApproval)).toBeAttached({ timeout: 15_000 });
 });
 
@@ -369,7 +371,7 @@ test('Mr P. Ano hands back the strung guitar for twenty', async ({ page }) => {
   await clickHotspot(page, content.shopOwner);
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner, { timeout: 30_000 });
   await pickNext(page, 'shop-owner-act1', 'p-pay-branch', 'start');
-  await expect(game(page)).toHaveAttribute('data-say', linesOf(nodeIn('shop-owner-act1', 'a-pay-own'))[0]!, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(nodeIn('shop-owner-act1', 'a-pay-own'), 0), { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
@@ -386,12 +388,12 @@ test('Without the AI, the guitar and the hair brought to Mr P. Ano together', as
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
   await expect(game(page)).toHaveAttribute(
     'data-say',
-    linesOf(having(hotspotIn('music-shop', 'shop-owner').interactions, { has: 'mane-string' }))[0]!,
+    lineAt(having(hotspotIn('music-shop', 'shop-owner').interactions, { has: 'mane-string' }), 0),
     { timeout: 15_000 },
   );
   await skipLines(page);
   await useItemOn(page, content.maneString, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', triggerIn('shop-owner', 'strung-guitar').line, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerLine('shop-owner', 'strung-guitar'), { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
   await useItemOn(page, itemNamed('ingredient-money'), content.shopOwner);
@@ -427,11 +429,12 @@ test('The bartender when the AI is out for the day', async ({ page }) => {
   await expect(conversation(page)).toContainText(/resting for today/i);
   await expect(conversation(page)).toContainText('You can still show or ask for what you need.');
   await expect(conversation(page).getByRole('textbox')).toBeHidden();
-  const serveMilk = triggerIn('bartender', 'serve-milk');
-  await conversation(page).getByRole('button', { name: serveMilk.ask }).click();
+  const serveMilkAsk = triggerAsk('bartender', 'serve-milk');
+  const serveMilkLine = triggerLine('bartender', 'serve-milk');
+  await conversation(page).getByRole('button', { name: serveMilkAsk }).click();
   // What it sets off is said in the chat drawer (dialogue spec, "One place for a chat").
-  await expect(game(page)).toHaveAttribute('data-say', serveMilk.line, { timeout: 15_000 });
-  await expect(conversation(page)).toContainText(serveMilk.line);
+  await expect(game(page)).toHaveAttribute('data-say', serveMilkLine, { timeout: 15_000 });
+  await expect(conversation(page)).toContainText(serveMilkLine);
 });
 
 test('The backend out of reach', async ({ page }) => {
@@ -496,7 +499,7 @@ test('Ordering milk', async ({ page }) => {
   await clickItem(page, milktini);
   await expect(game(page)).toHaveAttribute(
     'data-say',
-    linesOf(having(itemIn('glass-of-milk').onUse, { set: 'drank-milk' }))[0]!,
+    lineAt(having(itemIn('glass-of-milk').onUse, { set: 'drank-milk' }), 0),
     { timeout: 15_000 },
   );
   await expect(inventoryItem(page, milktini)).toHaveCount(0);
@@ -506,20 +509,21 @@ test('Milk without the AI', async ({ page }) => {
   // Requirement: Milk at the bar, and Never silent while a character holds what you need. The
   // player's AI turns for the day are used up: her Milktini can still be ordered, said as written.
   test.setTimeout(90_000);
-  const serveMilk = triggerIn('bartender', 'serve-milk');
+  const serveMilkAsk = triggerAsk('bartender', 'serve-milk');
+  const serveMilkLine = triggerLine('bartender', 'serve-milk');
   const milktini = itemNamed('glass-of-milk');
   await stubDialogue(page, withoutTheModel('The bartender flicks her tail: busy night, kid.', 'turns'));
   await inThePub(page, []);
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
-  await conversation(page).getByRole('button', { name: serveMilk.ask }).click();
-  await expect(game(page)).toHaveAttribute('data-say', serveMilk.line, { timeout: 15_000 });
+  await conversation(page).getByRole('button', { name: serveMilkAsk }).click();
+  await expect(game(page)).toHaveAttribute('data-say', serveMilkLine, { timeout: 15_000 });
   await expect(inventoryItem(page, milktini)).toBeAttached();
   // A repeat order: no second glass. (She may still have the job to offer, so the talk can go on.)
   await skipLines(page);
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/busy night, kid/i);
-  await expect(conversation(page).getByRole('button', { name: serveMilk.ask })).toHaveCount(0);
+  await expect(conversation(page).getByRole('button', { name: serveMilkAsk })).toHaveCount(0);
   await expect(inventoryItem(page, milktini)).toHaveCount(1);
 });
 
@@ -527,7 +531,7 @@ const BILLY = /^billy gruff$/i;
 /** The kitchen's dirty plate, which Billy Gruff licks clean, by its name. */
 const PLATE = itemText('dirty-plate');
 const MAP = itemText('map');
-const LICKED_PLATE = triggerIn('pub-regular-goat', 'licked-plate').line as string;
+const LICKED_PLATE = triggerLine('pub-regular-goat', 'licked-plate');
 
 test('Show mid-chat fires a trigger without the AI judging it', async ({ page }) => {
   // Requirement: Showing a character an item. In the middle of a chat with Billy Gruff, whom the AI
@@ -596,7 +600,7 @@ test('Show unrelated item mid-chat with the AI off says its noUse line and keeps
   // Show an unrelated item: Map's noUse line appears, nothing fires, and the chat stays open.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: MAP }).click();
-  await expect(conversation(page)).toContainText(itemIn('map').noUse);
+  await expect(conversation(page)).toContainText(itemNoUse('map'));
   await expect(inventoryItem(page, PLATE)).toBeAttached();
   await expect(conversation(page)).not.toContainText('The conversation is over.');
   await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();

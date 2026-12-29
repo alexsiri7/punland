@@ -7,7 +7,7 @@ import {
   having,
   hotspotIn,
   hotspotNamed,
-  linesOf,
+  lineAt,
   seedSave,
   skipLines,
   talkTo,
@@ -87,7 +87,7 @@ test('A post about two characters shows both', async ({ page }) => {
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
   // The ad's own text is written in the picture, on one group photo of Starchy & Husk's portraits,
   // not the renderer's photo of the signpost and the floor round it, and no title card over the view.
-  const detectivesAd = linesOf(having(hotspotIn('timeline', 'suggested').interactions, { act: '3' }))[0]!;
+  const detectivesAd = lineAt(having(hotspotIn('timeline', 'suggested').interactions, { act: '3' }), 0);
   await expect(post(page).locator('.post-message')).toHaveText(detectivesAd);
   await expect(post(page).locator('figcaption')).toBeHidden();
   await expect(page.locator('.caption')).toBeHidden();
@@ -116,7 +116,7 @@ test('A message someone sent is in the picture, not said aloud', async ({ page }
   await clickHotspot(page, hotspotNamed('inbox', 'pigeonholes'));
   // The player's line about it is his own, over his head; then the bartender's message comes up,
   // written in the picture, and nobody says it.
-  const bartenderMsg = linesOf(having(hotspotIn('inbox', 'pigeonholes').interactions, { act: '3' }))[1]!;
+  const bartenderMsg = lineAt(having(hotspotIn('inbox', 'pigeonholes').interactions, { act: '3' }), 1);
   await expect(post(page)).toBeVisible({ timeout: 30_000 });
   await expect(post(page).locator('.post-message')).toHaveText(bartenderMsg);
   await expect(page.locator('.speech')).not.toContainText(bartenderMsg);
@@ -150,7 +150,7 @@ async function groupChat(page: Page) {
   await skipLines(page);
 
   await talkTo(page, hotspotNamed('inbox', 'unread'));
-  const quitMsg = linesOf(having(hotspotIn('inbox', 'unread').interactions, { flag: 'band-quit-msgs' }))[1]!;
+  const quitMsg = lineAt(having(hotspotIn('inbox', 'unread').interactions, { flag: 'band-quit-msgs' }), 1);
   await expect(post(page).locator('.post-message')).toHaveText(quitMsg, { timeout: 30_000 });
   // One photo of the three of them, not Bark Anthony's portrait alone.
   const photo = post(page).locator('img');

@@ -27,6 +27,7 @@ import {
   itemIn,
   itemNamed,
   lighthouse,
+  lineAt,
   linesOf,
   manifest,
   openingSceneModel,
@@ -329,7 +330,7 @@ test('The rival plays his song on stage', async ({ page }) => {
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   const rivalShow = having(roomData('holding-pen').onStart, { goal: 'play-crows' }, { not: { flag: 'dog-sang-first' } });
-  const rivalLine = linesOf(rivalShow)[3]!;
+  const rivalLine = lineAt(rivalShow, 3);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
   await expect(game(page)).toHaveAttribute('data-say', rivalLine, { timeout: 30_000 });
@@ -461,7 +462,7 @@ test('Doors open as the cat and the dog go through them', async ({ page }) => {
   const log = await page.evaluate(() => (window as unknown as { doorLog: string[] }).doorLog);
   const inShop = log.findIndex((entry) => entry.startsWith('music-shop|'));
   expect(log.slice(0, inShop).some((entry) => /^high-street\|shop\|/.test(entry))).toBe(true);
-  const rivalExitLine = linesOf(roomData('music-shop').onStart[0])[3]!;
+  const rivalExitLine = lineAt(roomData('music-shop').onStart[0], 3);
   const gig = log.findIndex((entry) => entry.endsWith(`|${rivalExitLine}`));
   expect(gig).toBeGreaterThan(inShop);
   expect(log.slice(inShop, gig).some((entry) => /^music-shop\|door\|/.test(entry))).toBe(true);

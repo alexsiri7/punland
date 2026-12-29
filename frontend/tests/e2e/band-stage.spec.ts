@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, game, hotspotNamed, seedSave } from './play';
+import { characterText, clickHotspot, content, continueGame, game, hotspotNamed, instrumentText, seedSave } from './play';
 
 // Acceptance tests for Band Stage — the physical, walkable 3D rehearsal & soundcheck space
 // accessed from the Phone Home Screen (`phone-map`).
@@ -58,18 +58,20 @@ test('Band Stage rearranges performers across 3D stage spots and reassigns instr
   await expect(game(page)).toHaveAttribute('data-scene', 'band-stage');
   await expect(page.locator('.band-stage-ui')).toBeVisible();
 
+  const elvis = characterText('elvis-parsley');
+  const rhythmGuitar = instrumentText('rhythm-guitar');
   // Move Elvis Parsley to Back Right via the physical stage spot markers.
   await page.locator('[data-member="elvis-parsley"] .band-performer-main').click();
   await page.locator('[data-empty-slot="back-right"]').click();
-  await expect(page.locator('.band-lineup-callout')).toContainText('Moved Elvis Parsley to Back Right');
+  await expect(page.locator('.band-lineup-callout')).toContainText(`Moved ${elvis} to Back Right`);
   await expect(page.locator('[data-stage-slot="back-right"] [data-member="elvis-parsley"]')).toBeVisible();
 
   // Assign Rhythm guitar from the compact Soundcheck dock onto Elvis Parsley.
   await page.locator('.band-stage-dock [data-instrument="rhythm-guitar"]').click();
   await expect(page.locator('[data-member="elvis-parsley"]')).toHaveAttribute('data-fit', 'solid');
   await page.locator('[data-member="elvis-parsley"] .band-performer-main').click();
-  await expect(page.locator('.band-lineup-callout')).toContainText('Elvis Parsley locks in on Rhythm guitar');
-  await expect(page.locator('[data-member-inst="elvis-parsley"]')).toContainText('Rhythm guitar');
+  await expect(page.locator('.band-lineup-callout')).toContainText(`${elvis} locks in on ${rhythmGuitar}`);
+  await expect(page.locator('[data-member-inst="elvis-parsley"]')).toContainText(rhythmGuitar);
 
   // Capture a visual verification screenshot of the live 3D Band Stage!
   await page.screenshot({ path: '/tmp/punland-band-stage.png' });

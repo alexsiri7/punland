@@ -6,11 +6,14 @@ import { seenAt } from '../../src/assets/contract';
 import { type Glb, readGlb } from '../../src/assets/glb';
 import { toMetres } from '../../src/assets/metres';
 import type { Model } from '../../src/assets/registry';
-import type { DialogueTurn, SaveGame, World } from '../../src/domain';
+import { withBandName, type DialogueTurn, type SaveGame, type World } from '../../src/domain';
 import { SUPPORTED_SCHEMA } from '../../src/content/manifest';
 import { PROTAGONIST } from '../../src/content/protagonist';
+import { found, having, lineAt as rawLineAt, linesOf as rawLinesOf, nonEmpty } from '../support/story';
 
 import { expect, SAVE_KEY } from './fixtures';
+
+export { found, having, nonEmpty };
 
 /** The story's content (authored in Annie), read as the game's files. */
 const contentFile = (path: string) =>
@@ -53,13 +56,14 @@ const coachStation = contentFile('rooms/coach-station.json');
 const musicShop = contentFile('rooms/music-shop.json');
 const highStreet = contentFile('rooms/high-street.json');
 const acts = contentFile('acts.json');
-/** A character's name in the content (the e2e saves have heard every name). */
-const characterNamed = (id: string): string =>
-  (contentFile('characters.json').characters as { id: string; name: string }[]).find((c) => c.id === id)!.name;
+const statsData = contentFile('stats.json');
+const instrumentsData = contentFile('instruments.json');
+const presetsData = contentFile('presets.json');
 
 interface GoalData {
   id: string;
   name: string;
+  ask?: string;
   goals?: GoalData[];
 }
 
@@ -70,28 +74,41 @@ const allGoals: GoalData[] = (function walk(goals: GoalData[]): GoalData[] {
 
 type Json = Record<string, any>;
 
-function found<T>(it: T | undefined, what: string): T {
-  if (it === undefined) throw new Error(`The story has no ${what}`);
-  return it;
-}
+const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const matches = (value: unknown, part: unknown): boolean =>
-  typeof part === 'object' && part !== null
-    ? typeof value === 'object' && value !== null && Object.entries(part).every(([k, v]) => matches((value as Json)[k], v))
-    : value === part;
+/** A name from the content, as a whole-name pattern: the story's names come from Annie. */
+const named = (name: string): RegExp => new RegExp(`^${escaped(nonEmpty(name, 'name').trim())}$`, 'i');
+
+/** Several names from the content, as a whole-name alternation; skips missing names and throws when none remain. */
+const anyNamed = (...names: readonly (string | undefined)[]): RegExp => {
+  const parts = names
+    .map((s) => s?.trim())
+    .filter((s): s is string => Boolean(s))
+    .map(escaped);
+  if (parts.length === 0) throw new Error('The story has no names for pattern');
+  return new RegExp(`^(${parts.join('|')})$`, 'i');
+};
+
+/** Escapes `text` for a case-insensitive RegExp match. */
+export const asPattern = (text: string): RegExp => new RegExp(escaped(nonEmpty(text, 'pattern text')), 'i');
+
+/** Fills `{protagonist}` and `{band}` (defaulting to the unnamed fallback) as the game does. */
+export const fillLine = (text: string, bandName?: string): string =>
+  withBandName(text.replaceAll('{protagonist}', PROTAGONIST.name), bandName);
 
 /** A room's content file, read from frontend/src/content/rooms/<room>.json. */
 export const roomData = (room: string): Json => contentFile(`rooms/${room}.json`);
 
 /** A room's hint text, read from its content file. */
-export const roomHint = (room: string): string => found(roomData(room).hint, `hint in room ${room}`);
+export const roomHint = (room: string): string => nonEmpty(roomData(room).hint, `hint in room ${room}`);
 
 /** A hotspot in `room`, by id. */
 export const hotspotIn = (room: string, id: string): Json =>
   found((roomData(room).hotspots as Json[]).find((h) => h.id === id), `hotspot ${room}/${id}`);
 
 /** A hotspot's name in `room`, by id. */
-export const hotspotText = (room: string, id: string): string => hotspotIn(room, id).name as string;
+export const hotspotText = (room: string, id: string): string =>
+  nonEmpty(hotspotIn(room, id).name, `name on hotspot ${room}/${id}`);
 
 /** A hotspot's name in `room`, by id, as a whole-name pattern. */
 export const hotspotNamed = (room: string, id: string): RegExp => named(hotspotText(room, id));
@@ -100,10 +117,32 @@ export const hotspotNamed = (room: string, id: string): RegExp => named(hotspotT
 export const itemIn = (id: string): Json => found(items.items[id], `item ${id}`);
 
 /** An item's name in items.json, by id. */
-export const itemText = (id: string): string => itemIn(id).name as string;
+export const itemText = (id: string): string => nonEmpty(itemIn(id).name, `name on item ${id}`);
 
 /** An item's name in items.json, by id, as a whole-name pattern. */
 export const itemNamed = (id: string): RegExp => named(itemText(id));
+
+/** An item's `noUse` line in items.json, by id. */
+export const itemNoUse = (id: string, bandName?: string): string =>
+  fillLine(nonEmpty(itemIn(id).noUse, `noUse on item ${id}`), bandName);
+
+/** A stat's name in stats.json, by id. */
+export const statText = (id: string): string =>
+  nonEmpty((statsData.stats as Json[]).find((s) => s.id === id)?.name, `stat ${id}`);
+
+/** A stat's name in stats.json, by id, as a whole-name pattern. */
+export const statNamed = (id: string): RegExp => named(statText(id));
+
+/** An instrument's name in instruments.json, by id. */
+export const instrumentText = (id: string): string =>
+  nonEmpty((instrumentsData.instruments as Json[]).find((i) => i.id === id)?.name, `instrument ${id}`);
+
+/** An instrument's name in instruments.json, by id, as a whole-name pattern. */
+export const instrumentNamed = (id: string): RegExp => named(instrumentText(id));
+
+/** A playtest preset's name in presets.json, by id. */
+export const presetText = (id: string): string =>
+  nonEmpty((presetsData.presets as Json[]).find((p) => p.id === id)?.name, `preset ${id}`);
 
 /** A world's entry in worlds.json, by id. */
 export const worldIn = (id: string): Json =>
@@ -113,20 +152,20 @@ export const worldIn = (id: string): Json =>
 export const characterIn = (id: string): Json =>
   found((contentFile('characters.json').characters as Json[]).find((c) => c.id === id), `character ${id}`);
 
+/** A character's name in characters.json, by id. */
+export const characterText = (id: string): string => nonEmpty(characterIn(id).name, `name on character ${id}`);
+
 /** A character's name (or stranger description, when present) as a pattern. */
 export const characterPattern = (id: string): RegExp => {
   const c = characterIn(id);
-  const parts = [c.name, ...(c.stranger ? [c.stranger] : [])].map((s: string) =>
-    s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-  );
-  return new RegExp(`^(${parts.join('|')})$`, 'i');
+  return anyNamed(c.name, c.stranger);
 };
 
-/** Escapes `text` for a case-insensitive RegExp match. */
-export const asPattern = (text: string): RegExp => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-
-/** The first `{ prompt, options }` effect in a content object. */
-export function promptOf(part: unknown): { prompt: string; options: { text: string; effects?: Json[] }[] } {
+/** The first `{ prompt, options }` effect in a content object, with placeholders filled. */
+export function promptOf(
+  part: unknown,
+  bandName?: string,
+): { prompt: string; options: { text: string; effects?: Json[] }[] } {
   const find = (value: unknown): { prompt: string; options: { text: string; effects?: Json[] }[] } | undefined => {
     if (typeof value !== 'object' || value === null) return undefined;
     if (Array.isArray(value)) {
@@ -144,52 +183,81 @@ export function promptOf(part: unknown): { prompt: string; options: { text: stri
     }
     return undefined;
   };
-  return found(find(part), `prompt in ${JSON.stringify(part)?.slice(0, 200)}`);
+  const hit = found(find(part), `prompt in ${JSON.stringify(part)?.slice(0, 200)}`);
+  const prompt = fillLine(nonEmpty(hit.prompt, 'prompt text'), bandName);
+  if (hit.options.length === 0) throw new Error(`The story has no options in prompt "${prompt}"`);
+  return {
+    prompt,
+    options: hit.options.map((o, i) => ({
+      ...o,
+      text: fillLine(nonEmpty(o.text, `option ${i} text in prompt "${prompt}"`), bandName),
+    })),
+  };
+}
+
+/** The first `announce` text in a content object, with placeholders filled. */
+export function announceOf(part: unknown, bandName?: string): string {
+  const find = (value: unknown): string | undefined => {
+    if (typeof value !== 'object' || value === null) return undefined;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const hit = find(item);
+        if (hit !== undefined) return hit;
+      }
+      return undefined;
+    }
+    const obj = value as Json;
+    if (typeof obj.announce === 'string' && obj.announce.trim() !== '') return obj.announce;
+    for (const v of Object.values(obj)) {
+      const hit = find(v);
+      if (hit !== undefined) return hit;
+    }
+    return undefined;
+  };
+  return fillLine(nonEmpty(find(part), `announce in ${JSON.stringify(part)?.slice(0, 200)}`), bandName);
 }
 
 /** A trigger of `character` in characters.json, by id. */
 export const triggerIn = (character: string, id: string): Json =>
   found((characterIn(character).triggers as Json[] | undefined)?.find((t) => t.id === id), `trigger ${character}/${id}`);
 
+/** A trigger's `line` text, failing loudly when missing. */
+export const triggerLine = (character: string, id: string, bandName?: string): string =>
+  fillLine(nonEmpty(triggerIn(character, id).line, `line on trigger ${character}/${id}`), bandName);
+
+/** A trigger's `ask` text, failing loudly when missing. */
+export const triggerAsk = (character: string, id: string, bandName?: string): string =>
+  fillLine(nonEmpty(triggerIn(character, id).ask, `ask on trigger ${character}/${id}`), bandName);
+
 /** A knowledge entry in knowledge.json, by id. */
 export const knowledgeIn = (id: string): Json =>
   found((contentFile('knowledge.json').knowledge as Json[]).find((k) => k.id === id), `knowledge ${id}`);
 
-/** A memory's display name in knowledge.json, by id, as a whole-name pattern. */
-export const memoryNamed = (id: string): RegExp => named(found(knowledgeIn(id).memory?.name, `memory ${id}`));
+/** A knowledge entry's `line` text, failing loudly when missing. */
+export const knowledgeLine = (id: string, bandName?: string): string =>
+  fillLine(nonEmpty(knowledgeIn(id).line, `line on knowledge ${id}`), bandName);
 
-/** The first of `list` (interactions, onStart, onUse) with each of `parts` among its `when` conditions and `effects`. */
-export function having(list: readonly Json[] | undefined, ...parts: readonly object[]): Json {
-  return found(
-    list?.find((it) => parts.every((part) => [...(it.when ?? []), ...(it.effects ?? [])].some((e) => matches(e, part)))),
-    `entry with ${JSON.stringify(parts)}`,
-  );
+/** A memory's display name in knowledge.json, by id, as a whole-name pattern. */
+export const memoryNamed = (id: string): RegExp => named(nonEmpty(knowledgeIn(id).memory?.name, `memory ${id}`));
+
+/** Every `say` and `caption` string in a content object, in order, with placeholders filled. */
+export function linesOf(part: unknown, bandName?: string): string[] {
+  return rawLinesOf(part).map((line) => fillLine(line, bandName));
 }
 
-/** Every `say` and `caption` string in a content object, in order. */
-export function linesOf(part: unknown): string[] {
-  const collect = (value: unknown): string[] => {
-    if (typeof value !== 'object' || value === null) return [];
-    if (Array.isArray(value)) return value.flatMap(collect);
-    return Object.entries(value).flatMap(([key, v]) =>
-      (key === 'say' || key === 'caption') && typeof v === 'string'
-        ? [v.replaceAll('{protagonist}', PROTAGONIST.name)]
-        : collect(v),
-    );
-  };
-  const lines = collect(part);
-  found(lines[0], `line in ${JSON.stringify(part)?.slice(0, 200)}`);
-  return lines;
+/** The `index`-th line from `linesOf(part, bandName)` (negative indexes from the end); throws when missing. */
+export function lineAt(part: unknown, index: number, bandName?: string): string {
+  return fillLine(rawLineAt(part, index), bandName);
 }
 
 /** The text of a written conversation's choice option leading to `next` (null ends the chat), as a pattern. */
-export function choiceText(conversationId: string, next: string | null, nodeId?: string): RegExp {
+export function choiceText(conversationId: string, next: string | null, nodeId?: string, bandName?: string): RegExp {
   const nodes = (contentFile(`conversations/${conversationId}.json`).nodes as Json[]).filter(
     (n) => n.type === 'choice' && (nodeId === undefined || n.id === nodeId),
   );
   const option = nodes.flatMap((n) => n.options as Json[]).find((o) => o.next === next);
-  const text = found(option?.text as string | undefined, `choice to ${JSON.stringify(next)} in ${conversationId}`);
-  return new RegExp(text.replaceAll('{protagonist}', PROTAGONIST.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const text = nonEmpty(option?.text as string | undefined, `choice to ${JSON.stringify(next)} in ${conversationId}`);
+  return asPattern(fillLine(text, bandName));
 }
 
 /** A node in a written conversation, by id. */
@@ -201,11 +269,8 @@ export function nodeIn(conversationId: string, nodeId: string): Json {
 }
 
 /** The text of a line node in a written conversation. */
-export function nodeLine(conversationId: string, nodeId: string): string {
-  return found(nodeIn(conversationId, nodeId).text as string | undefined, `line node ${nodeId} in ${conversationId}`).replaceAll(
-    '{protagonist}',
-    PROTAGONIST.name,
-  );
+export function nodeLine(conversationId: string, nodeId: string, bandName?: string): string {
+  return fillLine(nonEmpty(nodeIn(conversationId, nodeId).text as string | undefined, `line node ${nodeId} in ${conversationId}`), bandName);
 }
 
 /** Picks a reply of a written conversation by its target node id (null ends the chat). */
@@ -246,8 +311,6 @@ export async function pickNext(page: Page, conversationId: string, next: string 
  */
 
 /** Content the tests rely on: the opening rooms and Act 1, the Three Crows' conditions (#4, #5, #11, #71, #116). */
-/** A name from the content, as a whole-name pattern: the story's names come from Annie. */
-const named = (name: string): RegExp => new RegExp(`^${name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
 
 export const content = {
   /** Where a new game starts, once the Arrival has played: the coach station (#116). */
@@ -270,20 +333,15 @@ export const content = {
     cityHall: hotspotNamed('map', 'mayors-office'),
   },
   pubInterior: /pub/,
-  pubDoor: new RegExp(
-    `^(${[hotspotText('opening', 'door'), hotspotText('pub', 'door'), hotspotText('music-shop', 'door')]
-      .map((s) => s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('|')})$`,
-    'i',
-  ),
+  pubDoor: anyNamed(hotspotText('opening', 'door'), hotspotText('pub', 'door'), hotspotText('music-shop', 'door')),
   /** City Hall's grand door in to the Mayor, its own door out, and the Mayor's door back to it. */
   mayorsDoor: hotspotNamed('city-hall', 'mayors-door'),
   cityHallExit: hotspotNamed('city-hall', 'door'),
   backToCityHall: hotspotNamed('mayors-office', 'door'),
   /** A thing to look at: the departures board in the coach station, the chalkboard outside the pub. */
-  board: new RegExp(`${hotspotIn('coach-station', 'board').name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|${hotspotIn('opening', 'board').name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
+  board: new RegExp(`${escaped(hotspotText('coach-station', 'board'))}|${escaped(hotspotText('opening', 'board'))}`, 'i'),
   /** The beetroot cop outside the coach station: the first character to talk to. */
-  cop: named(characterNamed('cop')),
+  cop: named(characterText('cop')),
   /** The High Street's room id, and the music shop's. */
   highStreet: 'high-street',
   musicShopRoom: 'music-shop',
@@ -295,47 +353,51 @@ export const content = {
   noticeboard: hotspotNamed('co-op', 'noticeboard'),
   intercom: hotspotNamed('high-street', 'intercom'),
   // Just a door until the lesson flyer names whose it is.
-  flatDoor: new RegExp(
-    `^(${[hotspotIn('high-street', 'flat-door').name, ...((hotspotIn('high-street', 'flat-door').names ?? []).map((n: { name: string }) => n.name))]
-      .map((s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('|')})$`,
-    'i',
+  flatDoor: anyNamed(
+    hotspotText('high-street', 'flat-door'),
+    ...((hotspotIn('high-street', 'flat-door').names ?? []).map((n: { name: string }) => n.name)),
   ),
-  songMaster: named(characterNamed('song-master')),
+  songMaster: named(characterText('song-master')),
   musicShop: hotspotNamed('high-street', 'shop'),
   strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
   shopOwner: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'shop-owner').name),
   /** The last pack of strings on the music shop's rack, which the dog buys. */
   lastString: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'last-string').name),
-  mayor: named(characterNamed('mayor')),
+  mayor: named(characterText('mayor')),
   brokenGuitar: itemNamed('broken-guitar'),
-  maneString: named(items.items['mane-string'].name),
+  maneString: itemNamed('mane-string'),
   /** What Mr P. Ano gives for the broken guitar left with him to mend. */
-  repairTicket: named(items.items['repair-ticket'].name),
+  repairTicket: itemNamed('repair-ticket'),
   /** The Song Master's own song, given at the lesson: played to Edgar Allan Caw as the cat's own. */
-  masterSong: named(items.items['master-song'].name),
-  mayorsApproval: named(items.items['mayors-approval'].name),
+  masterSong: itemNamed('master-song'),
+  mayorsApproval: itemNamed('mayors-approval'),
   /** The guitar Mr P. Ano mends with the mane string: a working guitar. */
   guitar: itemNamed('guitar'),
   ownSong: itemNamed('own-song'),
   /** The bartender in the pub interior: she lets slip what she knows as the cat chats. */
-  bartender: new RegExp(`bartender|${characterNamed('bartender')}|${(characterIn('bartender').stranger ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
+  bartender: anyNamed('bartender', characterText('bartender'), characterIn('bartender').stranger),
   /** The Three Crows behind the bar, in the order of their conditions. */
-  sherylCaw: named(characterNamed('sheryl-caw')),
-  secondCrow: named(characterNamed('second-crow')),
-  thirdCrow: named(characterNamed('third-crow')),
+  sherylCaw: named(characterText('sheryl-caw')),
+  secondCrow: named(characterText('second-crow')),
+  thirdCrow: named(characterText('third-crow')),
   wallOfFame: hotspotNamed('pub', 'fame'),
   /** In the dream once the dog has sung the Song Master's song in the Holding Pen: the cat writes his own. */
-  dreamSong: named(contentFile('rooms/dream.json').hotspots.find((h: { id: string }) => h.id === 'stolen-song').name),
+  dreamSong: hotspotNamed('dream', 'stolen-song'),
   /**
    * The Act 1 goal Russell Caw's condition is under: the bartender conversation reaches its one
    * child, "lives-here", and with it this goal, which folds its child away in the goals panel.
    */
   livesHereGoal: goalNamed('convince-russell'),
   /** The Song Master's door's line while the cat hasn't been invited up. */
-  flatDoorLocked: highStreet.hotspots
-    .find((h: { id: string }) => h.id === 'flat-door')
-    .interactions.find((i: { when?: unknown }) => !i.when).effects[0].say as string,
+  flatDoorLocked: lineAt(
+    found(
+      highStreet.hotspots
+        .find((h: { id: string }) => h.id === 'flat-door')
+        .interactions.find((i: { when?: unknown }) => !i.when),
+      'locked flat-door interaction',
+    ),
+    0,
+  ),
   /**
    * Goal ids of Act 1, in the order the story reaches them: its tree's reached goals once the
    * crows have been met and all but the working guitar won over, each parent after its children
@@ -354,11 +416,19 @@ export const content = {
   outsidePub: { x: 705, y: 590 },
 };
 
+/** A goal's entry in acts.json, by id. */
+export function goalIn(id: string): GoalData {
+  return found(allGoals.find((goal) => goal.id === id), `goal ${id}`);
+}
+
 /** A goal's name, read from the content. */
 export function goalText(id: string): string {
-  const foundGoal = allGoals.find((goal) => goal.id === id);
-  if (!foundGoal) throw new Error(`no goal ${id}`);
-  return foundGoal.name;
+  return nonEmpty(goalIn(id).name, `name on goal ${id}`);
+}
+
+/** A goal's `ask` text, read from the content. */
+export function goalAsk(id: string, bandName?: string): string {
+  return fillLine(nonEmpty(goalIn(id).ask, `ask on goal ${id}`), bandName);
 }
 
 /** A goal's name, read from the content, as a whole-name pattern. */
@@ -477,13 +547,16 @@ const arrival: { effects: { say?: unknown; move?: unknown; set?: unknown }[] } =
  * story's (authored in Annie), read from the coach station's content, not copied here.
  */
 export const ARRIVAL: readonly string[] = arrival.effects.flatMap((effect: { say?: unknown }) =>
-  'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
+  'say' in effect && typeof effect.say === 'string' ? [fillLine(effect.say)] : [],
 );
 
 /** What the cop answers as the Arrival's chat with him opens: the written conversation's line it starts at. */
 export const ARRIVAL_ANSWER: string = (() => {
-  const chat = arrival.effects.find((effect) => 'converse' in effect) as unknown as { converse: string; at: string };
-  return contentFile(`conversations/${chat.converse}.json`).nodes.find((n: { id: string }) => n.id === chat.at).text;
+  const chat = found(
+    arrival.effects.find((effect) => 'converse' in effect) as unknown as { converse: string; at: string } | undefined,
+    'arrival conversation',
+  );
+  return nodeLine(chat.converse, chat.at);
 })();
 
 /**
@@ -737,7 +810,7 @@ async function frames(page: Page, count: number): Promise<void> {
  * test). So it is pointed at until it stays put, where the game says it is.
  */
 export async function pointUntilHovered(page: Page, name: string | RegExp): Promise<{ x: number; y: number }> {
-  const wanted = typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') : name;
+  const wanted = typeof name === 'string' ? named(name) : name;
   for (let i = 0; i < 12; i++) {
     const at = await hotspotCentre(page, name);
     await page.mouse.move(at.x, at.y);

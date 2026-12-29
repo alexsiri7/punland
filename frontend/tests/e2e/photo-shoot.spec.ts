@@ -6,7 +6,7 @@ import {
   having,
   hotspotIn,
   hotspotNamed,
-  linesOf,
+  lineAt,
   promptOf,
   seedSave,
   skipLines,
@@ -44,7 +44,6 @@ test('The camera asks for a photo shoot, and the band shows up and poses for it'
   const shootPrompt = promptOf(having(hotspotIn('photo-booth', 'camera').interactions, { bandSize: { atLeast: 1 } }));
   const shootYes = shootPrompt.options[0]!;
   const shootNo = shootPrompt.options[1]!;
-  const shootLines = linesOf(shootYes).map((l) => l.replaceAll('{band}', 'the band'));
   await clickHotspot(page, camera);
   const ask = page.getByRole('dialog', { name: shootPrompt.prompt });
   await expect(ask).toBeVisible({ timeout: 15_000 });
@@ -60,13 +59,13 @@ test('The camera asks for a photo shoot, and the band shows up and poses for it'
   await ask.getByRole('button', { name: shootYes.text }).click();
   await expect(ask).toBeHidden();
   // The band is in the picture, Paws in the middle with his guitar.
-  await expect(game(page)).toHaveAttribute('data-say', shootLines[0]!, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(shootYes, 0), { timeout: 15_000 });
   // Each flash brings out an instant print of the band as it stands.
   await expect(game(page)).toHaveAttribute('data-photo', 'snap', { timeout: 40_000 });
   const print = page.locator('.instant-print');
   await expect(print).toBeVisible();
   await expect(print.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
   await page.screenshot({ path: 'test-results/photo-shoot-band.png' });
-  await expect(game(page)).toHaveAttribute('data-say', shootLines[shootLines.length - 1]!, { timeout: 40_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(shootYes, -1), { timeout: 40_000 });
   await page.screenshot({ path: 'test-results/photo-shoot-posted.png' });
 });

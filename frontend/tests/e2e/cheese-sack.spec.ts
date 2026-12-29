@@ -7,7 +7,7 @@ import {
   hotspot,
   hotspotIn,
   hotspotNamed,
-  linesOf,
+  lineAt,
   promptOf,
   roomData,
   seedSave,
@@ -105,7 +105,6 @@ test('The ride in the cheese sack is heard in the dark, and a click gets the cat
   // The sack is at the Co-op's far end, off to the right of the view.
   const sack = hotspotNamed('co-op', 'cheese-sack');
   const arrival = having(roomData('bark-flat').onStart, { flag: 'sack-delivered' });
-  const arrivalLines = linesOf(arrival);
   const climbOut = promptOf(arrival);
   const right = page.getByRole('button', { name: 'More room to the right' });
   for (let i = 0; i < 4 && !(await hotspot(page, sack).count()); i++) {
@@ -117,7 +116,7 @@ test('The ride in the cheese sack is heard in the dark, and a click gets the cat
   await expect(game(page)).toHaveAttribute('data-scene', 'bark-flat', {
     timeout: 30_000,
   });
-  await expect(game(page)).toHaveAttribute('data-say', arrivalLines[1]!, {
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(arrival, 1), {
     timeout: 30_000,
   });
   await expect(page.locator('.fade')).toHaveCSS('opacity', '1');
@@ -136,7 +135,7 @@ test('The ride in the cheese sack is heard in the dark, and a click gets the cat
   await expect(out).toBeFocused();
   const view = (await out.boundingBox())!;
   await page.mouse.click(view.x + view.width * 0.15, view.y + view.height * 0.6);
-  await expect(game(page)).toHaveAttribute('data-say', arrivalLines[3]!, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(arrival, 3), { timeout: 30_000 });
   await expect(hotspot(page, hotspotNamed('bark-flat', 'cheese-sack'))).toBeAttached();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: '/tmp/punland-sack-out.png' });

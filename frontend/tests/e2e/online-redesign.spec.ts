@@ -4,10 +4,13 @@ import {
   choiceText,
   clickHotspot,
   continueGame,
+  found,
   game,
+  hotspotIn,
   hotspotNamed,
   hotspotText,
   nodeLine,
+  promptOf,
   seedSave,
   skipLines,
 } from './play';
@@ -150,10 +153,15 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
   await page.goto('/');
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'photo-booth');
+  const filterPrompt = promptOf(hotspotIn('photo-booth', 'filters'));
+  const coffeeFilter = found(
+    filterPrompt.options.find((o) => o.effects?.some((e) => e.set === 'studio-filter-coffee' && e.to === true)),
+    'coffee filter option',
+  );
   await clickHotspot(page, hotspotNamed('photo-booth', 'filters'));
-  const filterDialog = page.getByRole('dialog', { name: /filter/i });
+  const filterDialog = page.getByRole('dialog', { name: filterPrompt.prompt });
   await expect(filterDialog).toBeVisible({ timeout: 15_000 });
-  await filterDialog.getByRole('button', { name: /Coffee/i }).click();
+  await filterDialog.getByRole('button', { name: coffeeFilter.text }).click();
   await expect(game(page)).toHaveAttribute('data-studio-filter', 'coffee', { timeout: 10_000 });
   await page.waitForTimeout(350);
   await page.screenshot({ path: 'test-results/online-photo-studio-coffee.png' });

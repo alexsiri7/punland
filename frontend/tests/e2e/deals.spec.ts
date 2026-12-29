@@ -6,6 +6,8 @@ import {
   conversation,
   expectReached,
   game,
+  itemNoUse,
+  itemText,
   seedSave,
   serveBundle,
   skipLines,
@@ -335,6 +337,8 @@ test('Show mid-chat completes an engine show-deal with the AI stubbed', async ({
   // completes the ready engine show-deal deterministically even though the stub never returns
   // `fired`, telling the model what was shown (`showing` + `fired: 'give:vouch'`).
   test.setTimeout(120_000);
+  const mapName = itemText('map');
+  const guitarName = itemText('guitar');
   const asked: { reply: string | null; showing?: string; fired?: string }[] = [];
   await stubDialogue(page, (body) => {
     asked.push({
@@ -351,10 +355,10 @@ test('Show mid-chat completes an engine show-deal with the AI stubbed', async ({
         fired: ['reveal:vouch'],
       };
     }
-    if (body.showing === 'Map') {
+    if (body.showing === mapName) {
       return { line: 'A map will not prove you belong here.', options: OPTIONS, ended: false };
     }
-    if (body.showing === 'Guitar') {
+    if (body.showing === guitarName) {
       return { line: 'A real working guitar! Consider yourself vouched for.', options: OPTIONS, ended: false };
     }
     return { line: 'Prove yourself first.', options: OPTIONS, ended: false };
@@ -368,17 +372,17 @@ test('Show mid-chat completes an engine show-deal with the AI stubbed', async ({
 
   // Show an unrelated item mid-chat: in-character reaction, deal does not complete.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: mapName }).click();
   await expect(conversation(page)).toContainText('A map will not prove you belong here.');
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
-  expect(asked.at(-1)).toEqual({ reply: null, showing: 'Map' });
+  expect(asked.at(-1)).toEqual({ reply: null, showing: mapName });
 
   // Show the guitar mid-chat: completes the engine show-deal deterministically, notifies the model.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: guitarName }).click();
   await expect(conversation(page)).toContainText('Consider yourself vouched for.');
   await expectReached(page, 'lives-here');
-  expect(asked.at(-1)).toEqual({ reply: null, showing: 'Guitar', fired: 'give:vouch' });
+  expect(asked.at(-1)).toEqual({ reply: null, showing: guitarName, fired: 'give:vouch' });
 });
 
 test('Show mid-chat completes an engine show-deal with the AI off', async ({ page }) => {
@@ -401,15 +405,17 @@ test('Show mid-chat completes an engine show-deal with the AI off', async ({ pag
   await expect(conversation(page)).toHaveAccessibleName(/deal crow/i);
 
   // Showing an unrelated item says Map's noUse line and keeps the chat open.
+  const mapName = itemText('map');
+  const guitarName = itemText('guitar');
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
-  await expect(conversation(page)).toContainText("I don't think it's lost.");
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: mapName }).click();
+  await expect(conversation(page)).toContainText(itemNoUse('map'));
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
   await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
 
   // Showing Guitar via the mid-chat Show button completes vouch and plays its gives.line in the panel.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: guitarName }).click();
   await expect(conversation(page)).toContainText("Fine. I'll vouch for you.");
   await expectReached(page, 'lives-here');
 });

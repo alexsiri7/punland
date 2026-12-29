@@ -6,7 +6,7 @@ import {
   game,
   hotspotIn,
   lighthouse,
-  linesOf,
+  lineAt,
   seedSave,
   serveBundle,
   skipLines,
@@ -60,8 +60,9 @@ test('Naming and renaming the band on the feed banner persists across reload', a
   await expect(banner).toHaveAttribute('data-banner-text', 'The Alley Cats');
 
   // Looking at the Band page fence now uses the `{bandNamed: true}` branch and `{band}` substitution.
-  const namedPageLine = linesOf((hotspotIn('feed', 'page').interactions as { when?: unknown }[]).find((i) => !i.when))[0]!.replaceAll(
-    '{band}',
+  const namedPageLine = lineAt(
+    (hotspotIn('feed', 'page').interactions as { when?: unknown }[]).find((i) => !i.when),
+    0,
     'The Alley Cats',
   );
   const pageHotspot = page.locator('[data-hotspot="page"]');

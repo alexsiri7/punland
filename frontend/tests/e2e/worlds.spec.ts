@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+  announceOf,
   arrive,
   clickHotspot,
   clickScene,
@@ -11,7 +12,7 @@ import {
   hotspot,
   hotspotNamed,
   inventoryItem,
-  linesOf,
+  lineAt,
   memoryNamed,
   playerPosition,
   roomData,
@@ -148,12 +149,13 @@ test('The dream opens', async ({ page }) => {
   await expect(dream).toBeDisabled();
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   // He walks up to the mirror and talks himself round (scenes spec, "In the mirror").
-  const mirrorLine = linesOf(having(roomData('bathroom').onStart, { flag: 'dog-sang-first' }))[1]!;
+  const mirrorCutscene = having(roomData('bathroom').onStart, { flag: 'dog-sang-first' });
+  const mirrorLine = lineAt(mirrorCutscene, 1);
   await expect(game(page)).toHaveAttribute('data-say', mirrorLine, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await expect(dream).toBeEnabled();
   // Called out on its button (progress spec, "Calling out something new").
-  await expect(page.locator('.callout')).toHaveText('Now you can dream!');
+  await expect(page.locator('.callout')).toHaveText(announceOf(mirrorCutscene));
   await expect(dream).toHaveClass(/callout-flash/);
   await page.screenshot({ path: test.info().outputPath('dream-callout.png') });
   await dream.click();

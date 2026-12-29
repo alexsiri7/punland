@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { asPattern, clickHotspot, content, conversation, enterPub, startOutsidePub, talkTo, triggerIn } from './play';
+import { asPattern, clickHotspot, content, conversation, enterPub, startOutsidePub, talkTo, triggerAsk } from './play';
 import chats from '../../src/content/chats.json' with { type: 'json' };
 
 // Acceptance test for openspec/specs/dialogue/spec.md, "Character AI setting" (#702):
@@ -204,7 +204,7 @@ test('Talking offline with written chats', async ({ page }) => {
 
   // A question picked is answered by its written reply, and isn't offered again.
   // Not the one about work, which is asked below: a chat fixed in dev mode can hold it as a topic too.
-  const asksForWork = asPattern(triggerIn('bartender', 'offered-job').ask);
+  const asksForWork = asPattern(triggerAsk('bartender', 'offered-job'));
   const asks = written.flatMap((stage) => stage.topics).filter((t) => !asksForWork.test(t.ask));
   const texts = (await panel.locator('.dialogue-options button').allTextContents()).map((t) => t.replace(/^\d+\.?\s*/, '').trim());
   const at = texts.findIndex((text) => asks.some((t) => text.endsWith(t.ask)));

@@ -10,7 +10,7 @@ import {
   hotspotNamed,
   itemIn,
   itemNamed,
-  linesOf,
+  lineAt,
   seedSave,
   skipLines,
   stubDialogue,
@@ -57,12 +57,12 @@ test('The glasses go back on the bar before the bartender chat opens', async ({ 
   await seedSave(page, closingUp({ items: ['woolly-scarf'] }) as never);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
-  const closingLines = linesOf(having(hotspotIn('pub', 'lost-and-found').interactions, { flag: 'cleared-closing-pint-long' }));
+  const closing = having(hotspotIn('pub', 'lost-and-found').interactions, { flag: 'cleared-closing-pint-long' });
   await useItemOn(page, itemNamed('woolly-scarf'), hotspotNamed('pub', 'lost-and-found'));
   // The last of it done, the cat carries the glasses to the bar in the room, no drawer over it.
-  await expect(game(page)).toHaveAttribute('data-say', closingLines[3]!, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(closing, 3), { timeout: 30_000 });
   await expect(conversation(page)).toBeHidden();
-  await expect(game(page)).toHaveAttribute('data-say', closingLines[4]!, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-say', lineAt(closing, 4), { timeout: 30_000 });
   await expect(conversation(page)).toBeHidden();
   await expect(hotspot(page, hotspotNamed('pub', 'glasses-on-bar'))).toBeAttached({ timeout: 30_000 });
   await page.screenshot({ path: '/tmp/punland-glasses-on-bar.png' });
@@ -82,14 +82,14 @@ test("Online opens the morning after the phone, and the cat can't leave the pub 
   await page.getByRole('button', { name: /^map$/i }).click();
   await expect(game(page)).toHaveAttribute(
     'data-say',
-    linesOf(having(itemIn('map').onUse, { act: '2' }, { not: { goal: 'help-close' } }))[0]!,
+    lineAt(having(itemIn('map').onUse, { act: '2' }, { not: { goal: 'help-close' } }), 0),
     { timeout: 20_000 },
   );
   await skipLines(page);
   await worlds(page).getByRole('button', { name: /dream/i }).click();
   await expect(game(page)).toHaveAttribute(
     'data-say',
-    linesOf(having(worldIn('dream').press, { act: '2' }, { not: { goal: 'help-close' } }))[0]!,
+    lineAt(having(worldIn('dream').press, { act: '2' }, { not: { goal: 'help-close' } }), 0),
     { timeout: 20_000 },
   );
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
@@ -109,7 +109,7 @@ test('The victory party plays in Act 4 and ringing the last-call bell transition
   await clickHotspot(page, hotspotNamed('pub-party', 'bell'));
   await expect(game(page)).toHaveAttribute(
     'data-say',
-    linesOf(having(hotspotIn('pub-party', 'bell').interactions, { not: { flag: 'party-over' } }))[1]!,
+    lineAt(having(hotspotIn('pub-party', 'bell').interactions, { not: { flag: 'party-over' } }), 1),
     { timeout: 30_000 },
   );
   await expect(game(page)).toHaveAttribute('data-scene', 'pub-closed', { timeout: 120_000 });
