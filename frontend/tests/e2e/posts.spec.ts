@@ -1,6 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickHotspot, continueGame, game, seedSave, skipLines, talkTo } from './play';
+import {
+  clickHotspot,
+  continueGame,
+  game,
+  having,
+  hotspotIn,
+  hotspotNamed,
+  linesOf,
+  seedSave,
+  skipLines,
+  talkTo,
+} from './play';
 
 // Acceptance test for openspec/specs/worlds/spec.md, "Checking things online": what the player
 // looks at in the online world comes up as a post, a photo of it with the line as its caption; and
@@ -38,9 +49,10 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
   // The hashtag on the floor names nobody: its post is the renderer's photo of it.
   // The belt carries it past, so a pointer aimed at it can miss, or find it gone round the back: it is
   // chosen by its button, as from the keyboard.
-  await talkTo(page, 'Hashtag');
+  const hashtag = hotspotNamed('timeline', 'hashtag');
+  await talkTo(page, hashtag);
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
-  await expect(post(page)).toHaveAccessibleName('Hashtag');
+  await expect(post(page)).toHaveAccessibleName(hashtag);
   // Captioned with the line said about it.
   await expect(post(page).locator('figcaption')).toHaveText(/\S/);
   // The photo is the renderer's, drawn as it came up.
@@ -71,11 +83,12 @@ test('A post about two characters shows both', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
   await skipLines(page);
 
-  await clickHotspot(page, 'Suggested for you');
+  await clickHotspot(page, hotspotNamed('timeline', 'suggested'));
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
   // The ad's own text is written in the picture, on one group photo of Starchy & Husk's portraits,
   // not the renderer's photo of the signpost and the floor round it, and no title card over the view.
-  await expect(post(page).locator('.post-message')).toHaveText(/STARCHY & HUSK, PRIVATE DETECTIVES/);
+  const detectivesAd = linesOf(having(hotspotIn('timeline', 'suggested').interactions, { act: '3' }))[0]!;
+  await expect(post(page).locator('.post-message')).toHaveText(detectivesAd);
   await expect(post(page).locator('figcaption')).toBeHidden();
   await expect(page.locator('.caption')).toBeHidden();
   const photo = post(page).locator('img');
@@ -100,12 +113,13 @@ test('A message someone sent is in the picture, not said aloud', async ({ page }
   await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
   await skipLines(page);
 
-  await clickHotspot(page, 'Pigeonholes');
+  await clickHotspot(page, hotspotNamed('inbox', 'pigeonholes'));
   // The player's line about it is his own, over his head; then the bartender's message comes up,
   // written in the picture, and nobody says it.
+  const bartenderMsg = linesOf(having(hotspotIn('inbox', 'pigeonholes').interactions, { act: '3' }))[1]!;
   await expect(post(page)).toBeVisible({ timeout: 30_000 });
-  await expect(post(page).locator('.post-message')).toHaveText(/Your milk's waiting/);
-  await expect(page.locator('.speech')).not.toContainText(/Your milk's waiting/);
+  await expect(post(page).locator('.post-message')).toHaveText(bartenderMsg);
+  await expect(page.locator('.speech')).not.toContainText(bartenderMsg);
   // The bartender's portrait, not the renderer's photo of the pigeonholes.
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
@@ -135,8 +149,9 @@ async function groupChat(page: Page) {
   await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
   await skipLines(page);
 
-  await talkTo(page, 'Unread');
-  await expect(post(page).locator('.post-message')).toHaveText(/Can't be in a band with a wanted cat/, { timeout: 30_000 });
+  await talkTo(page, hotspotNamed('inbox', 'unread'));
+  const quitMsg = linesOf(having(hotspotIn('inbox', 'unread').interactions, { flag: 'band-quit-msgs' }))[1]!;
+  await expect(post(page).locator('.post-message')).toHaveText(quitMsg, { timeout: 30_000 });
   // One photo of the three of them, not Bark Anthony's portrait alone.
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-group/, { timeout: 15_000 });

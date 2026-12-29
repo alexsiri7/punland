@@ -7,9 +7,14 @@ import {
   content,
   continueGame,
   game,
+  having,
   hotspot,
+  hotspotNamed,
   inventoryItem,
+  linesOf,
+  memoryNamed,
   playerPosition,
+  roomData,
   seedSave,
   worlds,
 } from './play';
@@ -113,12 +118,12 @@ test('Something done in the street turns up in the dream', async ({ page }) => {
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(4_000);
   await page.keyboard.up('ArrowRight');
-  await clickHotspot(page, /^giant songbook$/i);
+  await clickHotspot(page, hotspotNamed('dream', 'songbook'));
   await expect(game(page)).toHaveAttribute('data-song', 'picking', { timeout: 30_000 });
   // The dog the cat just heard is there, a memory among the three he adds to his own song, in
   // view of the songbook.
   const song = page.getByRole('region', { name: 'Your song' });
-  for (const name of [/^the stolen song$/i, /^the night coach$/i, /^the last string$/i]) {
+  for (const name of [memoryNamed('mem-stolen-song'), memoryNamed('mem-coach'), memoryNamed('mem-last-string')]) {
     await clickHotspot(page, name);
     await song.getByRole('button', { name: 'Add to the song' }).click();
   }
@@ -143,7 +148,8 @@ test('The dream opens', async ({ page }) => {
   await expect(dream).toBeDisabled();
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 10_000 });
   // He walks up to the mirror and talks himself round (scenes spec, "In the mirror").
-  await expect(game(page)).toHaveAttribute('data-say', /mirror/, { timeout: 20_000 });
+  const mirrorLine = linesOf(having(roomData('bathroom').onStart, { flag: 'dog-sang-first' }))[1]!;
+  await expect(game(page)).toHaveAttribute('data-say', mirrorLine, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 60_000 });
   await expect(dream).toBeEnabled();
   // Called out on its button (progress spec, "Calling out something new").

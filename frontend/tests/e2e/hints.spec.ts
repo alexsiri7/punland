@@ -40,6 +40,7 @@ function hintsTuneStoryBundle(): Bundle {
 
   const act1 = (json['content/acts.json'].acts as Json[]).find((a) => a.id === '1');
   const fixGuitar = findGoal(act1!.goals, 'fix-guitar');
+  fixGuitar!.name = 'Fix the guitar';
   fixGuitar!.hints = [
     { after: { steps: 5 }, text: 'Folk on the High Street mend broken instruments.' },
     { after: { asks: 2 }, text: 'Take it to Mr P. Ano at the music shop with a new string.' },

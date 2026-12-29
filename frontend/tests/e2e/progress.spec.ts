@@ -13,12 +13,18 @@ import {
   expectReached,
   goal,
   goalNamed,
+  having,
   hotspot,
+  hotspotIn,
+  hotspotNamed,
   inventory,
   inventoryItem,
+  itemNamed,
   lighthouse,
+  linesOf,
   newGame,
-  pick,
+  nodeLine,
+  pickNext,
   playerPosition,
   type Save,
   seedSave,
@@ -35,6 +41,7 @@ import {
   lookToward,
   toOutsidePub,
   travel,
+  triggerIn,
   useItemOn,
   worlds,
 } from './play';
@@ -139,8 +146,8 @@ test('A stat changes', async ({ page }) => {
     await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
   }
   const before = await statValues(page);
-  await clickHotspot(page, /^Mr P\. Ano$/);
-  await pick(page, /here's the twenty Punds/i);
+  await clickHotspot(page, content.shopOwner);
+  await pickNext(page, 'shop-owner-act1', 'p-pay-branch', 'start');
   // Paid as he thanks him, once the lines before are said.
   await expect.poll(() => statValues(page), { timeout: 30_000 }).not.toEqual(before);
   const after = await statValues(page);
@@ -171,7 +178,7 @@ test('Finishing an act', async ({ page }) => {
   await useItemOn(page, content.guitar, content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
   // The cat takes the stage with his guitar and sings, the crowd cheering: skipped through.
-  await useItemOn(page, content.ownSong, /^stage$/i);
+  await useItemOn(page, content.ownSong, hotspotNamed('holding-pen', 'stage'));
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 15_000 });
   await skipLines(page);
   await expect(game(page)).toHaveAttribute('data-act', '2', { timeout: 30_000 });
@@ -199,8 +206,8 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goals).toHaveCount(3);
   await talkTo(page, content.sherylCaw);
   // Sheryl Caw tells him all three must agree, once he asks how playing here works.
-  await pick(page, /I'd like to play here/i);
-  await expect(conversation(page)).toContainText('All three of us have to say yes', { timeout: 15_000 });
+  await pickNext(page, 'sheryl-caw-act1', 'rules-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'rules-1'), { timeout: 15_000 });
   await expectReached(page, 'meet-crows');
   // The three crows' goals show. Sheryl Caw's own condition shows once she has seen the broken
   // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
@@ -251,7 +258,7 @@ test('A working guitar', async ({ page }) => {
   await expect(hotspot(page, content.lastString)).toHaveCount(0);
   // The broken guitar left with Mr P. Ano: he'll mend it, but it needs a string. A ticket for it.
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /here's your ticket/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('shop-owner', 'took-guitar').line, { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.repairTicket)).toBeAttached();
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
@@ -262,7 +269,7 @@ test('A working guitar', async ({ page }) => {
   await clickHotspot(page, content.mayorsDoor);
   await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office', { timeout: 15_000 });
   // Pluck a gleaming golden hair straight from her hairbrush beside the makeup station.
-  await clickHotspot(page, /hairbrush/i);
+  await clickHotspot(page, hotspotNamed('mayors-office', 'hairbrush'));
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 20_000 });
   await skipLines(page);
   // Back through City Hall, whose door out opens the map (scenes spec, "City Hall, by the map"): to the High Street.
@@ -276,10 +283,10 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
   // Her hair handed to Mr P. Ano: he strings the guitar with it, and wants his 20.
   await useItemOn(page, content.maneString, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /strung and in tune/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('shop-owner', 'strung-guitar').line, { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
-  await useItemOn(page, /^twenty punds$/i, content.shopOwner);
+  await useItemOn(page, itemNamed('ingredient-money'), content.shopOwner);
   await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
@@ -331,7 +338,10 @@ test('A song of his own', async ({ page }) => {
   await fetchFlyer(page);
   await lookToward(page, content.intercom, 'left');
   await clickHotspot(page, content.intercom);
-  await expect(game(page)).toHaveAttribute('data-say', /cheese delivery/i);
+  await expect(game(page)).toHaveAttribute(
+    'data-say',
+    linesOf(having(hotspotIn('high-street', 'intercom').interactions, { pickedUp: 'lesson-flyer' }, { has: 'cheese' }))[0]!,
+  );
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-scene', 'flat');
   // The lesson is a cutscene that plays on walking in, and goes on in the dream, where the Song
@@ -368,11 +378,11 @@ test('Someone who lives here', async ({ page }) => {
   await talkTo(page, content.thirdCrow);
   // He asks for his condition only once the cat asks for his yes.
   await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
-  await pick(page, /what do I need to do to get your yes/i);
-  await expect(conversation(page)).toContainText('you need to be a local');
+  await pickNext(page, 'third-crow-act1', 'ask-vote-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ask-vote-1'));
   // Added once he has said it all.
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
-  await pick(page, /see you around/i);
+  await pickNext(page, 'third-crow-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await seedSave(page, {
@@ -384,7 +394,7 @@ test('Someone who lives here', async ({ page }) => {
   await continueGame(page);
   await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expectReached(page, 'convince-russell');
-  await expect(game(page)).toHaveAttribute('data-say', /vouch(es)? for you/i);
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('third-crow', 'saw-approval').line);
 });
 
 test('Reaching the last act', async ({ page }) => {
@@ -415,7 +425,7 @@ test('Reaching the last act', async ({ page }) => {
     inventory: { items: ['guitar'], pickedUp: [] },
   });
   await continueGame(page);
-  await clickHotspot(page, 'Stage');
+  await clickHotspot(page, hotspotNamed('holding-pen', 'stage'));
   // The cat walks up to the stage, and then sings his song.
   await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 20_000 });
   await skipLines(page);

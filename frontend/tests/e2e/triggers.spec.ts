@@ -11,15 +11,26 @@ import {
   game,
   goal,
   goalNamed,
+  having,
   holdItem,
   hotspot,
+  hotspotIn,
+  hotspotNamed,
   inventoryItem,
+  itemIn,
+  itemNamed,
+  itemText,
+  knowledgeIn,
+  linesOf,
+  nodeIn,
+  nodeLine,
   openMap,
-  pick,
+  pickNext,
   seedSave,
   talkTo,
   skipLines,
   stubDialogue,
+  triggerIn,
   useItemOn,
 } from './play';
 
@@ -69,11 +80,11 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await expect(goal(page, goalNamed('fix-guitar'))).toHaveCount(0);
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
-  await pick(page, /what do I need to do to get your yes/i);
-  await expect(conversation(page)).toContainText('that guitar is in pieces');
+  await pickNext(page, 'sheryl-caw-act1', 'ask-vote-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'saw-broken-1'));
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
   // The chat goes on until the cat leaves her to it.
-  await pick(page, /leave you to your drink/i);
+  await pickNext(page, 'sheryl-caw-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   expect(turns).toBe(0);
 });
@@ -85,7 +96,7 @@ test('Without the AI, the broken guitar shown to Sheryl', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.sherylCaw);
-  await expect(game(page)).toHaveAttribute('data-say', /in pieces/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('sheryl-caw', 'saw-broken-guitar').line, { timeout: 15_000 });
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -98,8 +109,8 @@ test('Edgar asks for a song of his own once the cat asks for his yes', async ({ 
   await talkTo(page, content.secondCrow);
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
   await expect(goal(page, goalNamed('own-song'))).toHaveCount(0);
-  await pick(page, /what do I need to do to get your yes/i);
-  await expect(conversation(page)).toContainText('Bring me an original song');
+  await pickNext(page, 'second-crow-act1', 'ask-vote-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ask-vote-1'));
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -112,8 +123,8 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
   await talkTo(page, content.secondCrow);
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )own-song( |$)/);
-  await pick(page, /I've got an original song/i);
-  await expect(conversation(page)).toContainText('You have my yes.', { timeout: 30_000 });
+  await pickNext(page, 'second-crow-act1', 'play-song-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'play-song-2'), { timeout: 30_000 });
   await expectReached(page, 'convince-edgar');
 });
 
@@ -128,8 +139,8 @@ test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ pag
   await talkTo(page, content.thirdCrow);
   await expect(conversation(page)).toHaveAccessibleName(content.thirdCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
-  await pick(page, /I've got the Mayor's official approval/i);
-  await expect(conversation(page)).toContainText("you've got my yes", { timeout: 30_000 });
+  await pickNext(page, 'third-crow-act1', 'show-approval-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'show-approval-1'), { timeout: 30_000 });
   await expectReached(page, 'convince-russell');
 });
 
@@ -140,10 +151,10 @@ test('Without the AI, the crows ask for their conditions and agree to the items 
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.secondCrow);
-  await expect(game(page)).toHaveAttribute('data-say', /an original song/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('second-crow', 'asked-for-song').line, { timeout: 15_000 });
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
   await useItemOn(page, content.brokenGuitar, content.thirdCrow);
-  await expect(game(page)).toHaveAttribute('data-say', /vouch for tourists/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('third-crow', 'asked-for-proof').line, { timeout: 15_000 });
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -187,12 +198,12 @@ test('Bob Marrow marks City Hall as the cat chats', async ({ page }) => {
   await atTheBar(page, {}, content.highStreet);
   await talkTo(page, BOB);
   await expect(conversation(page)).toHaveAccessibleName(BOB, { timeout: 30_000 });
-  await pick(page, /what's growing on your head/i);
-  await expect(conversation(page)).toContainText("Basil, thyme, a little mint.");
-  await expect(conversation(page)).not.toContainText('City Hall');
-  await pick(page, /mind if I busk here/i);
-  await expect(conversation(page)).toContainText('need a busking permit from City Hall');
-  await pick(page, /see you around/i);
+  await pickNext(page, 'bob-marrow-act1', 'herbs-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('bob-marrow-act1', 'herbs-1'));
+  await expect(conversation(page)).not.toContainText(nodeLine('bob-marrow-act1', 'busk-permit-1'));
+  await pickNext(page, 'bob-marrow-act1', 'busk-ask', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('bob-marrow-act1', 'busk-permit-1'));
+  await pickNext(page, 'bob-marrow-act1', null, 'start');
   await skipLines(page);
   await openMap(page);
   await expect(hotspot(page, content.places.cityHall)).toBeAttached();
@@ -205,11 +216,11 @@ test('The bartender and Bob Marrow without the AI', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheBar(page);
   await useItemOn(page, content.brokenGuitar, content.bartender);
-  await expect(game(page)).toHaveAttribute('data-say', /music shop on the High Street/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', knowledgeIn('shop-strings').line, { timeout: 15_000 });
   await atTheBar(page, {}, content.highStreet);
   await talkTo(page, BOB);
-  await pick(page, /mind if I busk here/i);
-  await pick(page, /see you around/i);
+  await pickNext(page, 'bob-marrow-act1', 'busk-ask', 'start');
+  await pickNext(page, 'bob-marrow-act1', null, 'start');
   await skipLines(page);
   await openMap(page);
   await expect(hotspot(page, content.places.cityHall)).toBeAttached();
@@ -231,16 +242,15 @@ test('The cop marks the map once it is handed to him', async ({ page }) => {
   await arrive(page);
   await talkTo(page, content.cop);
   await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
-  await pick(page, /show me how to get to The Three Crows/i);
-  await expect(conversation(page)).toContainText('hopeless with left and right');
-  await expect(conversation(page)).toContainText('Grab a free map from the stand');
-  await pick(page, /move along/i);
+  await pickNext(page, 'cop-act1', 'mark-map-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-1'));
+  await pickNext(page, 'cop-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await talkTo(page, content.cop);
-  await pick(page, /show me how to get to The Three Crows/i);
-  await expect(conversation(page)).toContainText('three little crows on it');
+  await pickNext(page, 'cop-act1', 'mark-map-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'has-map-mark'));
   await skipLines(page);
   await expect(conversation(page)).toBeHidden();
   await clickHotspot(page, content.wayOut);
@@ -255,7 +265,7 @@ test('Without the AI, the map handed to the cop', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await withAnUnmarkedMap(page);
   await useItemOn(page, content.mapItem, content.cop);
-  await expect(game(page)).toHaveAttribute('data-say', /three little crows on it/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', nodeLine('cop-act1', 'has-map-mark'), { timeout: 15_000 });
   await skipLines(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
@@ -303,17 +313,17 @@ test('The Mayor grants her approval when shown the flat key, and the hairbrush g
   test.setTimeout(120_000);
   await atTheMayors(page, ['broken-guitar', 'map', 'gutter-lane-key']);
   // Plucking a golden mane hair from her hairbrush gives mane-string directly.
-  await clickHotspot(page, /hairbrush/i);
+  await clickHotspot(page, hotspotNamed('mayors-office', 'hairbrush'));
   await skipLines(page);
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
   // Talking to the Mayor with the flat key grants mayors-approval.
   // Through her button: she stands behind her desk, which covers the middle of her.
   await talkTo(page, content.mayor);
   await expect(conversation(page)).toHaveAccessibleName(content.mayor, { timeout: 30_000 });
-  await pick(page, /I've got a key to a room on Gutter Lane/i);
-  await expect(game(page)).toHaveAttribute('data-say', /here is my seal/i, { timeout: 15_000 });
+  await pickNext(page, 'mayor-act1', 'm-give-seal', 'start');
+  await expect(game(page)).toHaveAttribute('data-say', nodeLine('mayor-act1', 'm-give-seal'), { timeout: 15_000 });
   await skipLines(page);
-  await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
+  await expect(inventoryItem(page, content.mayorsApproval)).toBeAttached({ timeout: 15_000 });
 });
 
 test('Without the AI, the Mayor grants her approval when shown the flat key', async ({ page }) => {
@@ -323,10 +333,10 @@ test('Without the AI, the Mayor grants her approval when shown the flat key', as
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheMayors(page, ['broken-guitar', 'map', 'gutter-lane-key']);
   // Through her button: she stands behind her desk, which covers the middle of her.
-  await holdItem(page, /key to gutter lane/i);
+  await holdItem(page, itemNamed('gutter-lane-key'));
   await talkTo(page, content.mayor);
-  await expect(game(page)).toHaveAttribute('data-say', /official seal/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('mayor', 'gave-mane').line, { timeout: 15_000 });
+  await expect(inventoryItem(page, content.mayorsApproval)).toBeAttached({ timeout: 15_000 });
 });
 
 test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hair', async ({ page }) => {
@@ -336,17 +346,17 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
   await inTheMusicShop(page, ['broken-guitar', 'map']);
   await clickHotspot(page, content.shopOwner);
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner, { timeout: 30_000 });
-  await pick(page, /can you fix my guitar/i);
-  await expect(game(page)).toHaveAttribute('data-say', /strong as wire/i, { timeout: 30_000 });
+  await pickNext(page, 'shop-owner-act1', 'p-take', 'start');
+  await expect(game(page)).toHaveAttribute('data-say', nodeLine('shop-owner-act1', 'p-take'), { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.repairTicket)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
 
   await inTheMusicShop(page, ['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true, 'mane-given': true });
   await clickHotspot(page, content.shopOwner);
-  await pick(page, /something strong as wire/i);
-  await expect(conversation(page)).toContainText("Twenty Punds and she's yours", { timeout: 30_000 });
-  await pick(page, /see you around/i);
+  await pickNext(page, 'shop-owner-act1', 'p-string-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('shop-owner-act1', 'p-string-already-here'), { timeout: 30_000 });
+  await pickNext(page, 'shop-owner-act1', null, 'start');
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await expectReached(page, 'new-string');
 });
@@ -358,8 +368,8 @@ test('Mr P. Ano hands back the strung guitar for twenty', async ({ page }) => {
   await inTheMusicShop(page, ['map', 'repair-ticket'], { 'guitar-at-shop': true, 'mane-given': true, 'guitar-strung': true });
   await clickHotspot(page, content.shopOwner);
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner, { timeout: 30_000 });
-  await pick(page, /here's the twenty Punds/i);
-  await expect(game(page)).toHaveAttribute('data-say', /it plays/i, { timeout: 30_000 });
+  await pickNext(page, 'shop-owner-act1', 'p-pay-branch', 'start');
+  await expect(game(page)).toHaveAttribute('data-say', linesOf(nodeIn('shop-owner-act1', 'a-pay-own'))[0]!, { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
@@ -374,13 +384,17 @@ test('Without the AI, the guitar and the hair brought to Mr P. Ano together', as
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inTheMusicShop(page, ['broken-guitar', 'map', 'mane-string', 'ingredient-money'], { 'mane-given': true });
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /what am I meant to string it with/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute(
+    'data-say',
+    linesOf(having(hotspotIn('music-shop', 'shop-owner').interactions, { has: 'mane-string' }))[0]!,
+    { timeout: 15_000 },
+  );
   await skipLines(page);
   await useItemOn(page, content.maneString, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /strung and in tune/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', triggerIn('shop-owner', 'strung-guitar').line, { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
-  await useItemOn(page, /^twenty punds$/i, content.shopOwner);
+  await useItemOn(page, itemNamed('ingredient-money'), content.shopOwner);
   await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expectReached(page, 'fix-guitar');
 });
@@ -413,10 +427,11 @@ test('The bartender when the AI is out for the day', async ({ page }) => {
   await expect(conversation(page)).toContainText(/resting for today/i);
   await expect(conversation(page)).toContainText('You can still show or ask for what you need.');
   await expect(conversation(page).getByRole('textbox')).toBeHidden();
-  await conversation(page).getByRole('button', { name: 'Could I get a Milktini?' }).click();
+  const serveMilk = triggerIn('bartender', 'serve-milk');
+  await conversation(page).getByRole('button', { name: serveMilk.ask }).click();
   // What it sets off is said in the chat drawer (dialogue spec, "One place for a chat").
-  await expect(game(page)).toHaveAttribute('data-say', /one house milktini/i, { timeout: 15_000 });
-  await expect(conversation(page)).toContainText(/one house milktini/i);
+  await expect(game(page)).toHaveAttribute('data-say', serveMilk.line, { timeout: 15_000 });
+  await expect(conversation(page)).toContainText(serveMilk.line);
 });
 
 test('The backend out of reach', async ({ page }) => {
@@ -469,41 +484,50 @@ test('Ordering milk', async ({ page }) => {
   await talkToBartender(page);
   await say(page, 'Could I get a glass of milk?');
   await expect(conversation(page)).toContainText('Purr-fectly chilled');
-  expect(asked.at(-1)?.state?.story?.carrying).toContain('Broken guitar');
+  expect(asked.at(-1)?.state?.story?.carrying).toContain(itemText('broken-guitar'));
   expect(asked.at(-1)?.state?.fired).toEqual([]);
   // Once fired, it is told as fired, and her conversation goes on.
   await say(page, 'Lovely, thanks.');
   await expect.poll(() => asked.at(-1)?.state?.fired).toEqual(['bartender/serve-milk']);
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   // The inventory is inert during a conversation, out of the accessibility tree until it ends.
-  await expect(inventoryItem(page, /milktini/i)).toBeAttached();
-  await clickItem(page, /milktini/i);
-  await expect(game(page)).toHaveAttribute('data-say', /signature drink/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /milktini/i)).toHaveCount(0);
+  const milktini = itemNamed('glass-of-milk');
+  await expect(inventoryItem(page, milktini)).toBeAttached();
+  await clickItem(page, milktini);
+  await expect(game(page)).toHaveAttribute(
+    'data-say',
+    linesOf(having(itemIn('glass-of-milk').onUse, { set: 'drank-milk' }))[0]!,
+    { timeout: 15_000 },
+  );
+  await expect(inventoryItem(page, milktini)).toHaveCount(0);
 });
 
 test('Milk without the AI', async ({ page }) => {
   // Requirement: Milk at the bar, and Never silent while a character holds what you need. The
   // player's AI turns for the day are used up: her Milktini can still be ordered, said as written.
   test.setTimeout(90_000);
+  const serveMilk = triggerIn('bartender', 'serve-milk');
+  const milktini = itemNamed('glass-of-milk');
   await stubDialogue(page, withoutTheModel('The bartender flicks her tail: busy night, kid.', 'turns'));
   await inThePub(page, []);
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
-  await conversation(page).getByRole('button', { name: 'Could I get a Milktini?' }).click();
-  await expect(game(page)).toHaveAttribute('data-say', /one house milktini/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /milktini/i)).toBeAttached();
+  await conversation(page).getByRole('button', { name: serveMilk.ask }).click();
+  await expect(game(page)).toHaveAttribute('data-say', serveMilk.line, { timeout: 15_000 });
+  await expect(inventoryItem(page, milktini)).toBeAttached();
   // A repeat order: no second glass. (She may still have the job to offer, so the talk can go on.)
   await skipLines(page);
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/busy night, kid/i);
-  await expect(conversation(page).getByRole('button', { name: /Milktini/ })).toHaveCount(0);
-  await expect(inventoryItem(page, /milktini/i)).toHaveCount(1);
+  await expect(conversation(page).getByRole('button', { name: serveMilk.ask })).toHaveCount(0);
+  await expect(inventoryItem(page, milktini)).toHaveCount(1);
 });
 
 const BILLY = /^billy gruff$/i;
 /** The kitchen's dirty plate, which Billy Gruff licks clean, by its name. */
-const PLATE = 'Dirty plate';
+const PLATE = itemText('dirty-plate');
+const MAP = itemText('map');
+const LICKED_PLATE = triggerIn('pub-regular-goat', 'licked-plate').line as string;
 
 test('Show mid-chat fires a trigger without the AI judging it', async ({ page }) => {
   // Requirement: Showing a character an item. In the middle of a chat with Billy Gruff, whom the AI
@@ -518,7 +542,7 @@ test('Show mid-chat fires a trigger without the AI judging it', async ({ page })
       ...(body.fired !== undefined && { fired: body.fired }),
     });
     if (body.reply === null && !body.showing) return { line: '', options: OPTIONS, ended: false };
-    if (body.showing === 'Map') return { line: "A map? I'd only eat it. I'm not a travel agent.", options: OPTIONS, ended: false };
+    if (body.showing === MAP) return { line: "A map? I'd only eat it. I'm not a travel agent.", options: OPTIONS, ended: false };
     if (body.showing === PLATE) return { line: 'Now that is a plate worth meeting.', options: OPTIONS, ended: false };
     return { line: 'Got anything on you to eat?', options: OPTIONS, ended: false };
   });
@@ -531,10 +555,10 @@ test('Show mid-chat fires a trigger without the AI judging it', async ({ page })
   // Show an unrelated item: in-character reaction, no fire.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await page.screenshot({ path: test.info().outputPath('show-tray.png') });
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: MAP }).click();
   await expect(conversation(page)).toContainText('not a travel agent');
   await expect(inventoryItem(page, PLATE)).toBeAttached();
-  expect(asked.at(-1)).toEqual({ reply: null, showing: 'Map' });
+  expect(asked.at(-1)).toEqual({ reply: null, showing: MAP });
 
   // Show the plate: fires licked-plate deterministically even though the stub never returns `fired`.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
@@ -555,7 +579,7 @@ test('Show mid-chat works with the AI off', async ({ page }) => {
   await expect(conversation(page)).toContainText('show me what you have got');
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: PLATE }).click();
-  await expect(conversation(page)).toContainText('Cleaner than the day it was made.');
+  await expect(conversation(page)).toContainText(LICKED_PLATE);
   await expect(inventoryItem(page, PLATE)).toHaveCount(0, { timeout: 15_000 });
 });
 
@@ -571,8 +595,8 @@ test('Show unrelated item mid-chat with the AI off says its noUse line and keeps
 
   // Show an unrelated item: Map's noUse line appears, nothing fires, and the chat stays open.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
-  await expect(conversation(page)).toContainText("I don't think it's lost.");
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: MAP }).click();
+  await expect(conversation(page)).toContainText(itemIn('map').noUse);
   await expect(inventoryItem(page, PLATE)).toBeAttached();
   await expect(conversation(page)).not.toContainText('The conversation is over.');
   await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
@@ -580,6 +604,6 @@ test('Show unrelated item mid-chat with the AI off says its noUse line and keeps
   // The chat continues: showing the plate next still fires licked-plate.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: PLATE }).click();
-  await expect(conversation(page)).toContainText('Cleaner than the day it was made.');
+  await expect(conversation(page)).toContainText(LICKED_PLATE);
   await expect(inventoryItem(page, PLATE)).toHaveCount(0, { timeout: 15_000 });
 });

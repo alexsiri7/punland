@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, game, seedSave } from './play';
+import { clickHotspot, content, continueGame, game, hotspotNamed, seedSave } from './play';
 
 // Acceptance tests for Band Stage — the physical, walkable 3D rehearsal & soundcheck space
 // accessed from the Phone Home Screen (`phone-map`).
@@ -30,13 +30,13 @@ test('Phone Home Screen opens Band Stage and returns via the Phone signpost', as
   await expect(page.locator('.goals-band-arrange')).toHaveCount(0);
 
   // Open Band Stage from the Phone Home Screen tile.
-  await clickHotspot(page, 'Band Stage');
+  await clickHotspot(page, hotspotNamed('phone-map', 'band-stage'));
   await expect(game(page)).toHaveAttribute('data-scene', 'band-stage');
   await expect(page.locator('.band-stage-ui')).toBeVisible();
   await expect(page.locator('.band-dock-title')).toContainText('THE WHISKERS · SOUNDCHECK');
 
   // Phone signpost returns cleanly to the Phone Home Screen without any modal blocking it.
-  await clickHotspot(page, 'Phone Home Screen');
+  await clickHotspot(page, hotspotNamed('band-stage', 'phone'));
   await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
   await expect(page.locator('.band-stage-ui')).toBeHidden();
 });

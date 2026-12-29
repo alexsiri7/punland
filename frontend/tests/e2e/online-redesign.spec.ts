@@ -1,5 +1,16 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
+import {
+  characterPattern,
+  choiceText,
+  clickHotspot,
+  continueGame,
+  game,
+  hotspotNamed,
+  hotspotText,
+  nodeLine,
+  seedSave,
+  skipLines,
+} from './play';
 
 test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', async ({ page }) => {
   test.slow();
@@ -24,17 +35,19 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await page.screenshot({ path: 'test-results/online-phone-map.png' });
 
   // 2. Cookie-Bridge: runs in the chat drawer (not a modal), Reject escalates without Leave, Accept gives deadpan Cookie and crosses to Bird Place
-  await clickHotspot(page, 'The Bird Place');
+  await clickHotspot(page, hotspotNamed('phone-map', 'bird-place'));
   await expect(game(page)).toHaveAttribute('data-scene', 'cookie-bridge', { timeout: 15_000 });
   const chat = page.locator('.dialogue');
   await expect(chat).toBeVisible({ timeout: 15_000 });
   await expect(chat.getByRole('button', { name: 'Leave' })).toBeHidden();
-  await expect(chat.getByRole('button', { name: /Reject all/i })).toBeVisible({ timeout: 20_000 });
+  const reject1 = choiceText('cookie-badger-talk', 'round-2a', 'choice-1');
+  const accept2 = choiceText('cookie-badger-talk', 'accepted', 'choice-2');
+  await expect(chat.getByRole('button', { name: reject1 })).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: 'test-results/online-cookie-bridge.png' });
-  await chat.getByRole('button', { name: /Reject all/i }).click();
-  await expect(chat.getByRole('button', { name: /give me the cookie/i })).toBeVisible({ timeout: 25_000 });
-  await expect(chat).toContainText(/47 Trusted Baking Partners/i);
-  await chat.getByRole('button', { name: /give me the cookie/i }).click();
+  await chat.getByRole('button', { name: reject1 }).click();
+  await expect(chat.getByRole('button', { name: accept2 })).toBeVisible({ timeout: 25_000 });
+  await expect(chat).toContainText(nodeLine('cookie-badger-talk', 'round-2b'));
+  await chat.getByRole('button', { name: accept2 }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'feed', { timeout: 25_000 });
   // Billy Gruff admires the phone, and the chat with him opens (Alex, 2026-12-22).
   const leaveBilly = async () => {
@@ -42,7 +55,7 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
       await skipLines(page);
       await expect(chat.getByRole('button', { name: 'Leave' })).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 40_000 });
-    await expect(chat).toContainText(/Billy Gruff|Grumpy goat/);
+    await expect(chat).toHaveAccessibleName(characterPattern('pub-regular-goat'));
     await chat.getByRole('button', { name: 'Leave' }).click();
     await expect(chat).toBeHidden();
   };
@@ -52,7 +65,7 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await page.screenshot({ path: 'test-results/online-bird-place-before.png' });
 
   // Create Band Page -> Taz Devil whirlwind builds the corner!
-  await clickHotspot(page, 'Empty plot');
+  await clickHotspot(page, hotspotNamed('feed', 'create-page'));
   const naming = page.getByRole('dialog', { name: 'Name your band' });
   await naming.getByLabel('Band name').fill('The Alley Cats');
   await naming.getByRole('button', { name: 'Save' }).click();
@@ -65,14 +78,14 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await page.screenshot({ path: 'test-results/online-bird-place.png' });
 
   // Click Moon in upper-right sky -> transforms into Sun & bright Day Mode; click Sun -> back to Moon & Night!
-  await clickHotspot(page, 'Moon');
+  await clickHotspot(page, hotspotNamed('feed', 'moon'));
   await expect(game(page)).toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
   await expect(page.locator('[data-hotspot="sun"]')).toBeAttached();
   await expect(page.locator('[data-hotspot="moon"]')).toHaveCount(0);
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/online-bird-place-day.png' });
   await skipLines(page);
-  await clickHotspot(page, 'Sun');
+  await clickHotspot(page, hotspotNamed('feed', 'sun'));
   await expect(game(page)).not.toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
   await expect(page.locator('[data-hotspot="moon"]')).toBeAttached();
 });
@@ -94,31 +107,33 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/online-doomscroll.png' });
   // Clicking a scrolling station walks Paws directly beside where it currently is on the belt and faces it
+  const suggestedName = hotspotText('timeline', 'suggested');
+  const hashtagName = hotspotText('timeline', 'hashtag');
   await expect
     .poll(async () => {
-      const b = await page.getByRole('button', { name: 'Suggested for you', exact: true }).boundingBox();
+      const b = await page.getByRole('button', { name: suggestedName, exact: true }).boundingBox();
       return b !== null && b.x > 250 && b.x < 1000;
     }, { timeout: 15_000 })
     .toBe(true);
   // The belt keeps moving under the pointer (playtest 2026-12-22), so it is clicked where it is now
   // rather than waiting for it to hold still, as clickHotspot does.
-  const station = await page.getByRole('button', { name: 'Suggested for you', exact: true }).boundingBox();
+  const station = await page.getByRole('button', { name: suggestedName, exact: true }).boundingBox();
   if (!station) throw new Error('the station has gone');
   await page.mouse.click(station.x + station.width / 2, station.y + station.height / 2);
-  await expect(page.getByText(/Suggested for you/i).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(suggestedName).first()).toBeVisible({ timeout: 15_000 });
   // Nor does it stop while Paws reads it (playtest 2026-12-26): every station scrolls on under the line.
   // Read in the page, the line and the station in the same frame: round trips to a slow-drawing page
   // can outlast the line.
   await page.waitForFunction(
-    () => {
+    (label) => {
       if (!document.querySelector('#game')?.getAttribute('data-say')) return false;
-      const box = document.querySelector('#game button[data-hotspot][aria-label="Hashtag"]')?.getBoundingClientRect();
+      const box = document.querySelector(`#game button[data-hotspot][aria-label="${label}"]`)?.getBoundingClientRect();
       if (!box?.width) return false;
       const seen = window as unknown as { beltFrom?: number };
       seen.beltFrom ??= box.x;
       return Math.abs(box.x - seen.beltFrom) > 10;
     },
-    undefined,
+    hashtagName,
     { timeout: 15_000 },
   );
   await page.screenshot({ path: 'test-results/online-doomscroll-inspect.png' });
@@ -135,7 +150,7 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
   await page.goto('/');
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'photo-booth');
-  await clickHotspot(page, 'Filters');
+  await clickHotspot(page, hotspotNamed('photo-booth', 'filters'));
   const filterDialog = page.getByRole('dialog', { name: /filter/i });
   await expect(filterDialog).toBeVisible({ timeout: 15_000 });
   await filterDialog.getByRole('button', { name: /Coffee/i }).click();
@@ -163,7 +178,7 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/online-inbox-act3.png' });
   // Walk to the right side of the lounge so the SEEN CRT eyes visibly track Paws across the room
-  await clickHotspot(page, 'Typing');
+  await clickHotspot(page, hotspotNamed('inbox', 'typing'));
   await page.waitForTimeout(1400);
   await page.screenshot({ path: 'test-results/online-inbox-eyes-right.png' });
 

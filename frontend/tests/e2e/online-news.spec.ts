@@ -3,6 +3,7 @@ import {
   clickHotspot,
   continueGame,
   game,
+  hotspotNamed,
   seedSave,
   skipLines,
   worlds,
@@ -54,7 +55,7 @@ test("Only what comes after the first visit flashes, until it is looked at, and 
   // In another online room, the phone flashes while the feed's news is unseen (Alex, 2026-12-21).
   await phone.click();
   await expect(game(page)).toHaveAttribute("data-scene", "phone-map");
-  await clickHotspot(page, "Trending");
+  await clickHotspot(page, hotspotNamed("phone-map", "trending"));
   // The cat walks the width of the phone to it first, then the room loads.
   await expect(game(page)).toHaveAttribute("data-scene", "trending", {
     timeout: 20_000,

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, continueGame, game, openInventory, seedSave } from './play';
+import { clickHotspot, continueGame, game, hotspotNamed, itemNamed, openInventory, seedSave } from './play';
 
 // Acceptance test for instant photos (schema 1.98, Alex 2026-12-21: "When Starchy takes a picture,
 // we should see the instax on screen, and it goes into the inventory").
@@ -18,17 +18,18 @@ test("Starchy's photo of the paw print comes out as an instant print and goes in
   } as never);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'high-street');
-  await clickHotspot(page, /police tape/i);
+  await clickHotspot(page, hotspotNamed('high-street', 'police-tape'));
   await expect(game(page)).toHaveAttribute('data-scene', 'flat', { timeout: 30_000 });
-  await clickHotspot(page, /red puddle/i);
+  await clickHotspot(page, hotspotNamed('flat', 'beet-print'));
   await expect(game(page)).toHaveAttribute('data-photo', 'pictures/detectives-office/paw-print.webp', { timeout: 30_000 });
-  const print = page.getByRole('dialog', { name: /photo: the paw print/i });
+  const printName = itemNamed('photo-paw-print');
+  const print = page.getByRole('dialog', { name: printName });
   await expect(print).toBeVisible();
   await page.waitForTimeout(3000);
   await page.screenshot({ path: '/tmp/punland-instant-print.png' });
   await print.getByRole('button', { name: 'Into the bag' }).click();
   await expect(game(page)).toHaveAttribute('data-photo', '');
   await openInventory(page);
-  await expect(page.getByRole('button', { name: /photo: the paw print/i }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: printName }).first()).toBeVisible();
   await page.screenshot({ path: '/tmp/punland-instant-bag.png' });
 });

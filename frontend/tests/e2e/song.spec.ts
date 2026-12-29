@@ -9,7 +9,10 @@ import {
   continueGame,
   game,
   hotspot,
+  hotspotNamed,
   inventoryItem,
+  knowledgeIn,
+  memoryNamed,
   seedSave,
   serveBundle,
   tuneStoryBundle,
@@ -22,7 +25,7 @@ import {
 // is the one he sings on the stage.
 
 /** The Act 1 memories the cat has made by the night the dog sang his song, by name in the dream. */
-const MEMORIES = [/^the night coach$/i, /^the last string$/i, /^the stolen song$/i];
+const MEMORIES = [memoryNamed('mem-coach'), memoryNamed('mem-last-string'), memoryNamed('mem-stolen-song')];
 
 /** In the dream the night the dog sang the cat's song, writing in the songbook. */
 async function dreaming(page: Page): Promise<void> {
@@ -39,7 +42,7 @@ async function dreaming(page: Page): Promise<void> {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
-  await clickHotspot(page, /^giant songbook$/i);
+  await clickHotspot(page, hotspotNamed('dream', 'songbook'));
   await expect(game(page)).toHaveAttribute('data-song', 'picking', { timeout: 30_000 });
 }
 
@@ -93,7 +96,7 @@ test('The cat ponders while the song is written', async ({ page }) => {
   await addThree(page);
   const thought = page.locator('.speech.speech-pondering');
   await expect(thought).toBeVisible({ timeout: 30_000 });
-  await expect(thought).toHaveText(/^the night coach…$/i, { timeout: 10_000 });
+  await expect(thought).toHaveText(`${knowledgeIn('mem-coach').memory.name}…`, { timeout: 10_000 });
   await expect(game(page)).toHaveAttribute('data-player-animation', 'curious');
   await page.screenshot({ path: test.info().outputPath('dream-pondering.png') });
   answer();
@@ -130,7 +133,7 @@ test('The dreamed song is sung on the stage', async ({ page }) => {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-cue', 'off');
-  await useItemOn(page, content.ownSong, /^stage$/i);
+  await useItemOn(page, content.ownSong, hotspotNamed('holding-pen', 'stage'));
   await expect(game(page)).toHaveAttribute('data-say', '"Line one of mine / line two of mine"', { timeout: 60_000 });
 });
 

@@ -63,10 +63,155 @@ interface GoalData {
   goals?: GoalData[];
 }
 
-/** Act 1's goal tree, depth first: what the goals panel lists, once a goal is shown. */
-const act1Goals: GoalData[] = (function walk(goals: GoalData[]): GoalData[] {
+/** Every goal in acts.json, depth first. */
+const allGoals: GoalData[] = (function walk(goals: GoalData[]): GoalData[] {
   return goals.flatMap((goal) => [goal, ...walk(goal.goals ?? [])]);
-})(acts.acts.find((act: { id: string }) => act.id === '1').goals);
+})(acts.acts.flatMap((act: { goals?: GoalData[] }) => act.goals ?? []));
+
+type Json = Record<string, any>;
+
+function found<T>(it: T | undefined, what: string): T {
+  if (it === undefined) throw new Error(`The story has no ${what}`);
+  return it;
+}
+
+const matches = (value: unknown, part: unknown): boolean =>
+  typeof part === 'object' && part !== null
+    ? typeof value === 'object' && value !== null && Object.entries(part).every(([k, v]) => matches((value as Json)[k], v))
+    : value === part;
+
+/** A room's content file, read from frontend/src/content/rooms/<room>.json. */
+export const roomData = (room: string): Json => contentFile(`rooms/${room}.json`);
+
+/** A room's hint text, read from its content file. */
+export const roomHint = (room: string): string => found(roomData(room).hint, `hint in room ${room}`);
+
+/** A hotspot in `room`, by id. */
+export const hotspotIn = (room: string, id: string): Json =>
+  found((roomData(room).hotspots as Json[]).find((h) => h.id === id), `hotspot ${room}/${id}`);
+
+/** A hotspot's name in `room`, by id. */
+export const hotspotText = (room: string, id: string): string => hotspotIn(room, id).name as string;
+
+/** A hotspot's name in `room`, by id, as a whole-name pattern. */
+export const hotspotNamed = (room: string, id: string): RegExp => named(hotspotText(room, id));
+
+/** An item's entry in items.json, by id. */
+export const itemIn = (id: string): Json => found(items.items[id], `item ${id}`);
+
+/** An item's name in items.json, by id. */
+export const itemText = (id: string): string => itemIn(id).name as string;
+
+/** An item's name in items.json, by id, as a whole-name pattern. */
+export const itemNamed = (id: string): RegExp => named(itemText(id));
+
+/** A world's entry in worlds.json, by id. */
+export const worldIn = (id: string): Json =>
+  found((contentFile('worlds.json').worlds as Json[]).find((w) => w.id === id), `world ${id}`);
+
+/** A character's entry in characters.json, by id. */
+export const characterIn = (id: string): Json =>
+  found((contentFile('characters.json').characters as Json[]).find((c) => c.id === id), `character ${id}`);
+
+/** A character's name (or stranger description, when present) as a pattern. */
+export const characterPattern = (id: string): RegExp => {
+  const c = characterIn(id);
+  const parts = [c.name, ...(c.stranger ? [c.stranger] : [])].map((s: string) =>
+    s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  );
+  return new RegExp(`^(${parts.join('|')})$`, 'i');
+};
+
+/** Escapes `text` for a case-insensitive RegExp match. */
+export const asPattern = (text: string): RegExp => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+/** The first `{ prompt, options }` effect in a content object. */
+export function promptOf(part: unknown): { prompt: string; options: { text: string; effects?: Json[] }[] } {
+  const find = (value: unknown): { prompt: string; options: { text: string; effects?: Json[] }[] } | undefined => {
+    if (typeof value !== 'object' || value === null) return undefined;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const hit = find(item);
+        if (hit) return hit;
+      }
+      return undefined;
+    }
+    const obj = value as Json;
+    if (typeof obj.prompt === 'string' && Array.isArray(obj.options)) return obj as { prompt: string; options: { text: string; effects?: Json[] }[] };
+    for (const v of Object.values(obj)) {
+      const hit = find(v);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  return found(find(part), `prompt in ${JSON.stringify(part)?.slice(0, 200)}`);
+}
+
+/** A trigger of `character` in characters.json, by id. */
+export const triggerIn = (character: string, id: string): Json =>
+  found((characterIn(character).triggers as Json[] | undefined)?.find((t) => t.id === id), `trigger ${character}/${id}`);
+
+/** A knowledge entry in knowledge.json, by id. */
+export const knowledgeIn = (id: string): Json =>
+  found((contentFile('knowledge.json').knowledge as Json[]).find((k) => k.id === id), `knowledge ${id}`);
+
+/** A memory's display name in knowledge.json, by id, as a whole-name pattern. */
+export const memoryNamed = (id: string): RegExp => named(found(knowledgeIn(id).memory?.name, `memory ${id}`));
+
+/** The first of `list` (interactions, onStart, onUse) with each of `parts` among its `when` conditions and `effects`. */
+export function having(list: readonly Json[] | undefined, ...parts: readonly object[]): Json {
+  return found(
+    list?.find((it) => parts.every((part) => [...(it.when ?? []), ...(it.effects ?? [])].some((e) => matches(e, part)))),
+    `entry with ${JSON.stringify(parts)}`,
+  );
+}
+
+/** Every `say` and `caption` string in a content object, in order. */
+export function linesOf(part: unknown): string[] {
+  const collect = (value: unknown): string[] => {
+    if (typeof value !== 'object' || value === null) return [];
+    if (Array.isArray(value)) return value.flatMap(collect);
+    return Object.entries(value).flatMap(([key, v]) =>
+      (key === 'say' || key === 'caption') && typeof v === 'string'
+        ? [v.replaceAll('{protagonist}', PROTAGONIST.name)]
+        : collect(v),
+    );
+  };
+  const lines = collect(part);
+  found(lines[0], `line in ${JSON.stringify(part)?.slice(0, 200)}`);
+  return lines;
+}
+
+/** The text of a written conversation's choice option leading to `next` (null ends the chat), as a pattern. */
+export function choiceText(conversationId: string, next: string | null, nodeId?: string): RegExp {
+  const nodes = (contentFile(`conversations/${conversationId}.json`).nodes as Json[]).filter(
+    (n) => n.type === 'choice' && (nodeId === undefined || n.id === nodeId),
+  );
+  const option = nodes.flatMap((n) => n.options as Json[]).find((o) => o.next === next);
+  const text = found(option?.text as string | undefined, `choice to ${JSON.stringify(next)} in ${conversationId}`);
+  return new RegExp(text.replaceAll('{protagonist}', PROTAGONIST.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+}
+
+/** A node in a written conversation, by id. */
+export function nodeIn(conversationId: string, nodeId: string): Json {
+  return found(
+    (contentFile(`conversations/${conversationId}.json`).nodes as Json[]).find((n) => n.id === nodeId),
+    `node ${nodeId} in ${conversationId}`,
+  );
+}
+
+/** The text of a line node in a written conversation. */
+export function nodeLine(conversationId: string, nodeId: string): string {
+  return found(nodeIn(conversationId, nodeId).text as string | undefined, `line node ${nodeId} in ${conversationId}`).replaceAll(
+    '{protagonist}',
+    PROTAGONIST.name,
+  );
+}
+
+/** Picks a reply of a written conversation by its target node id (null ends the chat). */
+export async function pickNext(page: Page, conversationId: string, next: string | null, nodeId?: string): Promise<void> {
+  await pick(page, choiceText(conversationId, next, nodeId));
+}
 
 /**
  * The public interface the acceptance tests for spec change #1 play the game through
@@ -110,50 +255,60 @@ export const content = {
   /** Outside The Three Crows, up the road from the coach station. */
   opening: 'opening',
   /** The coach of the Arrival, in the coach station only while it stands at its bay. */
-  coach: /^coach$/i,
-  mapStand: /^map stand$/i,
-  departures: /departures board/i,
+  coach: hotspotNamed('coach-station', 'coach'),
+  mapStand: hotspotNamed('coach-station', 'map-stand'),
+  departures: hotspotNamed('coach-station', 'board'),
   /** The coach station's way out: it opens the map, the only way between the outdoor places. */
-  wayOut: /^way out$/i,
+  wayOut: hotspotNamed('coach-station', 'road'),
   /** The map item, and the room using it opens, with its marked places and the way to close it. */
-  mapItem: /^map$/i,
+  mapItem: itemNamed('map'),
   map: 'map',
   places: {
-    coachStation: /^coach station$/i,
-    pub: /^the three crows$/i,
-    highStreet: /^high street$/i,
-    cityHall: /^city hall$/i,
+    coachStation: hotspotNamed('map', 'coach-station'),
+    pub: hotspotNamed('map', 'pub'),
+    highStreet: hotspotNamed('map', 'high-street'),
+    cityHall: hotspotNamed('map', 'mayors-office'),
   },
   pubInterior: /pub/,
-  pubDoor: /door/i,
+  pubDoor: new RegExp(
+    `^(${[hotspotText('opening', 'door'), hotspotText('pub', 'door'), hotspotText('music-shop', 'door')]
+      .map((s) => s.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|')})$`,
+    'i',
+  ),
   /** City Hall's grand door in to the Mayor, its own door out, and the Mayor's door back to it. */
-  mayorsDoor: /^mayor's office$/i,
-  cityHallExit: /^exit to town$/i,
-  backToCityHall: /^back to city hall$/i,
+  mayorsDoor: hotspotNamed('city-hall', 'mayors-door'),
+  cityHallExit: hotspotNamed('city-hall', 'door'),
+  backToCityHall: hotspotNamed('mayors-office', 'door'),
   /** A thing to look at: the departures board in the coach station, the chalkboard outside the pub. */
-  board: /tonight|board/i,
+  board: new RegExp(`${hotspotIn('coach-station', 'board').name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|${hotspotIn('opening', 'board').name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
   /** The beetroot cop outside the coach station: the first character to talk to. */
-  cop: /cop/i,
+  cop: named(characterNamed('cop')),
   /** The High Street's room id, and the music shop's. */
   highStreet: 'high-street',
   musicShopRoom: 'music-shop',
   /** The Song Master's flyer, pinned on the Co-op's noticeboard: something the cat can pick up. */
-  lessonFlyer: /song master's flyer/i,
+  lessonFlyer: itemNamed('lesson-flyer'),
   /** The Co-op on the High Street, its room id, and its noticeboard, where the flyer is pinned. */
-  coOp: /^the co-op$/i,
+  coOp: hotspotNamed('high-street', 'co-op-door'),
   coOpRoom: 'co-op',
-  noticeboard: /^noticeboard$/i,
-  intercom: /intercom/i,
+  noticeboard: hotspotNamed('co-op', 'noticeboard'),
+  intercom: hotspotNamed('high-street', 'intercom'),
   // Just a door until the lesson flyer names whose it is.
-  flatDoor: /^(door|song master's door)$/i,
-  songMaster: /song master$/i,
-  musicShop: /music shop/i,
+  flatDoor: new RegExp(
+    `^(${[hotspotIn('high-street', 'flat-door').name, ...((hotspotIn('high-street', 'flat-door').names ?? []).map((n: { name: string }) => n.name))]
+      .map((s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|')})$`,
+    'i',
+  ),
+  songMaster: named(characterNamed('song-master')),
+  musicShop: hotspotNamed('high-street', 'shop'),
   strings: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'strings').name),
   shopOwner: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'shop-owner').name),
   /** The last pack of strings on the music shop's rack, which the dog buys. */
   lastString: named(musicShop.hotspots.find((h: { id: string }) => h.id === 'last-string').name),
-  mayor: /^the mayor$/i,
-  brokenGuitar: /broken guitar/i,
+  mayor: named(characterNamed('mayor')),
+  brokenGuitar: itemNamed('broken-guitar'),
   maneString: named(items.items['mane-string'].name),
   /** What Mr P. Ano gives for the broken guitar left with him to mend. */
   repairTicket: named(items.items['repair-ticket'].name),
@@ -161,15 +316,15 @@ export const content = {
   masterSong: named(items.items['master-song'].name),
   mayorsApproval: named(items.items['mayors-approval'].name),
   /** The guitar Mr P. Ano mends with the mane string: a working guitar. */
-  guitar: /^guitar$/i,
-  ownSong: /my own song/i,
+  guitar: itemNamed('guitar'),
+  ownSong: itemNamed('own-song'),
   /** The bartender in the pub interior: she lets slip what she knows as the cat chats. */
-  bartender: new RegExp(`bartender|${characterNamed('bartender')}`, 'i'),
+  bartender: new RegExp(`bartender|${characterNamed('bartender')}|${(characterIn('bartender').stranger ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'),
   /** The Three Crows behind the bar, in the order of their conditions. */
-  sherylCaw: /sheryl caw/i,
-  secondCrow: /edgar allan caw/i,
-  thirdCrow: /russell caw/i,
-  wallOfFame: /wall of fame/i,
+  sherylCaw: named(characterNamed('sheryl-caw')),
+  secondCrow: named(characterNamed('second-crow')),
+  thirdCrow: named(characterNamed('third-crow')),
+  wallOfFame: hotspotNamed('pub', 'fame'),
   /** In the dream once the dog has sung the Song Master's song in the Holding Pen: the cat writes his own. */
   dreamSong: named(contentFile('rooms/dream.json').hotspots.find((h: { id: string }) => h.id === 'stolen-song').name),
   /**
@@ -199,11 +354,16 @@ export const content = {
   outsidePub: { x: 705, y: 590 },
 };
 
-/** An Act 1 goal's name, read from the content, as a whole-name pattern. */
+/** A goal's name, read from the content. */
+export function goalText(id: string): string {
+  const foundGoal = allGoals.find((goal) => goal.id === id);
+  if (!foundGoal) throw new Error(`no goal ${id}`);
+  return foundGoal.name;
+}
+
+/** A goal's name, read from the content, as a whole-name pattern. */
 export function goalNamed(id: string): RegExp {
-  const found = act1Goals.find((goal) => goal.id === id);
-  if (!found) throw new Error(`no Act 1 goal ${id}`);
-  return named(found.name);
+  return named(goalText(id));
 }
 
 export const game = (page: Page): Locator => page.locator('#game');
@@ -394,10 +554,10 @@ export async function toOutsidePub(page: Page): Promise<void> {
   // Fresh off the coach the cop's chat is open, a written one: asked where the musicians play, he
   // names The Three Crows (`crows-named`). Then the cat moves along.
   // Only while finding out where musicians play is open.
-  if (await goal(page, /^find out where musicians play$/i).count()) {
-    await pick(page, /where do the musicians play/i);
-    await expect(goal(page, /^find the way to the three crows$/i)).toBeAttached({ timeout: 20_000 });
-    await pick(page, /move along/i);
+  if (await goal(page, goalNamed('ask-around')).count()) {
+    await pickNext(page, 'cop-act1', 'crows-where');
+    await expect(goal(page, goalNamed('reach-crows'))).toBeAttached({ timeout: 20_000 });
+    await pickNext(page, 'cop-act1', null);
     await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
     await skipLines(page);
   }
@@ -1003,8 +1163,6 @@ export function tuneStoryBundle(): Bundle {
   const version = `${SUPPORTED_SCHEMA.major}.${SUPPORTED_SCHEMA.minor}`;
   return { manifest: manifest('tune-story', 'Tune Story', version, worlds.worlds[0]!.id, json), json, models };
 }
-
-type Json = Record<string, any>;
 
 /**
  * A small second game, The Lighthouse: one world, one room on the jetty with a tide table to

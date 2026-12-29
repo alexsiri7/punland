@@ -2,15 +2,21 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
+  characterPattern,
+  choiceText,
   clickHotspot,
   content,
   continueGame,
   conversation,
   enterPub,
   game,
+  hotspotIn,
   inventoryItem,
+  itemText,
+  linesOf,
   lookFor,
-  pick,
+  nodeLine,
+  pickNext,
   playerPosition,
   seedSave,
   startOutsidePub,
@@ -84,17 +90,18 @@ test('Picking an option that shows an item', async ({ page }) => {
   // Requirement: Options that leave or show. An option may hold up an item the cat carries as he
   // says it, so the character never has to ask to see it.
   const turns: { reply: string | null; showing?: string }[] = [];
+  const brokenGuitar = itemText('broken-guitar');
   await stubDialogue(page, (body) => {
     turns.push({ reply: body.reply, ...(body.showing !== undefined && { showing: body.showing }) });
     if (body.showing) return reply('Strings gone. Shame.');
-    return reply('', { options: [{ text: "Here's my broken guitar", show: 'Broken guitar' }, { text: 'Nice pub.' }] });
+    return reply('', { options: [{ text: "Here's my broken guitar", show: brokenGuitar }, { text: 'Nice pub.' }] });
   });
   await talkToBartender(page);
   const show = conversation(page).getByRole('button', { name: /Here's my broken guitar/ });
-  await expect(show).toContainText('(Show: Broken guitar)');
+  await expect(show).toContainText(`(Show: ${brokenGuitar})`);
   await show.click();
   await expect(conversation(page)).toContainText('Strings gone. Shame.');
-  expect(turns).toEqual([{ reply: null }, { reply: "Here's my broken guitar", showing: 'Broken guitar' }]);
+  expect(turns).toEqual([{ reply: null }, { reply: "Here's my broken guitar", showing: brokenGuitar }]);
 });
 
 test('Picking an option that leaves', async ({ page }) => {
@@ -165,11 +172,11 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await continueGame(page);
   await talkTo(page, content.cop);
   await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
-  await pick(page, /where do the musicians play/i);
-  await expect(conversation(page)).toContainText('The Three Crows. Pub up the road.');
-  await pick(page, /show me how to get to The Three Crows/i);
-  await expect(conversation(page)).toContainText("Grab a free map from the stand by the exit and I'll mark it.");
-  await pick(page, /move along/i);
+  await pickNext(page, 'cop-act1', 'crows-where', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'crows-where'));
+  await pickNext(page, 'cop-act1', 'mark-map-branch', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-1'));
+  await pickNext(page, 'cop-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   expect(turns).toBe(0);
 });
@@ -215,7 +222,7 @@ test('What a turn tells of the game', async ({ page }) => {
         carrying: ['broken-guitar', 'map'],
         picked_up: ['map'],
         fired: [],
-        story: { carrying: ['Broken guitar', 'Map'] },
+        story: { carrying: [itemText('broken-guitar'), itemText('map')] },
       },
     },
   ]);
@@ -233,19 +240,19 @@ test('Talking to a crow', async ({ page }) => {
   test.setTimeout(300_000);
   await startOutsidePub(page);
   await enterPub(page);
-  for (const [crow, ask, answer, goodbye] of [
-    [content.sherylCaw, /I'd like to play here/i, 'All three of us have to say yes', /leave you to your drink/i],
-    [content.secondCrow, /what do I need to do to get your yes/i, 'Bring me an original song', /see you around/i],
-    [content.thirdCrow, /what do I need to do to get your yes/i, 'you need to be a local', /see you around/i],
+  for (const [crow, conv, next, answerNode] of [
+    [content.sherylCaw, 'sheryl-caw-act1', 'rules-1', 'rules-1'],
+    [content.secondCrow, 'second-crow-act1', 'ask-vote-branch', 'ask-vote-1'],
+    [content.thirdCrow, 'third-crow-act1', 'ask-vote-branch', 'ask-vote-1'],
   ] as const) {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
-    await pick(page, ask);
-    await expect(conversation(page)).toContainText(answer, { timeout: 15_000 });
+    await pickNext(page, conv, next, 'start');
+    await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 15_000 });
     // Sheryl's rules leave the cat with replies of their own; the others' answers go back to the first ones.
-    if (crow === content.sherylCaw) await pick(page, /^\d*\W*got it/i);
-    await pick(page, goodbye);
+    if (crow === content.sherylCaw) await pickNext(page, conv, 'start', 'rules-c1');
+    await pickNext(page, conv, null, 'start');
     await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   }
 });
@@ -272,7 +279,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   const box = (await vivienne.boundingBox())!;
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 45_000 });
-  await expect(conversation(page).getByRole('button', { name: /leave you to your drink/i })).toBeVisible({ timeout: 15_000 });
+  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible({ timeout: 15_000 });
   const closeUp = await game(page).getAttribute('data-close-up');
   expect(closeUp).toBe('sheryl-caw');
   const at = await playerPosition(page);
@@ -291,7 +298,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   expect(asked).toEqual([]);
 
   // Leaving gives the room back: Vivienne can be talked to now.
-  await pick(page, /leave you to your drink/i);
+  await pickNext(page, 'sheryl-caw-act1', null, 'start');
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
@@ -300,7 +307,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(vivienne).toBeVisible({ timeout: 15_000 });
   await vivienne.focus();
   await page.keyboard.press('Enter');
-  await expect(conversation(page)).toHaveAccessibleName(/vivienne vulpes|grey fox/i);
+  await expect(conversation(page)).toHaveAccessibleName(characterPattern('pub-patron-grey-fox'));
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   expect(asked).toEqual(['pub-patron-grey-fox']);
 });
@@ -331,7 +338,7 @@ test('AI unavailable', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(conversation(page)).toBeHidden();
   await clickHotspot(page, content.wallOfFame);
-  await expect(game(page)).toHaveAttribute('data-say', /wall of fame/i);
+  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('pub', 'fame'))[0]!);
 });
 
 test('Limit reached', async ({ page }) => {
@@ -346,5 +353,5 @@ test('Limit reached', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(conversation(page)).toBeHidden();
   await clickHotspot(page, content.wallOfFame);
-  await expect(game(page)).toHaveAttribute('data-say', /wall of fame/i);
+  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('pub', 'fame'))[0]!);
 });

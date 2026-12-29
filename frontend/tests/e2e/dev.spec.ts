@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+  ARRIVAL,
   arrive,
+  asPattern,
   bundleUrl,
   clickHotspot,
   content,
@@ -10,7 +12,12 @@ import {
   enterPub,
   expectReached,
   game,
+  goalNamed,
+  goalText,
+  hotspotText,
   inventoryItem,
+  itemNamed,
+  itemText,
   lighthouse,
   openInventory,
   openMap,
@@ -43,14 +50,14 @@ test('Carrying anything', async ({ page }) => {
     expect(side!.x).toBeGreaterThanOrEqual(scene!.x + scene!.width - 1);
   }).toPass();
   const items = page.getByRole('region', { name: 'Dev: items' });
-  const box = items.getByRole('checkbox', { name: 'Milktini' });
+  const box = items.getByRole('checkbox', { name: itemText('glass-of-milk') });
   await expect(box).not.toBeChecked();
   await box.check();
   await openInventory(page);
-  await expect(inventoryItem(page, /milktini/i)).toBeVisible();
+  await expect(inventoryItem(page, itemNamed('glass-of-milk'))).toBeVisible();
   await page.keyboard.press('Escape');
   await box.uncheck();
-  await expect(inventoryItem(page, /milktini/i)).toHaveCount(0);
+  await expect(inventoryItem(page, itemNamed('glass-of-milk'))).toHaveCount(0);
   // Remembered: on again after a reload.
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -66,14 +73,14 @@ test('Opening places on the map and reaching objectives', async ({ page }) => {
   await page.getByRole('region', { name: 'Dev: items' }).getByRole('checkbox', { name: content.mapItem }).check();
   await devTab(page, 'Map');
   const places = page.getByRole('region', { name: 'Dev: places on the map' });
-  const pub = places.getByRole('checkbox', { name: 'The Three Crows' });
+  const pub = places.getByRole('checkbox', { name: hotspotText('map', 'pub') });
   await expect(pub).not.toBeChecked();
   await pub.check();
   await devTab(page, 'Goals');
   const objectives = page.getByRole('region', { name: 'Dev: objectives' });
-  await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
+  await objectives.getByRole('checkbox', { name: goalText('meet-crows') }).check();
   await expectReached(page, 'meet-crows');
-  await expect(objectives.getByRole('checkbox', { name: /Convince Sheryl Caw/ })).toBeVisible();
+  await expect(objectives.getByRole('checkbox', { name: goalNamed('convince-sheryl') })).toBeVisible();
   await page.screenshot({ path: 'test-results/dev-mode-places.png' });
   await openMap(page);
   await clickHotspot(page, content.places.pub);
@@ -118,13 +125,13 @@ test('Going from one tab to another', async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const items = page.getByRole('region', { name: 'Dev: items' });
   const back = page.locator('.dev-steps button').first();
-  await expect(items.getByRole('checkbox', { name: 'Amp manual' })).toBeVisible();
-  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toHaveCount(0);
+  await expect(items.getByRole('checkbox', { name: itemText('amp-manual') })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: itemText('pumpkin') })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/dev-mode-tabs.png' });
   const act = page.getByRole('combobox', { name: 'Show' });
   await act.selectOption({ label: 'Act 3' });
-  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toBeVisible();
-  await expect(items.getByRole('checkbox', { name: 'Amp manual' })).toHaveCount(0);
+  await expect(items.getByRole('checkbox', { name: itemText('pumpkin') })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: itemText('amp-manual') })).toHaveCount(0);
   await devTab(page, 'Goals');
   await page.screenshot({ path: 'test-results/dev-mode-tabs-act3.png' });
   await devTab(page, 'Band');
@@ -267,26 +274,28 @@ test('Stepping back in a cutscene', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   const dev = page.getByRole('button', { name: /^Dev mode/ });
   await dev.click({ timeout: 30_000 });
+  const firstLine = ARRIVAL[0]!;
+  const lastLine = ARRIVAL[ARRIVAL.length - 1]!;
   const say = (text: string | RegExp) => expect(game(page)).toHaveAttribute('data-say', text, { timeout: 30_000 });
-  await say(/I want to be a star/);
+  await say(lastLine);
   // Any step is one click away in the list, however far back.
   await page.getByRole('tab', { name: 'Lines' }).click();
   const list = page.getByRole('region', { name: 'Dev: lines' });
-  await list.getByRole('button', { name: 'Go to: Punland! Finally here!' }).click();
-  await say('Punland! Finally here!');
+  await list.getByRole('button', { name: `Go to: ${firstLine}` }).click();
+  await say(firstLine);
   const speech = page.locator('.speech');
   // Longer than the line is up for as it plays: it is held.
   await page.waitForTimeout(4_000);
   await expect(speech).toBeVisible();
-  await expect(list.locator('[aria-current=step]')).toContainText('Punland! Finally here!');
+  await expect(list.locator('[aria-current=step]')).toContainText(firstLine);
   await expect(page.getByRole('button', { name: 'Skip the cutscene' })).toBeHidden();
   await page.screenshot({ path: 'test-results/dev-step-back-line.png' });
   // On again to a later one, and back with the key.
-  await list.getByRole('button', { name: /^Go to: .*I want to be a star/ }).click();
-  await say(/I want to be a star/);
+  await list.getByRole('button', { name: asPattern(`Go to: ${lastLine}`) }).click();
+  await say(lastLine);
   await page.screenshot({ path: 'test-results/dev-step-back-on.png' });
-  await list.getByRole('button', { name: 'Go to: Punland! Finally here!' }).click();
-  await say('Punland! Finally here!');
+  await list.getByRole('button', { name: `Go to: ${firstLine}` }).click();
+  await say(firstLine);
   // The coach is still at the stop, on the beats before it drives off.
   await page.keyboard.press(',');
   await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach goes/);
@@ -295,7 +304,7 @@ test('Stepping back in a cutscene', async ({ page }) => {
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: 'test-results/dev-step-back-coach.png' });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await say('Punland! Finally here!');
+  await say(firstLine);
   await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
 });
 

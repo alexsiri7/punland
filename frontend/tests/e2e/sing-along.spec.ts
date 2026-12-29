@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, game, seedSave } from './play';
+import { clickHotspot, content, continueGame, game, hotspotNamed, seedSave } from './play';
 
 // Acceptance tests for openspec/specs/scenes/spec.md, "Singing along": the stadium's crowd sings
 // with the cat, and sings the chorus back as the camera pulls back over the whole stadium.
@@ -22,7 +22,7 @@ test('The stadium sings along', async ({ page }) => {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 30_000 });
-  await clickHotspot(page, /^stage$/i);
+  await clickHotspot(page, hotspotNamed('stadium', 'stage'));
   await expect(game(page)).toHaveAttribute('data-say', '"Line one of mine / line two of mine"', { timeout: 60_000 });
   await expect(game(page)).toHaveAttribute('data-clips', /(^| )crowd:sing( |$)/);
   // The last verse comes back from the crowd as the camera pulls back, and it sings on.

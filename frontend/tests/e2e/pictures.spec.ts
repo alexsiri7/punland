@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, game, seedSave } from './play';
+import { clickHotspot, content, continueGame, game, hotspotIn, linesOf, seedSave } from './play';
 
 // The picture view (presentation/ui/picture.ts): looking at The Three Crows' Wall of Fame zooms in
 // on its band pictures, each whole and still while its line is the caption. A click,
@@ -25,10 +25,10 @@ test('Looking at the Wall of Fame opens its pictures, and Escape closes them', a
   await lookAtTheWall(page);
   await expect(game(page)).toHaveAttribute('data-picture', /^pictures\/pub\/fame-.+\.webp$/);
   const caption = view(page).locator('.picture-caption');
-  await expect(caption).toHaveText(/wall of fame/i);
+  await expect(caption).toHaveText(linesOf(hotspotIn('pub', 'fame'))[0]!);
   await expect(view(page).locator('img').last()).toHaveJSProperty('complete', true);
   expect(await view(page).locator('img').last().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2048);
-  await expect(view(page)).toHaveAccessibleName(/wall of fame/i);
+  await expect(view(page)).toHaveAccessibleName(content.wallOfFame);
   await page.screenshot({ path: test.info().outputPath('wall-of-fame-zoomed.png') });
 
   // "." moves on to the next line, and with it the next picture.
@@ -56,9 +56,7 @@ test('While the pictures are open, clicks on the room are ignored, and a click g
   const at = await game(page).getAttribute('data-player');
   // The bartender's spot, under the view: the click closes the view and nothing else.
   const bartender = await page.evaluate(() => {
-    const button = document.querySelector<HTMLElement>(
-      '[aria-label="Hotspots"] button[aria-label="Bartender"], [aria-label="Hotspots"] button[aria-label="Nina"]',
-    );
+    const button = document.querySelector<HTMLElement>('[aria-label="Hotspots"] button[data-hotspot="bartender"]');
     const box = button?.getBoundingClientRect();
     return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
   });

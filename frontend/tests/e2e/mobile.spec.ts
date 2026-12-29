@@ -7,9 +7,14 @@ import {
   continueGame,
   conversation,
   game,
+  having,
   holdItem,
   hotspot,
+  hotspotIn,
   inventoryItem,
+  itemIn,
+  linesOf,
+  nodeLine,
   skipLines,
   pointUntilHovered,
   playerPosition,
@@ -270,15 +275,20 @@ test('Opening the map with a tap', async ({ page }) => {
   await tapHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await skipLines(page);
+  const unmarkedMapLine = linesOf(
+    (itemIn('map').onUse as { when?: unknown[] }[]).find(
+      (u) => JSON.stringify(u.when) === JSON.stringify([{ world: 'street' }, { not: { flag: 'crows-marked' } }]),
+    ),
+  )[0]!;
   await tapItem(page, content.mapItem);
-  await expect(game(page)).toHaveAttribute('data-say', /^A map's no use/);
+  await expect(game(page)).toHaveAttribute('data-say', unmarkedMapLine);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
   await skipLines(page);
   // The cop marks it, handed over by touch.
   await holdItem(page, content.mapItem, 'tap');
   await expect(page.locator('.inventory-held')).toBeVisible();
   await tapHotspot(page, content.cop);
-  await expect(game(page)).toHaveAttribute('data-say', /three little crows on it/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', nodeLine('cop-act1', 'has-map-mark'), { timeout: 15_000 });
   await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
   // Something else held: a tap on the map still opens it.
@@ -367,9 +377,9 @@ test('Naming a hotspot on a touch screen', async ({ page }) => {
   // while the character walks to it.
   await turn(page, 'sideways');
   await arrive(page);
-  await tapHotspot(page, /departures board/i);
-  await expect(game(page)).toHaveAttribute('data-hover', /departures board/i, { timeout: 1_000 });
-  await expect(page.locator('.ui-bar-name')).toHaveText(/departures board/i);
+  await tapHotspot(page, content.departures);
+  await expect(game(page)).toHaveAttribute('data-hover', content.departures, { timeout: 1_000 });
+  await expect(page.locator('.ui-bar-name')).toHaveText(content.departures);
 });
 
 test('A finger-sized target', async ({ page }) => {
@@ -577,7 +587,7 @@ test('Held sideways: the Wall of Fame zooms in, and a tap goes back', async ({ p
   await tapHotspot(page, content.wallOfFame);
   const view = page.locator('.picture-view');
   await expect(view).toBeVisible({ timeout: 15_000 });
-  await expect(view.locator('.picture-caption')).toHaveText(/wall of fame/i);
+  await expect(view.locator('.picture-caption')).toHaveText(linesOf(hotspotIn('pub', 'fame'))[0]!);
   const leave = await view.getByRole('button', { name: 'Leave' }).boundingBox();
   expect(leave?.height).toBeGreaterThanOrEqual(44);
   const scene = await page.locator('#game canvas').boundingBox();

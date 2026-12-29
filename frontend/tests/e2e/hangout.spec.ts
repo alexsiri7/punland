@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, game, seedSave, talkTo } from './play';
+import { clickHotspot, content, continueGame, game, hotspotNamed, seedSave, talkTo } from './play';
 
 // Acceptance tests for Greenroom Park — the physical, walkable Online Musicians' Hangout
 // accessed from the Phone Home Screen (`phone-map`).
@@ -26,11 +26,11 @@ test('Phone Home Screen opens Greenroom Park and returns via the Phone signpost'
   await expect(page.locator('.hangout-toggle')).toHaveCount(0);
 
   // Open Greenroom Park from the Phone Home Screen tile.
-  await clickHotspot(page, 'Greenroom Park');
+  await clickHotspot(page, hotspotNamed('phone-map', 'greenroom'));
   await expect(game(page)).toHaveAttribute('data-scene', 'greenroom');
 
   // Phone signpost returns cleanly to the Phone Home Screen.
-  await clickHotspot(page, 'Phone Home Screen');
+  await clickHotspot(page, hotspotNamed('greenroom', 'phone'));
   await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
 });
 
