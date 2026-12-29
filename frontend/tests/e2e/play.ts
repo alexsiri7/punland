@@ -148,6 +148,12 @@ export const presetText = (id: string): string =>
 export const worldIn = (id: string): Json =>
   found((contentFile('worlds.json').worlds as Json[]).find((w) => w.id === id), `world ${id}`);
 
+/** A world's name in worlds.json, by id. */
+export const worldText = (id: string): string => nonEmpty(worldIn(id).name, `name on world ${id}`);
+
+/** A world's name in worlds.json, by id, as a whole-name pattern. */
+export const worldNamed = (id: string): RegExp => named(worldText(id));
+
 /** A character's entry in characters.json, by id. */
 export const characterIn = (id: string): Json =>
   found((contentFile('characters.json').characters as Json[]).find((c) => c.id === id), `character ${id}`);
@@ -161,29 +167,28 @@ export const characterPattern = (id: string): RegExp => {
   return anyNamed(c.name, c.stranger);
 };
 
+/** First plain object in a content tree matching `test`, depth-first. */
+function firstNode(value: unknown, test: (node: Json) => boolean): Json | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  if (!Array.isArray(value) && test(value as Json)) return value as Json;
+  for (const child of Object.values(value)) {
+    const hit = firstNode(child, test);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 /** The first `{ prompt, options }` effect in a content object, with placeholders filled. */
 export function promptOf(
   part: unknown,
   bandName?: string,
 ): { prompt: string; options: { text: string; effects?: Json[] }[] } {
-  const find = (value: unknown): { prompt: string; options: { text: string; effects?: Json[] }[] } | undefined => {
-    if (typeof value !== 'object' || value === null) return undefined;
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        const hit = find(item);
-        if (hit) return hit;
-      }
-      return undefined;
-    }
-    const obj = value as Json;
-    if (typeof obj.prompt === 'string' && Array.isArray(obj.options)) return obj as { prompt: string; options: { text: string; effects?: Json[] }[] };
-    for (const v of Object.values(obj)) {
-      const hit = find(v);
-      if (hit) return hit;
-    }
-    return undefined;
-  };
-  const hit = found(find(part), `prompt in ${JSON.stringify(part)?.slice(0, 200)}`);
+  const hit = found(
+    firstNode(part, (o) => typeof o.prompt === 'string' && Array.isArray(o.options)) as
+      | { prompt: string; options: { text: string; effects?: Json[] }[] }
+      | undefined,
+    `prompt in ${JSON.stringify(part)?.slice(0, 200)}`,
+  );
   const prompt = fillLine(nonEmpty(hit.prompt, 'prompt text'), bandName);
   if (hit.options.length === 0) throw new Error(`The story has no options in prompt "${prompt}"`);
   return {
@@ -197,24 +202,8 @@ export function promptOf(
 
 /** The first `announce` text in a content object, with placeholders filled. */
 export function announceOf(part: unknown, bandName?: string): string {
-  const find = (value: unknown): string | undefined => {
-    if (typeof value !== 'object' || value === null) return undefined;
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        const hit = find(item);
-        if (hit !== undefined) return hit;
-      }
-      return undefined;
-    }
-    const obj = value as Json;
-    if (typeof obj.announce === 'string' && obj.announce.trim() !== '') return obj.announce;
-    for (const v of Object.values(obj)) {
-      const hit = find(v);
-      if (hit !== undefined) return hit;
-    }
-    return undefined;
-  };
-  return fillLine(nonEmpty(find(part), `announce in ${JSON.stringify(part)?.slice(0, 200)}`), bandName);
+  const hit = firstNode(part, (o) => typeof o.announce === 'string' && o.announce.trim() !== '');
+  return fillLine(nonEmpty(hit?.announce as string | undefined, `announce in ${JSON.stringify(part)?.slice(0, 200)}`), bandName);
 }
 
 /** A trigger of `character` in characters.json, by id. */

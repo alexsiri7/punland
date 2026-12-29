@@ -302,7 +302,7 @@ test('Opening the map with a tap', async ({ page }) => {
   await tapHotspot(page, content.places.coachStation);
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation, { timeout: 15_000 });
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 15_000 });
-  await page.getByRole('button', { name: 'Map', exact: true }).tap();
+  await page.getByRole('button', { name: content.mapItem, exact: true }).tap();
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('map-opened-by-tap.png') });
   await tapHotspot(page, content.places.pub);

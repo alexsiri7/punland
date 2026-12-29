@@ -5,6 +5,7 @@ import {
   arrive,
   asPattern,
   bundleUrl,
+  characterPattern,
   characterText,
   clickHotspot,
   content,
@@ -260,7 +261,7 @@ test('Having a chat again', async ({ page }) => {
       if (!(await said.isVisible())) await page.keyboard.press('.');
       await expect(said).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 60_000 });
-  await talkTo(page, /^tina turnip$/i);
+  await talkTo(page, characterPattern('tina-turnip'));
   await answered(1);
   await conversation(page).getByRole('button', { name: /I am going to be a star/ }).click();
   await answered(2);
@@ -305,10 +306,11 @@ test('Stepping back in a cutscene', async ({ page }) => {
   await list.getByRole('button', { name: `Go to: ${firstLine}` }).click();
   await say(firstLine);
   // The coach is still at the stop, on the beats before it drives off.
+  const coach = hotspotText('coach-station', 'coach');
   await page.keyboard.press(',');
-  await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach goes/);
+  await expect(list.locator('[aria-current=step]')).toContainText(`${coach} goes`);
   await page.keyboard.press(',');
-  await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach moves/);
+  await expect(list.locator('[aria-current=step]')).toContainText(`${coach} moves`);
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: 'test-results/dev-step-back-coach.png' });
   await page.getByRole('button', { name: 'Play', exact: true }).click();

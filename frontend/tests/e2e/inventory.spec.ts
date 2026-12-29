@@ -136,7 +136,7 @@ test('Opening the map from the bar', async ({ page }) => {
   // bag opens it, and so does M; the map stays in the bag too.
   await seedSave(page, markedMapSave);
   await continueGame(page);
-  const mapButton = page.getByRole('button', { name: 'Map', exact: true });
+  const mapButton = page.getByRole('button', { name: content.mapItem, exact: true });
   await expect(mapButton).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('map-button.png') });
   await bag(page).click();
@@ -156,7 +156,7 @@ test('No map yet', async ({ page }) => {
   await seedSave(page, { ...markedMapSave, inventory: { items: ['broken-guitar'], pickedUp: [] } });
   await continueGame(page);
   await expect(bag(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Map', exact: true })).toBeHidden();
+  await expect(page.getByRole('button', { name: content.mapItem, exact: true })).toBeHidden();
   await page.keyboard.press('m');
   await page.waitForTimeout(500);
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);

@@ -2,6 +2,7 @@ import { expect, test } from './fixtures';
 import {
   type Bundle,
   bundleUrl,
+  characterText,
   conversation,
   game,
   hotspot,
@@ -20,6 +21,7 @@ test.use({ actionTimeout: 15_000 });
 type Json = Record<string, any>;
 
 const STRANGER = 'Badger in a flat cap';
+const BADGER = characterText('pub-regular-badger');
 
 function strangersBundle(): Bundle {
   const bundle = tuneStoryBundle();
@@ -59,28 +61,28 @@ test('Talking to someone for the first time', async ({ page }) => {
   await stubDialogue(page, () => ({ line: 'Evening, young fella.', options: [{ text: 'Evening.' }], ended: false }));
   await inThePub(page);
   await expect(hotspot(page, STRANGER)).toHaveCount(1);
-  await expect(hotspot(page, 'Stew Brock')).toHaveCount(0);
+  await expect(hotspot(page, BADGER)).toHaveCount(0);
   await hotspot(page, STRANGER).focus();
   await expect(game(page)).toHaveAttribute('data-hover', STRANGER);
   await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(STRANGER, { timeout: 15_000 });
   await expect(conversation(page)).toContainText('Evening, young fella.');
-  await expect(conversation(page)).not.toContainText('Stew Brock');
+  await expect(conversation(page)).not.toContainText(BADGER);
 });
 
 test('Hearing the name', async ({ page }) => {
   // Requirement: Strangers until they say their name — by name once a line says it, also after resuming.
   test.setTimeout(120_000);
-  await stubDialogue(page, () => ({ line: "Name's Stew Brock. Pull up a stool.", options: [{ text: 'Evening.' }], ended: false }));
+  await stubDialogue(page, () => ({ line: `Name's ${BADGER}. Pull up a stool.`, options: [{ text: 'Evening.' }], ended: false }));
   await inThePub(page);
   await talkToBadger(page, STRANGER);
-  await expect(conversation(page)).toHaveAccessibleName('Stew Brock', { timeout: 15_000 });
+  await expect(conversation(page)).toHaveAccessibleName(BADGER, { timeout: 15_000 });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(hotspot(page, 'Stew Brock')).toHaveCount(1);
+  await expect(hotspot(page, BADGER)).toHaveCount(1);
 
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: 30_000 });
   await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 30_000 });
-  await expect(hotspot(page, 'Stew Brock')).toHaveCount(1);
+  await expect(hotspot(page, BADGER)).toHaveCount(1);
   await expect(hotspot(page, STRANGER)).toHaveCount(0);
 });

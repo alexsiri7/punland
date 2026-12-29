@@ -51,7 +51,7 @@ test('Greenroom Park shows qualitative musician cards and recruits approaching m
   await expect(page.locator('.hangout-toggle')).toHaveCount(0);
 
   // Clicking a non-approaching musician (Hare Styles) opens their compact card with qualitative pills (zero digits).
-  await talkTo(page, 'Hare Styles');
+  await talkTo(page, hotspotNamed('greenroom', 'hare-styles'));
   const dialog = page.locator('#hangout-dialog');
   await expect(dialog).toBeVisible();
   const hareCard = dialog.locator('[data-musician="hare-styles"]');
@@ -67,7 +67,7 @@ test('Greenroom Park shows qualitative musician cards and recruits approaching m
   await expect(dialog).toBeHidden();
 
   // Clicking an approaching musician (Elvis Parsley) opens their card with instrument picker + Recruit button.
-  await talkTo(page, 'Elvis Parsley');
+  await talkTo(page, hotspotNamed('greenroom', 'elvis-parsley'));
   await expect(dialog).toBeVisible();
   const elvisCard = dialog.locator('[data-musician="elvis-parsley"]');
   await expect(elvisCard).toBeVisible();

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
+  characterPattern,
   clickHotspot,
   clickItem,
   content,
@@ -170,7 +171,7 @@ test('Without the AI, the Mayor\'s approval shown to Russell', async ({ page }) 
   await expectReached(page, 'convince-russell');
 });
 
-const BOB = /^bob marrow$/i;
+const BOB = characterPattern('bob-marrow');
 
 /** In the pub (or `room`), all three crows talked to, the pub marked on the map: what the bartender's and Bob Marrow's hints need. */
 async function atTheBar(page: Page, flags: Record<string, boolean> = {}, room = 'pub'): Promise<void> {
@@ -527,7 +528,7 @@ test('Milk without the AI', async ({ page }) => {
   await expect(inventoryItem(page, milktini)).toHaveCount(1);
 });
 
-const BILLY = /^billy gruff$/i;
+const BILLY = characterPattern('pub-regular-goat');
 /** The kitchen's dirty plate, which Billy Gruff licks clean, by its name. */
 const PLATE = itemText('dirty-plate');
 const MAP = itemText('map');

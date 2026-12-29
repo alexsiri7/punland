@@ -85,8 +85,9 @@ describe('domain/hangout', () => {
   it('says Ozzy wants something brought without naming it, and maps Kurt sold-out to a qualitative pill', () => {
     const state = act2State();
     const ozzyReqs = qualitativeRequirements(content, state, 'ozzy-owlsbourne');
+    const cookieName = nonEmpty(content.items['browser-cookie']?.name, 'item browser-cookie');
     expect(ozzyReqs).toContain('Wants something you could bring');
-    expect(ozzyReqs.join(' ')).not.toMatch(/cookie/i);
+    expect(ozzyReqs.join(' ').toLowerCase()).not.toContain(cookieName.toLowerCase());
 
     const soldOutState = act2State({
       flags: { 'online-open': true, 'sold-out': true },
@@ -127,9 +128,9 @@ describe('domain/hangout', () => {
       [[{ stat: 'looks' as never, atLeast: 50 }], 'More stage presence'],
       [[{ stat: 'instruments' as never, atLeast: 3 }], 'Better gear'],
       [[{ bandSize: { atLeast: 2 } }], 'Bigger band'],
-      [[{ has: 'browser-cookie' as never }], 'Needs Cookie'],
-      [[{ inBand: 'bob-marrow' as CharacterId }], 'Wants Bob Marrow in band'],
-      [[{ not: { inBand: 'ozzy-owlsbourne' as CharacterId } }], "Won't play with Ozzy Owlsbourne"],
+      [[{ has: 'browser-cookie' as never }], `Needs ${nonEmpty(content.items['browser-cookie']?.name, 'item browser-cookie')}`],
+      [[{ inBand: 'bob-marrow' as CharacterId }], `Wants ${nonEmpty(content.characters['bob-marrow']?.name, 'character bob-marrow')} in band`],
+      [[{ not: { inBand: 'ozzy-owlsbourne' as CharacterId } }], `Won't play with ${nonEmpty(content.characters['ozzy-owlsbourne']?.name, 'character ozzy-owlsbourne')}`],
       [[{ not: { showNight: true } }], 'Not on show night'],
       [[{ bandNamed: true }], 'Name your band'],
       [[{ songs: { atLeast: 1 } }], 'Write a song first'],

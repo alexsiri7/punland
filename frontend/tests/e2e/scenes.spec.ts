@@ -225,7 +225,7 @@ test('The map', async ({ page }) => {
   await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
   await expect(hotspot(page, content.places.cityHall)).toHaveCount(0);
   // No sign to close it by: the Map button beside the bag, pressed again.
-  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  await page.getByRole('button', { name: content.mapItem, exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 
   await clickHotspot(page, content.wayOut);
@@ -313,7 +313,7 @@ test('The crowd watches the stage', async ({ page }) => {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
-  for (const name of [/^sheryl caw$/i, content.bartender]) await expect(hotspot(page, name)).toBeAttached();
+  for (const name of [content.sherylCaw, content.bartender]) await expect(hotspot(page, name)).toBeAttached();
 });
 
 test('The rival plays his song on stage', async ({ page }) => {
@@ -626,7 +626,9 @@ test('The High Street, by the map', async ({ page }) => {
   for (const name of [content.musicShop, content.intercom]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
-  await expect(hotspot(page, /three crows|city hall/i)).toHaveCount(0);
+  for (const name of [content.places.pub, content.places.cityHall]) {
+    await expect(hotspot(page, name)).toHaveCount(0);
+  }
   await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
   await lookToward(page, content.coOp, 'right');
   await talkTo(page, content.coOp);

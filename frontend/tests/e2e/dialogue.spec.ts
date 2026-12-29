@@ -193,12 +193,13 @@ test('What a turn tells of the game', async ({ page }) => {
     return reply('Simply the best coach stop in town.');
   });
   await arrive(page);
-  await talkTo(page, /^tina turnip$/i);
+  const tina = characterPattern('tina-turnip');
+  await talkTo(page, tina);
   await expect(conversation(page)).toContainText('Simply the best', { timeout: 30_000 });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
-  await talkTo(page, /^tina turnip$/i);
+  await talkTo(page, tina);
   await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => asked).toHaveLength(2);
   const state = {

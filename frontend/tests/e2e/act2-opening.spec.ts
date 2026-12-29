@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures';
 import {
   clickHotspot,
+  content,
   continueGame,
   conversation,
   game,
@@ -16,6 +17,7 @@ import {
   stubDialogue,
   useItemOn,
   worldIn,
+  worldNamed,
   worlds,
 } from './play';
 
@@ -77,16 +79,16 @@ test("Online opens the morning after the phone, and the cat can't leave the pub 
   await seedSave(page, closingUp({ flags: { 'cleared-closing-pint-long': false, 'scarf-boxed': true, 'online-open': true, 'dream-open': true }, items: ['found-phone'] }) as never);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
-  await expect(worlds(page).getByRole('button', { name: /online/i })).toBeDisabled();
+  await expect(worlds(page).getByRole('button', { name: worldNamed('online') })).toBeDisabled();
   // Not out by the map, nor off into a dream (the stairs and kitchen: tests/unit/content/act2-opening-night.test.ts).
-  await page.getByRole('button', { name: /^map$/i }).click();
+  await page.getByRole('button', { name: content.mapItem, exact: true }).click();
   await expect(game(page)).toHaveAttribute(
     'data-say',
     lineAt(having(itemIn('map').onUse, { act: '2' }, { not: { goal: 'help-close' } }), 0),
     { timeout: 20_000 },
   );
   await skipLines(page);
-  await worlds(page).getByRole('button', { name: /dream/i }).click();
+  await worlds(page).getByRole('button', { name: worldNamed('dream') }).click();
   await expect(game(page)).toHaveAttribute(
     'data-say',
     lineAt(having(worldIn('dream').press, { act: '2' }, { not: { goal: 'help-close' } }), 0),

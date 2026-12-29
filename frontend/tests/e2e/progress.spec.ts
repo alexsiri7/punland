@@ -33,6 +33,7 @@ import {
   skipLines,
   startOutsidePub,
   statText,
+  worldNamed,
   stats,
   stubDialogue,
   stubSaves,
@@ -125,7 +126,7 @@ test('Continue drops what the content no longer has', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
   await expect(inventoryItem(page, content.brokenGuitar)).toBeAttached();
   await expect(inventory(page).getByRole('listitem', { includeHidden: true })).toHaveCount(1);
-  await worlds(page).getByRole('button', { name: 'Dream' }).click();
+  await worlds(page).getByRole('button', { name: worldNamed('dream') }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'dream');
 });
 
