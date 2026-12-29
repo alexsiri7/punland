@@ -74,8 +74,8 @@ export function scatterHeads(count: number, middle: boolean, random: () => numbe
  * With cards (schema 1.74) the photos are shuffled and scattered, strings run photo to photo,
  * nothing snaps, and the cards (the conclusions) are never shown: the story tells them; once every photo is strung "Tell the story" asks the board's teller
  * (`backend.tellStory`, else the board's own lines), whose story shows on the board: told right,
- * "That's it!" and Go on closes it; told wrong, Try again snaps the
- * strings that don't belong off.
+ * "That's it!" and Go on closes it; told wrong, Try again snaps every
+ * string off, right or wrong.
  */
 export function createStringsView(
   doc: Document,

@@ -238,7 +238,7 @@ export type Command =
    * the board's own `right` or `wrong` lines are told instead.
    */
   | { type: 'storyTold'; lines: string[] | null }
-  /** After a deduction board's wrong story (schema 1.74), the player tries again: the strings that don't belong come off. */
+  /** After a deduction board's wrong story (schema 1.74), the player starts again: every string comes off. */
   | { type: 'retryStrings' }
   /**
    * From the Online Musicians' Hangout: recruits a free musician whose join deal is ready,

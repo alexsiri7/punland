@@ -1026,23 +1026,22 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'storyTold':
       return storyTold(state, command.lines, events);
     case 'retryStrings': {
-      // A wrong story told, the strings that don't belong snap off and the right ones stay up, so
-      // the player goes on from what they had worked out.
+      // A wrong story told, every string snaps off, right ones too (Alex 2026-12-29): keeping the
+      // right ones up would tell the player which they were.
       const board = state.connecting;
       if (!board?.cards || board.solved || !board.telling?.lines) return state;
-      const cardOf = (photo: string) => board.links.find((link) => link.includes(photo))?.find((id) => id !== photo);
-      const belongs = ([a, b]: readonly [string, string]) => cardOf(a) !== undefined && cardOf(a) === cardOf(b);
-      const strung = (board.strung ?? []).filter(belongs);
-      for (const pair of board.strung ?? []) if (!belongs(pair)) events.push({ type: 'stringSnapped', a: pair[0], b: pair[1] });
+      for (const [a, b] of board.strung ?? []) events.push({ type: 'stringSnapped', a, b });
       const { telling: _told, ...rest } = board;
-      return { ...state, connecting: { ...rest, strung } };
+      return { ...state, connecting: { ...rest, strung: [] } };
     }
     case 'closeStrings': {
       if (!state.connecting) return state;
       const { connecting, ...rest } = state;
       const key = stringsKey(state.room, [...connecting.pins, ...(connecting.missing ?? [])]);
       let savedStrings = rest.savedStrings;
-      if (connecting.cards && !connecting.solved && (connecting.strung?.length ?? 0) > 0) {
+      // Left on a wrong story, its strings are gone as if the player had tried again.
+      const toldWrong = connecting.telling?.lines !== undefined && !connecting.solved;
+      if (connecting.cards && !connecting.solved && !toldWrong && (connecting.strung?.length ?? 0) > 0) {
         savedStrings = { ...savedStrings, [key]: connecting.strung! };
       } else if (savedStrings && Object.hasOwn(savedStrings, key)) {
         const nextSaved = { ...savedStrings };
@@ -1167,8 +1166,8 @@ function tellStory(content: Content, state: GameState, events: GameEvent[]): Gam
 
 /**
  * The deduction board's story comes back (schema 1.74): the AI's lines, or the board's own. Told
- * right, the board is solved; told wrong, its strings stay while it is told, and the wrong ones come off as the
- * player tries again (`retryStrings`).
+ * right, the board is solved; told wrong, its strings stay while it is told, and every one comes off as
+ * the player tries again (`retryStrings`) or leaves.
  */
 function storyTold(state: GameState, told: string[] | null, events: GameEvent[]): GameState {
   const board = state.connecting;
