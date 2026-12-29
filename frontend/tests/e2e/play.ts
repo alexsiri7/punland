@@ -92,9 +92,11 @@ const anyNamed = (...names: readonly (string | undefined)[]): RegExp => {
 /** Escapes `text` for a case-insensitive RegExp match. */
 export const asPattern = (text: string): RegExp => new RegExp(escaped(nonEmpty(text, 'pattern text')), 'i');
 
+const protagonistName: string = contentFile('characters.json').protagonist?.name ?? PROTAGONIST.name;
+
 /** Fills `{protagonist}` and `{band}` (defaulting to the unnamed fallback) as the game does. */
 export const fillLine = (text: string, bandName?: string): string =>
-  withBandName(text.replaceAll('{protagonist}', PROTAGONIST.name), bandName);
+  withBandName(text.replaceAll('{protagonist}', protagonistName), bandName);
 
 /** A room's content file, read from frontend/src/content/rooms/<room>.json. */
 export const roomData = (room: string): Json => contentFile(`rooms/${room}.json`);
