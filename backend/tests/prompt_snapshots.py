@@ -34,6 +34,38 @@ NPC_LINE = "(what the character says)"
 STATES = sorted(f"{path.parent.name}/{path.stem}" for path in SNAPSHOTS.glob("*/*.json"))
 
 
+def _validate_facts(
+    state: str,
+    raw: dict,
+    sheets: dict[str, characters.Character],
+    goal_ids: frozenset[str],
+) -> GameFacts:
+    """Validate snapshot facts against GameFacts fields and the frozen story's goal/offer ids."""
+    unknown = sorted(set(raw) - set(GameFacts.model_fields))
+    if unknown:
+        raise ValueError(f"{state}: unknown GameFacts keys: {unknown}")
+    facts = GameFacts.model_validate(raw)
+    used_goals = (
+        set(facts.goals)
+        | set(facts.shown)
+        | set(facts.helps)
+        | set(facts.here)
+        | {o.id for o in facts.objectives}
+    )
+    bad_goals = sorted(used_goals - goal_ids)
+    if bad_goals:
+        raise ValueError(f"{state}: unknown goal ids: {bad_goals}")
+    offered = {
+        f"{cid}/{entry.id}"
+        for cid, sheet in sheets.items()
+        for entry in (*sheet.triggers, *sheet.deals)
+    }
+    bad_pending = sorted((set(facts.pending or ()) | set(facts.spent or ())) - offered)
+    if bad_pending:
+        raise ValueError(f"{state}: unknown trigger/deal ids: {bad_pending}")
+    return facts
+
+
 def render(state: str) -> str:
     """Every prompt of the state's turn, told from the story in snapshots/story/."""
     turn = json.loads((SNAPSHOTS / f"{state}.json").read_text(encoding="utf-8"))
@@ -41,8 +73,10 @@ def render(state: str) -> str:
         sheets = characters.load_characters()
         says = characters.load_says()
         hints = characters.load_hints(sheets)
+        goal_ids = characters.load_goal_ids()
     facts = with_names(
-        GameFacts.model_validate(turn["facts"]), {cid: sheet.name for cid, sheet in sheets.items()}
+        _validate_facts(state, turn["facts"], sheets, goal_ids),
+        {cid: sheet.name for cid, sheet in sheets.items()},
     )
     prompt = prepare(
         sheets[state.split("/")[0]],
@@ -72,12 +106,8 @@ def render(state: str) -> str:
 
 
 def take_story() -> None:
-    ids = sorted({state.split("/")[0] for state in STATES})
     shutil.rmtree(STORY, ignore_errors=True)
-    (STORY / "content" / "characters").mkdir(parents=True)
-    names = ["acts.json", "characters.json", "says.json", *(f"characters/{i}.json" for i in ids)]
-    for name in names:
-        shutil.copyfile(LIVE / "content" / name, STORY / "content" / name)
+    shutil.copytree(LIVE / "content", STORY / "content")
 
 
 def main() -> None:
