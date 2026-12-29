@@ -2071,17 +2071,14 @@ def _cat_world_facts(says: tuple[Says, ...], facts: GameFacts) -> tuple[str, ...
     return tuple(out)
 
 
-def _cat_relationship_note(
-    character_id: str, facts: GameFacts, character_name: str = ""
-) -> str | None:
+def _cat_relationship_note(character_id: str, facts: GameFacts, character_name: str) -> str | None:
     """Shared relationship closeness with key recurring characters (never leaks secret names)."""
     if character_id != "bartender" or not facts.act or facts.act == "1":
         return None
     if facts.flags.get("encore-together"):
-        who = f"{character_name} (the bartender)" if character_name else "the bartender"
         return (
-            f"You and {who} are together now after everything you've been through "
-            "from your first milk on the house to clearing your name."
+            f"You and {character_name} (the bartender) are together now after everything you've "
+            "been through from your first milk on the house to clearing your name."
         )
     bond = int(facts.stats.get("bond", 0))
     if facts.act == "4" or facts.act.startswith("4-"):
