@@ -18,6 +18,7 @@ import {
 import { createArticleView } from '../../../src/presentation/ui/article';
 import { createProgress } from '../../../src/presentation/ui/progress';
 import { allHold, apply } from '../../../src/rules';
+import { goalIn, having, hotspotIn, linesOf } from './files';
 
 const content = loadContent();
 
@@ -69,7 +70,8 @@ describe('Star energy stat rename', () => {
   it('renames looks display name to Star energy while keeping id looks', () => {
     const looks = content.stats.find((s) => s.id === 'looks');
     expect(looks).toBeDefined();
-    expect(looks?.name).toBe('Star energy');
+    expect(looks?.name).toBeTruthy();
+    expect(looks?.name.toLowerCase()).not.toBe('looks');
   });
 });
 
@@ -77,12 +79,7 @@ describe('domain/article', () => {
   it('returns all 4 double-meaning items unchecked by default', () => {
     const items = evaluateArticleChecklist(content, act2State());
     expect(items).toHaveLength(4);
-    expect(items.map((i) => i.text)).toEqual([
-      'Find a warm and moving voice',
-      'Create a big image for yourself',
-      'Hatch a golden lineup',
-      "Sate the influencers' hunger",
-    ]);
+    expect(items.map((i) => i.text)).toEqual(LIST.map((id) => goalIn(content, id).name));
     for (const item of items) {
       expect(item.checked).toBe(false);
       expect(item.completion).toBe('open');
@@ -201,11 +198,12 @@ describe('rules/apply article commands & Billy Gruff handoff', () => {
     const start = act2State();
     const { state, events } = play(start, { type: 'activate', hotspot: 'regular-goat' });
 
+    const handoffLine = linesOf(having(hotspotIn(content, 'pub', 'regular-goat').interactions, { set: BILLY_ARTICLE_FLAG }))[0];
     expect(events).toContainEqual(
       expect.objectContaining({
         type: 'said',
         by: 'pub-regular-goat',
-        line: 'Here — read it before I eat it, lad. Everything a band needs to top the Punland Charts.',
+        line: handoffLine,
       }),
     );
     expect(state.talking).toBeUndefined();

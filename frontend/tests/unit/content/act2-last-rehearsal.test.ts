@@ -93,27 +93,35 @@ describe('The last rehearsal before the prime slot', () => {
 
   it('has Nina send him to the stage only once he has rehearsed', () => {
     const row = afterTheRow({ 'cctv-installed': true });
-    const told = (state: GameState) =>
-      content.characters['bartender']!.briefs!.filter((b) => allHold(content, state, b.when ?? [])).map((b) => b.text).join(' ');
-    expect(told(row)).toContain("Don't send him downstairs yet");
-    expect(told(row)).not.toContain('get on that stage');
+    const briefs = content.characters['bartender']!.briefs!;
+    const beforeBrief = briefs.find((b) => JSON.stringify(b.when).includes('"not":{"goal":"rehearse-home"}'))!;
+    const afterBrief = briefs.find((b) => (b.when ?? []).some((w) => 'goal' in w && w.goal === 'rehearse-home'))!;
+    expect(beforeBrief && afterBrief).toBeTruthy();
+    const told = (state: GameState) => briefs.filter((b) => allHold(content, state, b.when ?? [])).map((b) => b.text);
+    expect(told(row)).toContain(beforeBrief.text);
+    expect(told(row)).not.toContain(afterBrief.text);
     const home = play(into(row, 'paws-room'), activate('cctv-monitor-live')).state;
-    expect(told(home)).toContain('get on that stage');
-    expect(told(home)).not.toContain("Don't send him downstairs yet");
+    expect(told(home)).toContain(afterBrief.text);
+    expect(told(home)).not.toContain(beforeBrief.text);
   });
 
   it('has Nina say the same with Character AI set to Offline', () => {
     const row = afterTheRow({ 'cctv-installed': true });
     const holds = (state: GameState, when: unknown) => allHold(content, state, (when ?? []) as Condition[]);
+    type Stage = { id: string; when?: unknown; topics: { reply: string; when?: unknown }[] };
+    const stages = chats.chats.bartender as Stage[];
+    const stage = stages.find((s) => s.topics.some((t) => JSON.stringify(t.when ?? []).includes('"goal":"rehearse-home"')))!;
+    const afterTopic = stage.topics.find((t) => JSON.stringify(t.when ?? []).includes('"goal":"rehearse-home"'))!;
+    const beforeTopic = stage.topics.find((t) => !JSON.stringify(t.when ?? []).includes('"goal":"rehearse-home"'))!;
+    expect(beforeTopic && afterTopic).toBeTruthy();
     // Every reply her written chats hold for him now, as an offline player can pick them.
     const replies = (state: GameState) =>
-      (chats.chats.bartender as { when?: unknown; topics: { reply: string; when?: unknown }[] }[])
-        .filter((stage) => holds(state, stage.when))
-        .flatMap((stage) => stage.topics.filter((topic) => holds(state, topic.when)).map((topic) => topic.reply))
-        .join(' ');
-    expect(replies(row)).toContain('save it for the song');
-    expect(replies(row)).not.toContain('get on that stage');
+      stages
+        .filter((s) => holds(state, s.when))
+        .flatMap((s) => s.topics.filter((topic) => holds(state, topic.when)).map((topic) => topic.reply));
+    expect(replies(row)).toContain(beforeTopic.reply);
+    expect(replies(row)).not.toContain(afterTopic.reply);
     const home = play(into(row, 'paws-room'), activate('cctv-monitor-live')).state;
-    expect(replies(home)).toContain('get on that stage');
+    expect(replies(home)).toContain(afterTopic.reply);
   });
 });

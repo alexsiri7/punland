@@ -365,13 +365,17 @@ def test_sheryl_after_the_guitar_neither_asks_for_it_nor_offers_her_trigger(
     sheets: dict[str, Character],
 ) -> None:
     sheryl = sheets["sheryl-caw"]
+    asked = ask_briefs(sheryl, SHERYL_BEFORE)
+    assert asked
     # Acts 1 and 2, while the guitar is still news; by Act 3 her briefs are about other things.
     for case in [c for c in CASES if c.character == "sheryl-caw" and c.after.act in ("1", "2")]:
+        after_briefs = ask_briefs(sheryl, case.after)
+        assert after_briefs
         text = system(sheryl, case.after)
-        assert "make him show it to you" not in text
-        assert "ask him to show it to you" not in text
-        assert "hand the guitar to you" not in text
-        assert "never ask to see it" in text.lower()
+        for line in asked:
+            assert line not in text
+        for line in after_briefs:
+            assert line in text
 
 
 def test_a_trigger_whose_goal_is_reached_another_way_is_not_offered(

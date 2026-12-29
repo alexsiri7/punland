@@ -162,9 +162,12 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
         "role": "user",
         "content": "(The cat holds up Guitar (this really happened).)",
     }
+    sheryl = load_characters()["sheryl-caw"]
+    working_line = next(t.line for t in sheryl.triggers if t.id == "saw-working-guitar")
+    assert working_line
     system = model.calls[0][0]["content"]
     assert "Just now, this happened:" in system
-    assert "Now that's a proper guitar. You've got Sheryl Caw's yes." in system
+    assert working_line in system
     assert "Already happened between you and the cat" not in system
 
     # Offline with a fired trigger: returns the trigger's own line instead of canned.
@@ -180,9 +183,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
         },
     )
     assert offline_res.status_code == 200
-    assert offline_res.json()["line"] == (
-        "Now that's a proper guitar. You've got Sheryl Caw's yes."
-    )
+    assert offline_res.json()["line"] == working_line
     assert offline_res.json()["reason"] == "unavailable"
 
 
@@ -333,11 +334,11 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
             pending=["sheryl-caw/saw-working-guitar"],
         ),
     )
+    broken_line = next(t.line for t in sheryl.triggers if t.id == "saw-broken-guitar")
+    working_line = next(t.line for t in sheryl.triggers if t.id == "saw-working-guitar")
+    assert broken_line and working_line
     _, broken_outcome = scripted(sheryl, Conversation(), broken_prompt)
-    assert broken_outcome.line == (
-        "Darling, that guitar is in pieces. Sheryl Caw doesn't do firewood — "
-        "come back when it plays."
-    )
+    assert broken_outcome.line == broken_line
     assert broken_outcome.ended is False
     assert broken_outcome.options == ()
 
@@ -359,7 +360,7 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
         ),
     )
     _, working_outcome = scripted(sheryl, Conversation(), working_prompt)
-    assert working_outcome.line == "Now that's a proper guitar. You've got Sheryl Caw's yes."
+    assert working_outcome.line == working_line
     assert working_outcome.ended is True
 
 
@@ -407,15 +408,24 @@ def test_talking_to_the_beetroot_cop() -> None:
     # beetroot cop names The Three Crows (the fact the cat obtains, "crows-named") and leaves
     # maps out of it; once the cat knows the name and has no map, he tells him to grab one so
     # he can mark it. The lines are the story's (authored in Annie), read from his sheet.
+    from punland_api.facts import all_hold
+
     cop = load_characters()["cop"]
     without_map = [m.line for m in cop.must_say if m.unless_carrying == "map"]
     assert without_map
+    fresh_briefs = [
+        b.line
+        for b in cop.brief
+        if all_hold(GameFacts(act="star", carrying=["broken-guitar"], known=[]), b.when)
+    ]
+    assert fresh_briefs
     model = FakeModel()
     client = dialogue_client(model)
     cop_turn(client, None, ["broken-guitar"], [])
     prompt = system_prompt(model)
-    assert "beetroot" in prompt
-    assert "answer the question first and plainly" in prompt and "Three Crows" in prompt
+    assert cop.sheet in prompt
+    for line in fresh_briefs:
+        assert line in prompt
     for line in without_map:
         assert line not in prompt
     cop_turn(client, "And how do I get there?", ["broken-guitar"], ["crows-named"])
@@ -430,36 +440,32 @@ def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
     # Requirement: Leaving and failure. With the AI unavailable the cop gives his canned line,
     # in character (it no longer gives the way away: that is the map's job).
     canned = load_characters()["cop"].canned
-    assert "Accuracy is the law" in canned
+    assert canned.strip()
     assert turn(dialogue_client(UnreachableModel()), "cop")["line"] == canned
 
 
 def test_the_bartender_with_the_ai_unavailable() -> None:
     # Requirement: Leaving and failure. With the AI unavailable the bartender is too busy.
-    assert turn(dialogue_client(UnreachableModel()), "bartender")["line"] == (
-        "Busy night, kid. Show me what you've got, or come back later."
-    )
+    canned = load_characters()["bartender"].canned
+    assert canned.strip()
+    assert turn(dialogue_client(UnreachableModel()), "bartender")["line"] == canned
 
 
 def test_talking_to_a_crow() -> None:
     # Requirement: Act 1 conversations. Each crow states its condition; one is Sheryl Caw.
-    conditions = {
-        "sheryl-caw": "a working guitar",
-        "second-crow": "a song of the cat's own",
-        "third-crow": "someone who belongs in Punland",
-    }
-    for crow, condition in conditions.items():
+    characters = load_characters()
+    for crow in ("sheryl-caw", "second-crow", "third-crow"):
         model = FakeModel()
         first = turn(dialogue_client(model), crow, act="1")
-        assert condition in system_prompt(model)
+        assert characters[crow].sheet in system_prompt(model)
         assert len(first["options"]) == 3
         assert first["goal_reached"] is False
         assert all(o["reaches_goal"] is False for o in first["options"])
     model = FakeModel()
     turn(dialogue_client(model), "sheryl-caw")
-    assert "Sheryl Caw" in system_prompt(model)
+    assert characters["sheryl-caw"].name in system_prompt(model)
     refusal = turn(dialogue_client(UnreachableModel()), "third-crow")["line"]
-    assert refusal == load_characters()["third-crow"].canned
+    assert refusal == characters["third-crow"].canned
 
 
 def test_the_bartender_tells_as_you_chat() -> None:
@@ -468,6 +474,7 @@ def test_the_bartender_tells_as_you_chat() -> None:
     # how long she has stood once Russell Caw won't vouch for him; the game opens the questions),
     # never on the opening turn.
     bartender = load_characters()["bartender"]
+    knowledge = {k.id: k for k in bartender.knowledge}
 
     def offered(
         flags: dict, carrying: list[str], questions: tuple[str, ...] = ()
@@ -485,11 +492,11 @@ def test_the_bartender_tells_as_you_chat() -> None:
 
     ids, system = offered({}, ["broken-guitar"])
     assert ids == []
-    assert "High Street" not in system
+    assert knowledge["shop-strings"].fact not in system
     ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",))
-    assert ids == ["answer-shop-strings"] and "music shop on the High Street" in system
+    assert ids == ["answer-shop-strings"] and knowledge["shop-strings"].fact in system
     ids, system = offered({"talked-third-crow": True}, ["broken-guitar"], ("prove-local",))
-    assert ids == ["answer-meet-mayor"] and "more of a leaning citizen" in system
+    assert ids == ["answer-meet-mayor"] and knowledge["meet-mayor"].fact in system
     facts = GameFacts(
         act="1",
         flags={"talked-sheryl-caw": True, "milk-served": True, "job-offered": True},

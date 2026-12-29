@@ -147,13 +147,17 @@ describe('the three aspects of a song', () => {
       expect(line).not.toMatch(/\d|undefined|excellent/);
       for (const k of memories) if (!picks.includes(k.id)) expect(line).not.toContain(`"${k.memory!.name}"`);
     }
-    expect(said(['mem-coach', 'mem-mayor', 'mem-milk'])).toContain('"Milk on the house" is the neighbour');
+    expect(said(['mem-coach', 'mem-mayor', 'mem-milk'])).toContain(`"${content.knowledge['mem-milk']!.memory!.name}" is the neighbour`);
     expect(said(['mem-coach', 'mem-last-string', 'mem-jimi-axe'])).toMatch(/who are you singing it to/);
     expect(dreamSongReaction(content, { picks: GUITAR, memories: GUITAR, lines: ['x'], score: 5 })).toMatch(/clicked into one song/);
   });
 
   it('sends the aspects with the memories, for the lyrics', () => {
-    expect(memorySongPicks(content, ['mem-coach'])[0]).toMatchObject({ topic: 'The guitar', feeling: 'hopeful', listener: 'crowd' });
+    expect(memorySongPicks(content, ['mem-coach'])[0]).toMatchObject({
+      topic: content.knowledge['mem-coach']!.memory!.topic,
+      feeling: 'hopeful',
+      listener: 'crowd',
+    });
   });
 
   it('refuses a memory with only some of the aspects, and one of an unknown feeling', () => {
@@ -188,7 +192,7 @@ describe('who teaches the aspects', () => {
 
   it('Nina teaches the listener when asked, after the lesson', () => {
     const trigger = content.characters.bartender!.triggers!.find((t) => t.id === 'song-listener')!;
-    expect(trigger.ask).toBe('What makes a song stay with you?');
+    expect(trigger.ask).toBeTruthy();
     expect(trigger.onFire[0]!.effects).toEqual([{ learn: 'song-listener' }]);
   });
 

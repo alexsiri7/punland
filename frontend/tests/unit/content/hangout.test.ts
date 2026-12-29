@@ -315,7 +315,7 @@ describe('UI Musicians Hangout', () => {
     guitarChoice.click();
     const updatedCard = dialog.querySelector<HTMLElement>('[data-musician="elvis-parsley"]')!;
     const recruitBtn = updatedCard.querySelector<HTMLButtonElement>('.hangout-recruit')!;
-    expect(recruitBtn.textContent).toContain('Rhythm guitar');
+    expect(recruitBtn.textContent).toContain(content.instruments['rhythm-guitar']!.name);
     recruitBtn.click();
 
     // Elvis is now in the band, card closed, Elvis leaves the park, and his gives.line was spoken!
@@ -324,6 +324,7 @@ describe('UI Musicians Hangout', () => {
     expect(ui.locked?.()).toBe(false);
     expect(session.isPresent(elvisHotspot)).toBe(false);
     expect(session.state.saying?.by).toBe('elvis-parsley');
-    expect(session.state.saying?.line).toContain("The King's in your band");
+    const elvisLine = content.characters['elvis-parsley']!.deals!.find((d) => d.gives.effects.some((e) => 'join' in e))!.gives.line;
+    expect(session.state.saying?.line).toBe(elvisLine);
   });
 });

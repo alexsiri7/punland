@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, newGame } from '../../../src/domain';
 import { apply, isPresent } from '../../../src/rules';
+import { hotspotIn, linesOf } from './files';
 
 // Scenes spec, "Exits", scenario "The Mayor's office, by the map": no door on the High Street,
 // City Hall's pin on the map once Bob Marrow has marked it, her office through its grand door, and
@@ -56,7 +57,7 @@ describe("the Mayor's office, by the map", () => {
     expect(inside.room).toBe('city-hall');
     const { state: out, events } = play(inside, [activate('door')]);
     expect(out.room).toBe('map');
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/check my map/) }));
+    expect(events).toContainEqual({ type: 'said', line: linesOf(hotspotIn(content, 'city-hall', 'door'))[0], by: 'player' });
     expect(play(out, [{ type: 'useItem', item: 'map' }]).state.room).toBe('city-hall');
   });
 });

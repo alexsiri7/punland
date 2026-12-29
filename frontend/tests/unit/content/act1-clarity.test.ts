@@ -266,9 +266,11 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(state.inventory.carried).toContain('omelette-pan');
     // The pan is on the stove, with the camera on it, while he talks about it, and gone once he carries it.
     const at = (found: (e: (typeof events)[number]) => boolean) => events.findIndex(found);
+    const cook = having(hotspotIn(content, 'kitchen', 'stove').interactions, { give: 'omelette-pan' }).effects;
+    const panLine = linesOf(cook.slice(cook.findIndex((e) => 'zoom' in e) + 1))[0]!;
     const shown = at((e) => e.type === 'hotspotShown' && e.hotspot === 'stove-pan');
     const zoomed = at((e) => e.type === 'zoomed' && e.hotspot === 'stove-pan');
-    const line = at((e) => e.type === 'said' && /still in the pan/.test(e.line));
+    const line = at((e) => e.type === 'said' && e.line === panLine);
     const hidden = at((e) => e.type === 'hotspotHidden' && e.hotspot === 'stove-pan');
     expect(shown).toBeGreaterThan(-1);
     expect(zoomed).toBeGreaterThan(shown);

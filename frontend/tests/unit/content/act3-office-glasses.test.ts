@@ -8,6 +8,7 @@ import {
   newGame,
 } from "../../../src/domain";
 import { apply } from "../../../src/rules";
+import { having, hotspotIn, linesOf } from "./files";
 
 const content = loadContent();
 const GLASSES = "incognito-glasses";
@@ -48,10 +49,12 @@ const toOffice: Command = { type: "activate", hotspot: "detectives-office" };
 
 describe("Act 3: the glasses come off in the detectives’ office", () => {
   it("Husk knows Paws only once they are off, and they stay off", () => {
+    const intro = having(content.rooms["detectives-office"]!.onStart, { reachGoal: "meet-at-station" }).effects;
+    const afterOff = linesOf(intro.slice(intro.findIndex((e) => "takeOff" in e) + 1))[0]!;
     const { state, events } = play(onTheMap([]), toOffice);
     const off = events.findIndex((e) => e.type === "tookOff");
     const known = events.findIndex(
-      (e) => e.type === "said" && e.line.startsWith("There he is!"),
+      (e) => e.type === "said" && e.line === afterOff,
     );
     expect(off).toBeGreaterThan(-1);
     expect(known).toBeGreaterThan(off);
@@ -103,13 +106,17 @@ describe("Act 3: the glasses come off in the detectives’ office", () => {
       },
       { type: "select", item },
     ).state;
+    const shoot = hotspotIn(content, "photo-booth", "camera").interactions.find(
+      (i) => (item ? i.item === item : i.item === undefined) && i.effects.some((e) => "give" in e && e.give === "booth-photo"),
+    )!.effects;
+    const afterWear = linesOf(shoot.slice(shoot.findIndex((e) => "wear" in e) + 1))[0]!;
     const { state, events } = play(holding, {
       type: "activate",
       hotspot: "camera",
     });
     const on = events.findIndex((e) => e.type === "wore");
     const felix = events.findIndex(
-      (e) => e.type === "said" && e.line.startsWith("Last one: Felix"),
+      (e) => e.type === "said" && e.line === afterWear,
     );
     expect(on).toBeGreaterThan(-1);
     expect(felix).toBeGreaterThan(on);

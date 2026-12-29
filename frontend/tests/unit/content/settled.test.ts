@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, gameFacts, newGame, settled } from '../../../src/domain';
 import { allHold, apply } from '../../../src/rules';
-import { type Step, commandOf, reply } from '../support/chat';
+import { type Step, chooseNext, commandOf } from '../support/chat';
 
 // Dialogue spec, "What is settled stays settled": the game tells the backend which of the
 // characters' triggers are spent (fired, their goals reached another way, or their act over) and
@@ -15,10 +15,16 @@ const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 /** Everything on Gordon's recipe card into the mixing bowl. */
 const BOWL_UP: Command[] = ['egg', 'herbs', 'butter', 'glass-of-milk'].map((item) => ({ type: 'combine', item, on: 'mixing-bowl' }));
 const use = (item: string, hotspot: string): Command[] => [{ type: 'select', item }, activate(hotspot)];
-/** Picks a reply of the written conversation going on. */
-const say = (text: RegExp): Step => reply(content, text);
+/** Picks a reply of the written conversation going on by its target node id (null leaves). */
+const pick = (...targets: readonly (string | null)[]): Step => chooseNext(content, ...targets);
 /** Lionel talked down from his fifty-Pund flat to the room on Gutter Lane, the monitoring box ticked. */
-const HAGGLE: Step[] = [say(/anything cheaper/i), say(/anything cheaper/i), say(/How much/), say(/tick it/), say(/How did you know/)];
+const HAGGLE: Step[] = [
+  pick('r-haggle-2'),
+  pick('r-haggle-cozy'),
+  pick('r-haggle-monitor'),
+  pick('r-haggle-stare'),
+  pick('r-haggle-some-read', 'r-haggle-zero-deal'),
+];
 const leave: Command = { type: 'leave' };
 /** The Holding Pen's amps wired as the shop's manual says. */
 const AMP_LEADS: Command[] = [
@@ -67,7 +73,7 @@ const offerTrigger = (character: string, id: string): Command => ({ type: 'offer
  * for the three yeses (as in walkthrough.test.ts, with the AI's one answer as a trigger).
  */
 function ready(): GameState {
-  const begun = play(newGame(content), [{ type: 'begin' }, say(/get going/)]).state;
+  const begun = play(newGame(content), [{ type: 'begin' }, pick(null)]).state;
   let { state } = play(begun, [
     activate('map-stand'),
     // The map handed to the cop: he marks it.
@@ -79,9 +85,9 @@ function ready(): GameState {
   expect(state.room).toBe('pub');
 
   // The crows: Sheryl explains the rules, and each asks for its condition.
-  state = play(state, [activate('sheryl-caw'), say(/How does it work/), say(/^Got it/), say(/get your yes/), say(/leave you/)]).state;
-  state = play(state, [activate('second-crow'), say(/get your yes/), say(/See you around/)]).state;
-  state = play(state, [activate('third-crow'), say(/get your yes/), say(/See you around/)]).state;
+  state = play(state, [activate('sheryl-caw'), pick('rules-1'), pick('start'), pick('ask-vote-branch'), pick(null)]).state;
+  state = play(state, [activate('second-crow'), pick('ask-vote-branch'), pick(null)]).state;
+  state = play(state, [activate('third-crow'), pick('ask-vote-branch'), pick(null)]).state;
   expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
   // The bartender's answer: the music shop. Nobody names the Mayor.
@@ -92,16 +98,16 @@ function ready(): GameState {
   // is on its counter, and the Mayor's office through its grand door: she explains you need a flat key
   // (opening get-address), and Paws plucks a golden hair straight from her hairbrush.
   // Then Lionel in the Co-op explains he only rents to folk with a job (opening get-job).
-  state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), say(/Mind if I busk/), say(/See you around/)]).state;
+  state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), pick('busk-ask'), pick(null)]).state;
   expect(state.flags['mayor-lead']).toBe(true);
   state = play(state, [
     ...travel('mayors-office'),
     activate('permits-counter'),
     activate('mayors-door'),
     activate('mayor'),
-    say(/long-standing citizen to vouch/),
-    say(/vouch that I live in Punland/),
-    say(/Goodbye/),
+    pick('m-stand'),
+    pick('m-key-branch'),
+    pick(null),
     activate('hairbrush'),
     // Her door leads to City Hall, whose own opens the map.
     activate('door'),
@@ -109,9 +115,9 @@ function ready(): GameState {
     activate('high-street'),
     activate('co-op-door'),
     activate('landlord'),
-    say(/place to stay/),
-    say(/Can I rent one/),
-    say(/See you around/),
+    pick('r-room'),
+    pick('r-price-branch'),
+    pick(null),
     ...travel('pub'),
     activate('door'),
     activate('bartender'),
@@ -134,11 +140,11 @@ function ready(): GameState {
   expect(state.room).toBe('opening');
 
   // The High Street by the map: the shop's last string gone, and the Song Master's flyer.
-  state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), say(/See you around/), activate('amp-manual'), activate('door'), activate('co-op-door'), activate('lesson-flyer'), activate('door')]).state;
+  state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), pick(null), activate('amp-manual'), activate('door'), activate('co-op-door'), activate('lesson-flyer'), activate('door')]).state;
   expect(state.flags['string-sold-out']).toBe(true);
 
   // The shop strings the guitar with the hair and mends it for Gordon's 20, and busking by Bob earns the herbs.
-  state = play(state, [activate('shop'), activate('shop-owner'), say(/strong as wire/), say(/twenty Punds/), activate('door'), activate('busking-pitch')]).state;
+  state = play(state, [activate('shop'), activate('shop-owner'), pick('p-string-branch'), pick('p-pay-branch'), activate('door'), activate('busking-pitch')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['guitar', 'herbs']));
   expect(state.inventory.carried).not.toContain('broken-guitar');
   expect(state.addedGoals).toContain('working-guitar');
@@ -173,12 +179,12 @@ function ready(): GameState {
   expect(state.goals).toContain('hired');
 
   // The landlord in the Co-op rents him a room on Gutter Lane, now he has a job.
-  state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), say(/got a job/), ...HAGGLE, activate('door')]).state;
+  state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), pick('r-haggle-1'), ...HAGGLE, activate('door')]).state;
   expect(state.inventory.carried).toContain('gutter-lane-key');
   expect(state.flags['room-rented']).toBe(true);
 
   // Back to the Mayor's office: showing her the flat key earns her official seal of approval.
-  state = play(state, [...travel('mayors-office'), activate('mayors-door'), activate('mayor'), say(/key to a room/), activate('door'), activate('door')]).state;
+  state = play(state, [...travel('mayors-office'), activate('mayors-door'), activate('mayor'), pick('m-give-seal'), activate('door'), activate('door')]).state;
   expect(state.inventory.carried).toContain('mayors-approval');
   expect(state.goals).toContain('get-approval');
 

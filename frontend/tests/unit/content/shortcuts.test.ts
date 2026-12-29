@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
-import { type Command, type GameEvent, type GameState, newGame, type RoomId, speechMs } from '../../../src/domain';
+import { type Command, COMPLAINTS_SOLVED_LINES, type GameEvent, type GameState, newGame, type RoomId, speechMs } from '../../../src/domain';
 import { allHold, apply, isPresent, offers } from '../../../src/rules';
+import { having, hotspotIn, linesOf, triggerIn } from './files';
 
 // Act 2's shortcut puzzles (progress spec, "Shortcuts to fame"): each optional, once, and worth a
 // lot in one of the four things the charts score.
@@ -47,15 +48,15 @@ function act2(room: string, more: Partial<GameState> = {}): GameState {
   };
 }
 const go = (hotspot: string): Command => ({ type: 'activate', hotspot });
-const answer = (state: GameState, text: string): Command => {
-  const option = state.prompting?.options.findIndex((o) => o.text.includes(text)) ?? -1;
-  expect(option, `${text} among ${state.prompting?.options.map((o) => o.text).join(' | ')}`).toBeGreaterThanOrEqual(0);
+const answerOption = (state: GameState, pick: (option: { text: string; effects: readonly object[] }) => boolean): Command => {
+  const option = state.prompting?.options.findIndex(pick) ?? -1;
+  expect(option).toBeGreaterThanOrEqual(0);
   return { type: 'answer', option };
 };
 /** Goes to the second-hand rail and buys what it offers, if it offers anything. */
 const shop = (state: GameState): ReturnType<typeof play> => {
   const there = play(state, [go('clothes-rail')]);
-  return there.state.prompting ? play(there.state, [answer(there.state, 'Buy')]) : there;
+  return there.state.prompting ? play(there.state, [answerOption(there.state, (o) => o.effects.length > 0)]) : there;
 };
 const here = (state: GameState, id: string) => {
   const h = content.rooms[state.room]!.hotspots.find((x) => x.id === id)!;
@@ -72,33 +73,39 @@ describe('the second-hand rail', () => {
     const rich: GameState = { ...base, stats: { ...base.stats, money: 20 } };
     const asked = play(rich, [go('clothes-rail')]).state;
     expect(asked.stats.money).toBe(20);
-    expect(asked.prompting?.options.map((o) => o.text)).toEqual(['Buy them (15 Punds)', 'Not today']);
-    const kept = play(asked, [answer(asked, 'Not today')]).state;
+    const shadesPrompt = hotspotIn(content, 'high-street', 'clothes-rail').interactions
+      .find((i) => JSON.stringify(i.when).includes('"not":{"has":"star-shades"}') && JSON.stringify(i.when).includes('"atLeast":15'))!
+      .effects.find((e) => 'prompt' in e)!;
+    const expectedOptions = 'options' in shadesPrompt ? shadesPrompt.options.map((o) => o.text) : [];
+    expect(asked.prompting?.options.map((o) => o.text)).toEqual(expectedOptions);
+    const kept = play(asked, [answerOption(asked, (o) => o.effects.length === 0)]).state;
     expect(kept.stats.money).toBe(20);
-    const bought = play(asked, [answer(asked, 'Buy')]).state;
+    const bought = play(asked, [answerOption(asked, (o) => o.effects.length > 0)]).state;
     expect(bought.stats.money).toBe(5);
     expect(bought.worn).toContain('star-shades');
   });
 });
 
 describe("the Boss's jacket", () => {
+  const jacketTrigger = triggerIn(content, 'bruce-sproutsteen', 'jacket-asked');
+  const jacketAgain = content.characters['bruce-sproutsteen']!.deals!.find((d) => d.id === 'jacket-again')!;
+  const jacketWatch = content.watches.find((w) => w.id === 'act2-boss-jacket')!;
+  const jacketSwapWatch = content.watches.find((w) => w.id === 'act2-boss-jacket-swap')!;
+
   const asked = () => {
     const at = act2('coach-station');
     const chat = play(at, [go('bruce-sproutsteen')]).state;
-    expect(offers(content, chat, 'bruce-sproutsteen')).toContainEqual({ kind: 'say', trigger: 'jacket-asked', text: "That's a nice jacket. Whose is it?" });
+    expect(offers(content, chat, 'bruce-sproutsteen')).toContainEqual({ kind: 'say', trigger: 'jacket-asked', text: jacketTrigger.ask });
     const told = play(chat, [{ type: 'offer', character: 'bruce-sproutsteen', trigger: 'jacket-asked' }]);
-    expect(told.said.slice(-3)).toEqual([
-      'Mine, till I find who it belongs to. It wants somebody born to run.',
-      'I was born in a shoebox.',
-      'And you walked over here.',
-    ]);
+    const expectedTold = [jacketTrigger.line!, ...linesOf(jacketTrigger.onFire)];
+    expect(told.said.slice(-expectedTold.length)).toEqual(expectedTold);
     paced(told.lines);
     // Asked again: no.
     const chatting = told.state.talking ? told.state : play(told.state, [go('bruce-waiting')]).state;
     const again = offers(content, chatting, 'bruce-sproutsteen').find((o) => o.kind === 'deal')!;
-    expect(again).toMatchObject({ deal: 'jacket-again', text: "That's a nice jacket. Whose is it?" });
+    expect(again).toMatchObject({ deal: 'jacket-again', text: jacketAgain.say });
     const still = play(chatting, [{ type: 'offer', character: 'bruce-sproutsteen', deal: 'jacket-again', action: 'give' }]);
-    expect(still.said).toContain('Still walking, I see.');
+    expect(still.said).toContain(jacketAgain.gives.line);
     return play(still.state, [{ type: 'leave' }]).state;
   };
   const run = (state: GameState, running: boolean) => play({ ...state, at: { x: -2.5, y: -1 } }, [{ type: 'walk', to: { x: 3, y: -1 }, ...(running && { run: true }) }]);
@@ -107,13 +114,7 @@ describe("the Boss's jacket", () => {
     const state = asked();
     expect(run(state, false).said).toEqual([]);
     const { state: after, lines, said } = run(state, true);
-    expect(said).toEqual([
-      'Hey! Where are you running to?',
-      "Nowhere. I was over there, and now I'm here.",
-      "Nowhere, flat out. It's like you were born to run. Here. It's yours.",
-      "It's still warm.",
-      "It's been on fire twice.",
-    ]);
+    expect(said).toEqual(linesOf(jacketWatch.effects));
     paced(lines);
     expect(after.inventory.carried).toContain('bruce-jacket');
     expect(after.worn).toContain('bruce-jacket');
@@ -128,8 +129,9 @@ describe("the Boss's jacket", () => {
     const to = content.rooms['coach-station']!.hotspots.find((h) => h.id === hotspot)!.walkTo;
     const far = { x: to.x > 0 ? to.x - 2.5 : to.x + 2.5, y: -0.6 };
     const { state: after, said } = play({ ...state, at: far }, [{ type: 'activate', hotspot, run: true }]);
-    expect(said[0]).toBe('Hey! Where are you running to?');
-    expect(said).toHaveLength(5);
+    const watchLines = linesOf(jacketWatch.effects);
+    expect(said[0]).toBe(watchLines[0]);
+    expect(said).toHaveLength(watchLines.length);
     expect(after.talking).toBeUndefined();
     expect(after.worn).toContain('bruce-jacket');
   });
@@ -138,7 +140,7 @@ describe("the Boss's jacket", () => {
     const asking = asked();
     const owner = { ...asking, inventory: { ...asking.inventory, carried: [...asking.inventory.carried, 'leather-jacket'] }, worn: ['leather-jacket'] };
     const { state: after, lines, said } = run(owner, true);
-    expect(said).toContain("It's still warm. Here's my old one.");
+    expect(said).toEqual(linesOf(jacketSwapWatch.effects));
     paced(lines);
     expect(after.worn).toEqual(['bruce-jacket']);
     expect(after.inventory.carried).not.toContain('leather-jacket');
@@ -151,7 +153,8 @@ describe("the Boss's jacket", () => {
     for (let i = 0; i < 4; i++) ({ state: shopping, said: told } = shop(shopping));
     expect(shopping.inventory.carried).not.toContain('leather-jacket');
     expect(shopping.worn).toContain('bruce-jacket');
-    expect(told).toEqual(["I've bought everything worth buying. The rest is a cardigan with a cat on it, and I am a cat. Too much."]);
+    const soldOut = linesOf(having(hotspotIn(content, 'high-street', 'clothes-rail').interactions, { has: 'star-shades' }, { has: 'sequin-scarf' }));
+    expect(told).toEqual(soldOut);
   });
 
   it('comes off when he buys the leather jacket, and in the acts that dress him', () => {
@@ -184,31 +187,20 @@ describe("the Boss's jacket", () => {
 
 describe('the Baa-nksy portrait', () => {
   const start = () => play(act2('alley'), [go('baa-nksy-act2')]);
+  const baaInteraction = hotspotIn(content, 'alley', 'baa-nksy-act2').interactions.find((i) => i.effects.some((e) => 'prompt' in e))!;
+  const baaPrompt = baaInteraction.effects.find((e) => 'prompt' in e)!;
+  const baaOptions = 'options' in baaPrompt ? baaPrompt.options : [];
+  const introLines = linesOf(baaInteraction.effects.slice(0, baaInteraction.effects.indexOf(baaPrompt)));
 
   it('is painted in a cloud of smoke once Paws sends the cop the wrong way, and draws a crowd the next morning', () => {
     const talk = start();
     paced(talk.lines);
-    expect(talk.said).toEqual([
-      'You never saw me.',
-      "I'm looking at you now.",
-      "That's what they all say.",
-      'Can I help?',
-      "Fine. You're the lookout. Look out.",
-      'Evening. Anything to report?',
-    ]);
-    const { state, events, lines, said } = play(talk.state, [answer(talk.state, 'High Street')]);
+    expect(talk.said).toEqual(introLines);
+    const distract = answerOption(talk.state, (o) => o.effects.some((e) => 'set' in e && e.set === 'portrait-painted'));
+    const chosen = talk.state.prompting!.options[distract.type === 'answer' ? distract.option : -1]!;
+    const { state, events, lines, said } = play(talk.state, [distract]);
     paced(lines);
-    expect(said).toEqual([
-      'Which way is the High Street?',
-      'Left, left, left, and left again.',
-      "Isn't that here?",
-      "Is it? I'd better check.",
-      "You asked a policeman the way, and you're not going. That's anarchy.",
-      'I live here. I know the way.',
-      'Hold still.',
-      "That's me. He even got my whiskers right.",
-      "Six feet tall on a brick wall — now that's a big image.",
-    ]);
+    expect(said).toEqual(linesOf(chosen.effects));
     // The sheep on the wall is Paws, and Baa-nksy gone, only once the smoke hides them both.
     expect(events.find((e) => e.type === 'smoked')).toEqual({ type: 'smoked', hotspots: ['mural', 'baa-nksy-act2'], ms: 2400 });
     const smoked = events.findIndex((e) => e.type === 'smoked');
@@ -239,12 +231,15 @@ describe('the Baa-nksy portrait', () => {
     expect(here(back.state, 'gawper-henny-lennox')).toBe(true);
   });
 
-  it.each([
-    ['sheep painting', ["There's a sheep painting that wall.", 'Good lad.', 'I was looking out. I just said it out loud.']],
-    ['Nothing at all', ['Nothing. Nothing at all.', "Nothing? There's always something. Stand aside.", 'I should have had something.']],
-  ])('sends Baa-nksy running until the next day on the wrong answer: %s', (text, expected) => {
+  const wrongIndices = baaOptions
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => o.effects.some((e) => 'set' in e && e.set === 'baanksy-bolted'))
+    .map(({ i }) => i);
+
+  it.each(wrongIndices)('sends Baa-nksy running until the next day on wrong option #%i', (index) => {
     const talk = start().state;
-    const { state, lines, said } = play(talk, [answer(talk, text)]);
+    const expected = linesOf(baaOptions[index]!.effects);
+    const { state, lines, said } = play(talk, [{ type: 'answer', option: index }]);
     expect(said).toEqual(expected);
     paced(lines);
     expect(state.flags['portrait-painted']).toBeUndefined();
@@ -255,24 +250,26 @@ describe('the Baa-nksy portrait', () => {
     expect(state.placed['alley/baa-nksy-act2']).toEqual('at' in target && target.at);
     // And a second time, the day after that.
     const again = play({ ...state, day: 3 }, [go('baa-nksy-act2')]).state;
-    const second = play(again, [answer(again, text)]).state;
+    const second = play(again, [{ type: 'answer', option: index }]).state;
     expect(here(second, 'baa-nksy-act2')).toBe(false);
     expect(here({ ...second, day: 4 }, 'baa-nksy-act2')).toBe(true);
   });
 
   it("puts the same picture on Act 3's wanted posters", () => {
+    const saysOf = (room: string, id: string) =>
+      hotspotIn(content, room, id).interactions.flatMap((i) => i.effects.flatMap((e) => ('say' in e ? [e.say] : [])));
     const online = { ...act2('trending'), act: '3' };
-    expect(play(online, [go('trend-paws')]).said).toContain("That's my school photo.");
+    expect(play(online, [go('trend-paws')]).said).toEqual(saysOf('trending', 'trend-paws'));
     const drawn = { ...online, flags: { ...online.flags, 'portrait-painted': true, 'portrait-up': true } };
     expect(here(drawn, 'trend-paws')).toBe(false);
-    expect(play(drawn, [go('trend-wanted')]).said).toContain("Same picture. They've only added the word WANTED.");
+    expect(play(drawn, [go('trend-wanted')]).said).toEqual(saysOf('trending', 'trend-wanted'));
   });
 });
 
 describe('the Long Lunch', () => {
   it('brings Kim from Trending to the pub, and down to the rehearsal, where she films it', () => {
     const took = play(act2('kitchen'), [go('hot-dog-flyer')]);
-    expect(took.said).toEqual(['The hot dog!']);
+    expect(took.said).toEqual(linesOf(hotspotIn(content, 'kitchen', 'hot-dog-flyer')));
     expect(took.state.inventory.carried).toContain('hot-dog-flyer');
 
     const online = { ...took.state, room: 'trending', at: { ...content.rooms.trending!.start } };
@@ -290,20 +287,21 @@ describe('the Long Lunch', () => {
       flags: { ...shown.flags, 'basement-rehearsals': true, 'crows-agreed': true, 'bartender-upstairs': true },
     };
     const asked = play(basement, [go('stage-dark')]).state;
-    const { state, lines, said } = play(asked, [answer(asked, 'Yes')]);
-    const at = said.indexOf('My back half started dancing ten minutes ago. I came down to see why.');
-    expect(said.slice(at, at + 3)).toEqual([
-      'My back half started dancing ten minutes ago. I came down to see why.',
-      'Are you filming all of us?',
-      "I'm filming all of me. You're behind it. Keep playing.",
-    ]);
+    const rehearse = answerOption(asked, (o) => o.effects.length > 0);
+    const chosen = asked.prompting!.options[rehearse.type === 'answer' ? rehearse.option : -1]!;
+    const kimLines = linesOf(chosen.effects.filter((e) => 'say' in e && e.by === 'kim-kar-dachshund'));
+    const { state, lines, said } = play(asked, [rehearse]);
+    const at = said.indexOf(kimLines[0]!);
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(said).toEqual(expect.arrayContaining(kimLines));
     paced(lines.slice(0, at + 4));
     expect(state.stats['music-quality']! - basement.stats['music-quality']!).toBe(114);
     expect(state.stats['online-presence']! - basement.stats['online-presence']!).toBe(23);
 
     // Once: the next rehearsal is without her.
     const next = play({ ...state, room: basement.room, at: basement.at }, [go('stage-dark')]).state;
-    expect(play(next, [answer(next, 'Yes')]).said.join()).not.toContain('back half');
+    const nextSaid = play(next, [answerOption(next, (o) => o.effects.length > 0)]).said;
+    for (const line of kimLines) expect(nextSaid).not.toContain(line);
   });
 });
 
@@ -319,17 +317,11 @@ describe('the complaints wall', () => {
   it('is a verse once each note complains about the one before', () => {
     const before = act2('gutter-lobby');
     const { state, said } = arrange(['flat-2', 'flat-3', 'flat-5']);
-    expect(said).toEqual([
-      "My ceiling's dripping in my tea,",
-      'Flat 2 keeps shouting up at me,',
-      'will both of you please let me be,',
-      "and nobody's fixed the ceiling.",
-      "Cold tea, cold pipes, and the boiler's rattling the whole landing — guess that's a warm and moving voice.",
-    ]);
+    expect(said).toEqual(COMPLAINTS_SOLVED_LINES);
     expect(state.stats.lyrics! - before.stats.lyrics!).toBe(250);
     expect(state.flags['verse-right']).toBe(true);
     expect(here(state, 'complaints')).toBe(false);
-    expect(play(state, [go('complaints-verse')]).said).toEqual(said.slice(0, 4));
+    expect(play(state, [go('complaints-verse')]).said).toEqual(linesOf(hotspotIn(content, 'gutter-lobby', 'complaints-verse')));
   });
 
   it.each([

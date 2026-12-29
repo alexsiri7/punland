@@ -3,7 +3,7 @@ import { GameSession } from '../../../src/app/session';
 import { loadContent } from '../../../src/content';
 import { newGame } from '../../../src/domain';
 import { createProgress, REACHED_MS } from '../../../src/presentation/ui/progress';
-import { commandOf, reply } from '../support/chat';
+import { chooseNext, commandOf } from '../support/chat';
 import { goalIn } from './files';
 
 // The goals panel through the Arrival, on the real content: the Arrival reaches the "arrive" act's
@@ -67,7 +67,7 @@ describe('the goals panel through the Arrival', () => {
     expect(container.textContent).not.toContain(arrivePunland);
 
     // The cop names The Three Crows: that's found out, and the way there is next.
-    game.dispatch(commandOf(reply(content, /Where do the musicians play/), game.state));
+    game.dispatch(commandOf(chooseNext(content, 'crows-where'), game.state));
     while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 50 });
     expect(game.state.known).toContain('crows-named');
     vi.advanceTimersByTime(REACHED_MS);
