@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { actsHolding, type CharacterId, type GoalId } from '../../src/domain';
+import { loadContent } from '../../../src/content';
+import { actsHolding, type CharacterId, type GoalId } from '../../../src/domain';
 
 // docs/CONVERSATIONS.md, "Knowledge spread around town": one of the townsfolk may send the player to
 // whoever holds the answer in this game. A character whose chat of the act is written says only what
