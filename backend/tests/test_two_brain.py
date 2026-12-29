@@ -978,6 +978,8 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
     prompt = prepare(bob, conv, None, frozenset(["guitar"]), facts, says=says)
     cat_user = build_cat_options_messages(prompt)[1]["content"]
 
+    from punland_api.conversation import _NPC_ONLY_SAYS_HINTS
+
     herbs_says = [s.text for s in says if s.when and {"known": "bob-grows-herbs"} in s.when]
     cheese_says = [s.text for s in says if s.when and {"known": "gordon-has-cheese"} in s.when]
     npc_only_says = [
@@ -985,7 +987,7 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
         for s in says
         if s.when
         and {"flag": "new-song-fresh"} in s.when
-        and any(h in s.text.lower() for h in ("if he asks", "if the cat asks you"))
+        and any(h in s.text.lower() for h in _NPC_ONLY_SAYS_HINTS)
     ]
     assert herbs_says and cheese_says
     for text in (*herbs_says, *cheese_says):

@@ -72,22 +72,22 @@ def test_p0_content_invariants() -> None:
         goals=["clear-name", "play-prime-slot"],
         flags={"first-show-played": True, "drank-milk": True},
     )
-    assert not any(
-        "Case closed, a few minutes ago" in b.line and all_hold(act4_facts, b.when)
-        for b in characters["starchy"].brief
-    )
-    assert not any(
-        "Tonight you chased the dog" in b.line and all_hold(act4_facts, b.when)
-        for b in characters["husk"].brief
-    )
-    assert not any(
-        "rosette of approval long ago" in b.line and all_hold(act4_facts, b.when)
-        for b in characters["mayor"].brief
-    )
-    assert not any(
-        "pawn window" in g.line and all_hold(act4_facts, g.when)
+    starchy_cleared = [b for b in characters["starchy"].brief if {"goal": "clear-name"} in b.when]
+    assert starchy_cleared
+    assert not any(all_hold(act4_facts, b.when) for b in starchy_cleared)
+
+    husk_prime = [b for b in characters["husk"].brief if {"goal": "play-prime-slot"} in b.when]
+    assert husk_prime
+    assert not any(all_hold(act4_facts, b.when) for b in husk_prime)
+
+    shop_pawn_goals = [
+        g
         for g in characters["shop-owner"].goals
-    )
-    assert not any(
-        "milk moustache" in b.line and all_hold(act4_facts, b.when) for b in bartender.brief
-    )
+        if {"not": {"flag": "jimi-guitar-redeemed"}} in g.when
+    ]
+    assert shop_pawn_goals
+    assert not any(all_hold(act4_facts, g.when) for g in shop_pawn_goals)
+
+    bartender_milk = [b for b in bartender.brief if {"flag": "drank-milk"} in b.when]
+    assert bartender_milk
+    assert not any(all_hold(act4_facts, b.when) for b in bartender_milk)
