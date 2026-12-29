@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Acting, animate, ONCE_MS } from '../../src/app/animation';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
-import { type ContentFiles, loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, newGame } from '../../src/domain';
 import type { AnimationName } from '../../src/presentation/renderer';
 import { apply } from '../../src/rules';
@@ -14,34 +13,6 @@ import { content, edited } from './fixtures/content';
 // each as long as the model's clip, the prop showing once the hand meets it; and hand-overs.
 
 type Json = Record<string, any>;
-const files: ContentFiles = Object.fromEntries(
-  Object.entries(import.meta.glob('/src/content/**/*.json', { eager: true, import: 'default' })).map(
-    ([path, data]) => [path.replace(/^\/src\//, ''), data],
-  ),
-);
-const HIGH_STREET = 'content/rooms/high-street.json';
-
-describe('interaction clips in content', () => {
-  it('reads a knock on the flat door and the guitar given to Mr P. Ano', () => {
-    expect(validateContent(files)).toEqual([]);
-    const loaded = loadContent(files);
-    const flat = loaded.rooms['high-street']!.hotspots.find((h) => h.id === 'flat-door')!;
-    expect(flat.interactions.map((i) => i.clip)).toContain('knock');
-    const owner = loaded.rooms['music-shop']!.hotspots.find((h) => h.id === 'shop-owner')!;
-    expect(owner.interactions.find((i) => i.item === 'broken-guitar')?.clip).toBe('give');
-  });
-
-  it('refuses a clip that is not an interaction clip', () => {
-    const copy = structuredClone(files);
-    (copy[HIGH_STREET] as Json).hotspots.find((h: Json) => h.id === 'flat-door').interactions[0].clip = 'dance';
-    expect(validateContent(copy)).toContainEqual({
-      file: HIGH_STREET,
-      field: expect.stringMatching(/^hotspots\[\d+\]\.interactions\[0\]\.clip$/),
-      message: expect.stringMatching(/^must be one of "knock", "open_door", "give", "take", "reach_high", "reach_mid", "pickup", "use", "point", "look"$/),
-    });
-  });
-});
-
 describe('interacting (rules)', () => {
   it('tells what interaction runs, with its clip', () => {
     const given = edited({ 'rooms/street': (room) => (room.hotspots.find((h: Json) => h.id === 'sign').interactions[0].clip = 'point') });

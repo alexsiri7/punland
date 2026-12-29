@@ -44,13 +44,6 @@ export async function load<K extends keyof Modules>(module: K): Promise<Modules[
   return import(/* @vite-ignore */ PATHS[module]);
 }
 
-/** Every content file under src/ (section 2: content/ and the assets/ registry), by its path under src/. */
-export const contentFiles: ContentFiles = Object.fromEntries(
-  Object.entries(
-    import.meta.glob(['/src/content/**/*.json', '/src/assets/**/*.json'], { eager: true, import: 'default' }),
-  ).map(([path, data]) => [path.replace(/^\/src\//, ''), data]),
-);
-
 /** Applies each command in turn, ticking after each until the player has stopped walking and no wait is left. */
 export async function play(
   content: Content,

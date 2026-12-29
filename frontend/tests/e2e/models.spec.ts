@@ -21,7 +21,7 @@ import {
 } from './play';
 
 // Acceptance tests for openspec/specs/models/spec.md that the player can see, with the 3D
-// renderer. The registry and the asset contract are unit tests (tests/unit/models.acceptance.test.ts).
+// renderer. The registry and the asset contract are unit tests (tests/unit/content/models.acceptance.test.ts).
 
 test.use({ actionTimeout: 5_000 });
 

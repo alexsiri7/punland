@@ -1,10 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadContent } from '../../src/content';
 import type { Act, ActId, Content, GameEvent, GameState, GoalId } from '../../src/domain';
 import type { Session } from '../../src/presentation/session';
 import { completedFinalAct, createCreditsView, type CreditsView } from '../../src/presentation/ui/credits';
+import { edited } from './fixtures/content';
 
-const builtInContent = loadContent();
+/** Three acts that lead on, and two endings whose copy the game has by the act's id. */
+const game = edited({
+  acts: (file) => {
+    const act = (id: string, name: string, goals: string[], next?: string[]) => ({
+      id,
+      name,
+      goals: goals.map((goal) => ({ id: goal, name: goal })),
+      ...(next && { next: next.map((to) => ({ act: to })) }),
+    });
+    file.acts = [
+      act('1', 'Act 1', ['guitar', 'become-star'], ['2']),
+      act('2', 'Act 2', ['act2-first', 'act2-last'], ['3']),
+      act('3', 'Act 3', ['act3-first', 'act3-last'], ['4-band']),
+      act('4-star', 'Act 4: The Star', ['star-headline']),
+      act('4-band', 'Act 4: The Band', ['band-record']),
+    ];
+  },
+});
 
 function fakeSession(initial: { act: string; goals?: string[]; content?: Content }) {
   const listeners: ((event: GameEvent) => void)[] = [];
@@ -15,7 +32,7 @@ function fakeSession(initial: { act: string; goals?: string[]; content?: Content
   } as unknown as GameState;
 
   const session: Session = {
-    content: initial.content ?? builtInContent,
+    content: initial.content ?? game,
     state,
     dispatch: vi.fn(),
     subscribe: (listener) => {
@@ -65,7 +82,7 @@ describe('Act 4 finale & credits presentation', () => {
   }
 
   it.each([
-    ['Act 1', '1', ['arrival', 'become-star']],
+    ['Act 1', '1', ['guitar', 'become-star']],
     ['Act 2', '2', ['act2-first', 'act2-last']],
     ['Act 3', '3', ['act3-first', 'act3-last']],
   ])('does not open prematurely during %s even when all its top-level goals are reached', (_, act, goals) => {
@@ -96,7 +113,7 @@ describe('Act 4 finale & credits presentation', () => {
     expect(view.element.dataset.ending).toBe('4-star');
     expect(view.element.querySelector('.credits-headline')?.textContent).toBe('HEADLINING PUNLAND');
     expect(view.element.querySelector('.credits-subtitle')?.textContent).toContain('The Three Crows');
-    expect(view.element.textContent).toContain(builtInContent.protagonist.name);
+    expect(view.element.textContent).toContain(game.protagonist.name);
     expect(document.activeElement).toBe(view.element.querySelector('[data-action="explore"]'));
   });
 
@@ -124,8 +141,8 @@ describe('Act 4 finale & credits presentation', () => {
       },
     ];
     const customContent: Content = {
-      ...builtInContent,
-      protagonist: { ...builtInContent.protagonist, name: 'Jazzy Fox' },
+      ...game,
+      protagonist: { ...game.protagonist, name: 'Jazzy Fox' },
       acts: customActs,
     };
     const { session, reach } = fakeSession({ act: 'finale', content: customContent });

@@ -20,12 +20,4 @@ describe("a character's pronouns (schema 1.87)", () => {
     const issues = validateContent(copy);
     expect(issues.some((i) => i.field.endsWith('pronouns') && i.message.includes('"they"'))).toBe(true);
   });
-
-  it("gives every character in the game's content pronouns", async () => {
-    const characters = (await import('../../src/content/characters.json')).default.characters as {
-      id: string;
-      pronouns?: string;
-    }[];
-    expect(characters.filter((c) => c.pronouns === undefined).map((c) => c.id)).toEqual([]);
-  });
 });
