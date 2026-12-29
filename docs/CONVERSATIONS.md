@@ -299,7 +299,7 @@ Each step is its own PR, or a punland and Annie pair, and keeps main green and t
   - **The crows:** their conditions are questions they open (`ask`), and their yeses stay outcomes.
   - **Mayor, shop owner, Song Master and the dog:** their facts and refusals become knowledge items (unique) plus personality and goals.
 
-  Each character moves in one Annie save, with its matching export carried in a punland PR, keeping the walkthrough tests green.
+  Each character moves in one Annie save, with its matching export carried in a punland PR, keeping the act solver green.
 
 **4. Scene mode for cutscenes.**
 - **Engine:** `play: "room" | "cutscene"`, with the renderer drawing speech in the room and the camera effects in `action` nodes.

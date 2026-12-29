@@ -50,6 +50,16 @@ calling `readBuiltIn()` / `builtInGame()` elsewhere), so a unit-test failure out
 `frontend/tests/unit/content/` is an engine bug. Backend tests and live-story e2e tests do read the
 story.
 
+In particular, `frontend/tests/unit/content/solver.test.ts` plays every act from its own start
+without the AI and prints the frontier when it cannot finish:
+
+- **A named open goal with `stuck`** means a real offline dead end (for example, a progress trigger
+  missing its offline `ask`, `useItem`, or `give`, or a gate that cannot be reached in sequence).
+  Fix the story in Annie rather than editing the test.
+- **`budget`** means the solver spent its expansion limit without finding a path forward (often
+  looping on a repeatable action while a goal stays unreachable). Inspect the named open goals and
+  frontier first; only raise the budget if the act is genuinely solvable and simply larger.
+
 Content unit tests, backend tests, and live-story e2e tests look up story prose, names, choices,
 and goals by id rather than quoting text, so rewording a line in Annie should not fail tests
 unless the change hits one of the known engine prose contracts:

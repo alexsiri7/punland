@@ -184,6 +184,19 @@ The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every pla
 - WHEN the player finishes the act before the last
 - THEN the last act that matches their decisions and stats starts
 
+### Requirement: Every act can be finished without the AI
+From each act's start, an act SHALL be finishable using only what the game offers without the AI.
+
+#### Scenario: Finishing an act without the AI
+- GIVEN an act started from its own start
+- WHEN played using only offline moves (interactions, item uses, travel, written conversation choices, prompts, offline offers, and song picks)
+- THEN the act finishes without issuing any AI-only command
+
+#### Scenario: A goal only the AI can reach
+- GIVEN an act with a goal whose only progress trigger has no offline face
+- WHEN checked for no-AI completion
+- THEN the check fails and names the unreachable goal
+
 ### Requirement: The finale and credits
 Once every top-level goal of an act with no next act is reached, and no conversation or cutscene is under way, the game SHALL show that ending's finale with the credits, offering "Keep exploring" and "Back to title". Escape SHALL do as "Keep exploring". It SHALL show once each time the game is loaded, unless one of those goals is undone and reached again.
 
