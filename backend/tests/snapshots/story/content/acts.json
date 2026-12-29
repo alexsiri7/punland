@@ -1,0 +1,2498 @@
+{
+  "acts": [
+    {
+      "id": "arrive",
+      "name": "Arrive in Punland",
+      "goals": [
+        {
+          "id": "arrive-punland",
+          "name": "Arrive in Punland",
+          "description": "The coach is pulling into Punland, the music capital. This is where I make it."
+        }
+      ],
+      "next": [
+        {
+          "act": "star"
+        }
+      ]
+    },
+    {
+      "id": "star",
+      "name": "Become a star",
+      "goals": [
+        {
+          "id": "ask-around",
+          "name": "Find out where musicians play",
+          "description": "I've got a guitar and a dream, and nowhere to play yet. Somebody here must know where the musicians go.",
+          "ask": "Where do the musicians play around here?"
+        }
+      ],
+      "next": [
+        {
+          "act": "crows"
+        }
+      ]
+    },
+    {
+      "id": "crows",
+      "name": "Become a star",
+      "goals": [
+        {
+          "id": "reach-crows",
+          "name": "Find the way to The Three Crows",
+          "description": "The Three Crows is where you play if you want Punland to hear you. I just have to find it.",
+          "hints": [
+            {
+              "after": {
+                "steps": 2,
+                "asks": 1
+              },
+              "text": "Someone at the coach station knows where the music crowd drinks."
+            },
+            {
+              "after": {
+                "steps": 4,
+                "asks": 2
+              },
+              "text": "Ask the beet cop to mark The Three Crows on your map."
+            }
+          ]
+        }
+      ],
+      "next": [
+        {
+          "act": "1"
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "name": "Act 1: The first show",
+      "goals": [
+        {
+          "id": "arrival",
+          "name": "Arrive in Punland",
+          "description": "The coach is pulling into Punland, the music capital. This is where I make it."
+        },
+        {
+          "id": "become-star",
+          "name": "Become a star",
+          "description": "The whole reason I left Literal Village: to be a real musician, with a crowd singing along.",
+          "hidden": true,
+          "goals": [
+            {
+              "id": "go-crows",
+              "name": "Go to The Three Crows",
+              "description": "The Three Crows is where you play if you want Punland to hear you. I just have to find it.",
+              "hidden": true
+            },
+            {
+              "id": "play-crows",
+              "name": "Get a slot to play",
+              "description": "Nobody gets on that stage without a slot. Somebody at the pub decides who plays.",
+              "hidden": true,
+              "goals": [
+                {
+                  "id": "meet-crows",
+                  "name": "Talk to the Three Crows",
+                  "description": "Three crows roost round the pub, one at each end and one in the middle, and they seem to run the place. Time to say hello.",
+                  "opens": [
+                    "convince-sheryl",
+                    "convince-edgar",
+                    "convince-russell"
+                  ],
+                  "ask": "How do I get a slot from the Three Crows?"
+                },
+                {
+                  "id": "convince-sheryl",
+                  "name": "Convince Sheryl Caw",
+                  "description": "Sheryl Caw has to say yes too. I need to find her and ask what she wants.",
+                  "hidden": true,
+                  "goals": [
+                    {
+                      "id": "fix-guitar",
+                      "name": "Fix the guitar",
+                      "description": "My guitar's no good to anyone like this. It has to play again.",
+                      "hidden": true,
+                      "goals": [
+                        {
+                          "id": "shop-mend",
+                          "name": "Get the guitar mended",
+                          "description": "The shopkeeper says he can mend it, if I bring him what it needs.",
+                          "hidden": true,
+                          "hints": [
+                            {
+                              "after": {
+                                "steps": 3,
+                                "asks": 1
+                              },
+                              "text": "The music shop on the High Street mends broken instruments, once you bring a string and twenty."
+                            },
+                            {
+                              "after": {
+                                "steps": 6,
+                                "asks": 2
+                              },
+                              "text": "You don't need wages yet if you already carry cash for an errand and get the goods for free."
+                            },
+                            {
+                              "after": {
+                                "steps": 9,
+                                "asks": 3
+                              },
+                              "text": "Hand the chef's shopping money to the shopkeeper once the guitar is strung."
+                            }
+                          ]
+                        },
+                        {
+                          "id": "new-string",
+                          "name": "Find a new string",
+                          "description": "It's one string short. A guitar's no good without all of them.",
+                          "hidden": true,
+                          "hints": [
+                            {
+                              "after": {
+                                "steps": 3,
+                                "asks": 1
+                              },
+                              "text": "Every music hook in town is bare. The shopkeeper said you need a string, or something strong as wire."
+                            },
+                            {
+                              "after": {
+                                "steps": 6,
+                                "asks": 2
+                              },
+                              "text": "Someone important in Punland has a famously long, gleaming golden coat and keeps a vanity station in her office."
+                            },
+                            {
+                              "after": {
+                                "steps": 9,
+                                "asks": 3
+                              },
+                              "text": "Check the hairbrush beside the makeup station in the Mayor's office and pluck a golden hair for the shopkeeper."
+                            }
+                          ]
+                        }
+                      ],
+                      "opens": [
+                        "working-guitar"
+                      ]
+                    },
+                    {
+                      "id": "working-guitar",
+                      "name": "Bring the working guitar to Sheryl Caw",
+                      "description": "Once the guitar plays again, Sheryl Caw should hear it.",
+                      "hidden": true,
+                      "ask": "Can I show Sheryl Caw my working guitar?"
+                    }
+                  ],
+                  "ask": "How do I convince Sheryl Caw?"
+                },
+                {
+                  "id": "convince-edgar",
+                  "name": "Convince Edgar Allan Caw",
+                  "description": "Edgar Allan Caw has to say yes too. I need to find him and ask what it takes.",
+                  "hidden": true,
+                  "goals": [
+                    {
+                      "id": "bring-cheese",
+                      "name": "Bring the Song Master some cheese",
+                      "description": "The Song Master won't teach me a note until he gets his cheese.",
+                      "hidden": true,
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "The Co-op shelves are bare — only one wheel in town is left, locked inside the pub kitchen pantry."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "The chef only unlocks his prize wheel when a sudden craving hits him."
+                        },
+                        {
+                          "after": {
+                            "steps": 9,
+                            "asks": 3
+                          },
+                          "text": "Cook the chef's omelette with fresh herbs to trigger his munchies, then grab a wedge from the unchained cheese bell."
+                        }
+                      ]
+                    },
+                    {
+                      "id": "own-song",
+                      "name": "Bring Edgar Allan Caw an original song",
+                      "description": "Edgar Allan Caw wants to hear something nobody here has heard before: an original song.",
+                      "hidden": true,
+                      "ask": "Can I bring Edgar Allan Caw an original song?",
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "A reclusive teacher above the High Street coaches new musicians. He advertises on the Co-op noticeboard."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "The flyer says who gives the lessons. Somebody like that must have a front door on the High Street."
+                        },
+                        {
+                          "after": {
+                            "steps": 9,
+                            "asks": 3
+                          },
+                          "text": "Take the Song Master's flyer off the Co-op noticeboard, bring him a wedge of cheese, then play his lesson for Edgar Allan Caw."
+                        }
+                      ]
+                    }
+                  ],
+                  "ask": "How do I convince Edgar Allan Caw?"
+                },
+                {
+                  "id": "convince-russell",
+                  "name": "Convince Russell Caw",
+                  "description": "Russell Caw has to say yes too. I need to find him and ask what he wants.",
+                  "hidden": true,
+                  "goals": [
+                    {
+                      "id": "get-approval",
+                      "name": "Get the approval of a long-standing Punlander",
+                      "description": "Russell Caw won't take my word for it. He wants somebody else's.",
+                      "hidden": true,
+                      "ask": "Who can give me the approval of a long-standing Punlander?",
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "Nobody in Punland gets called long-standing for nothing. Ask around who's earned it."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Take the words at face value. Somebody important in town has been on their feet all day, every day."
+                        },
+                        {
+                          "after": {
+                            "steps": 9,
+                            "asks": 3
+                          },
+                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own — rent a flat from the landlord in the Co-op and bring her the key."
+                        }
+                      ]
+                    },
+                    {
+                      "id": "get-job",
+                      "name": "Get a job in Punland",
+                      "description": "Nobody takes a drifter seriously. A proper job would show I'm here to stay.",
+                      "hidden": true,
+                      "goals": [
+                        {
+                          "id": "do-chores",
+                          "name": "Do the bartender's trial chores",
+                          "description": "The bartender will give me a trial. If I get through her list of chores, the job's mine.",
+                          "hidden": true,
+                          "goals": [
+                            {
+                              "id": "connect-amps",
+                              "name": "Connect the amps in the Holding Pen",
+                              "description": "Downstairs in the Holding Pen, the amps sit unplugged in a tangle of leads. They all need to be hooked up right.",
+                              "hidden": true,
+                              "hints": [
+                                {
+                                  "after": {
+                                    "steps": 3,
+                                    "asks": 1
+                                  },
+                                  "text": "The leads have names. The sockets only have shapes."
+                                },
+                                {
+                                  "after": {
+                                    "steps": 6,
+                                    "asks": 2
+                                  },
+                                  "text": "An odd old rig like this never came without instructions. Somebody in town must still have them."
+                                },
+                                {
+                                  "after": {
+                                    "steps": 9,
+                                    "asks": 3
+                                  },
+                                  "text": "Pinch the amp manual from the music shop and read it."
+                                }
+                              ]
+                            },
+                            {
+                              "id": "clean-bathroom",
+                              "name": "Clean the basement bathroom",
+                              "description": "The basement bathroom is a disgrace. It has to be spotless.",
+                              "hidden": true,
+                              "hints": [
+                                {
+                                  "after": {
+                                    "steps": 3,
+                                    "asks": 1
+                                  },
+                                  "text": "A mop won't shift chips and glasses. Clear the floor first, and get rid of the lot somewhere."
+                                },
+                                {
+                                  "after": {
+                                    "steps": 6,
+                                    "asks": 2
+                                  },
+                                  "text": "The bin's full and the mop's no use yet. Look at what else a bathroom has for getting rid of things."
+                                },
+                                {
+                                  "after": {
+                                    "steps": 9,
+                                    "asks": 3
+                                  },
+                                  "text": "Pick up every piece of mess, flush it all down the last stall, shut the stall door and mop the floor."
+                                }
+                              ]
+                            },
+                            {
+                              "id": "cook-for-chef",
+                              "name": "Pass Gordon's cooking test",
+                              "description": "Gordon wants a herb omelette. He's very particular, and very close to the knives.",
+                              "hidden": true,
+                              "onReach": [
+                                {
+                                  "effects": [
+                                    {
+                                      "say": "Mmph. Is there any more?",
+                                      "by": "gordon-ram-sey"
+                                    },
+                                    {
+                                      "say": "Now I've got the bloody munchies.",
+                                      "by": "gordon-ram-sey",
+                                      "gesture": "panicked"
+                                    },
+                                    {
+                                      "wait": 1000
+                                    },
+                                    {
+                                      "closeChat": true
+                                    },
+                                    {
+                                      "move": "gordon-ram-sey",
+                                      "to": {
+                                        "x": 3.85,
+                                        "z": -1.95
+                                      }
+                                    },
+                                    {
+                                      "set": "pantry-open",
+                                      "to": true
+                                    },
+                                    {
+                                      "sound": "sfx/door"
+                                    },
+                                    {
+                                      "say": "CHEESE!!",
+                                      "by": "gordon-ram-sey"
+                                    },
+                                    {
+                                      "zoom": "cheese-bell"
+                                    },
+                                    {
+                                      "sound": "sfx/door-release"
+                                    },
+                                    {
+                                      "set": "cheese-unchained",
+                                      "to": true
+                                    },
+                                    {
+                                      "say": "Mmmph. Mmmmmph.",
+                                      "by": "gordon-ram-sey",
+                                      "gesture": "nod"
+                                    },
+                                    {
+                                      "zoomOut": true
+                                    },
+                                    {
+                                      "move": "gordon-ram-sey",
+                                      "to": {
+                                        "x": -1,
+                                        "z": -2
+                                      }
+                                    },
+                                    {
+                                      "say": "Right. Back to work. Nobody saw that.",
+                                      "by": "gordon-ram-sey"
+                                    },
+                                    {
+                                      "say": "He left the chain hanging loose on that cheese bell..."
+                                    }
+                                  ]
+                                }
+                              ],
+                              "hints": [
+                                {
+                                  "after": {
+                                    "steps": 3,
+                                    "asks": 1
+                                  },
+                                  "text": "Gordon cooks by the card. Whatever it says, he means it. Word for word."
+                                },
+                                {
+                                  "after": {
+                                    "steps": 6,
+                                    "asks": 2
+                                  },
+                                  "text": "What the Co-op's shelves haven't got, somebody in Punland still has. Listen to what folk grow, pour and complain about."
+                                },
+                                {
+                                  "after": {
+                                    "steps": 9,
+                                    "asks": 3
+                                  },
+                                  "text": "Combine the egg, Bob's herbs, pantry butter, and the bartender's Milktini in the mixing bowl, cook on the stove, let Billy Gruff lick a plate clean, and hand Gordon the omelette on it."
+                                }
+                              ]
+                            }
+                          ],
+                          "opens": [
+                            "hired"
+                          ],
+                          "onReach": [
+                            {
+                              "effects": [
+                                {
+                                  "say": "Amps, bathroom, and Gordon's omelette. All done. Back to the bartender."
+                                }
+                              ]
+                            }
+                          ],
+                          "ask": "What do I still need to do for the trial chores?"
+                        },
+                        {
+                          "id": "hired",
+                          "name": "Get the bartender to hire me",
+                          "description": "The bartender could use another pair of paws behind the bar. I just have to show her I'm worth hiring.",
+                          "hidden": true,
+                          "ask": "What do I need to get hired behind the bar?"
+                        }
+                      ],
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "The pub behind the bar is short a paw tonight."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Ask the bartender at The Three Crows for work and finish every job on her list."
+                        }
+                      ]
+                    },
+                    {
+                      "id": "get-address",
+                      "name": "Rent a room in Punland",
+                      "description": "If I'm staying in Punland, I need a roof over my head.",
+                      "hidden": true,
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "Ask around town about a landlord who rents out cheap digs."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Once you're hired at the pub, talk to the silver-haired goat in the Co-op for a flat key."
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lives-here",
+                      "name": "Prove to Russell Caw I live here",
+                      "description": "Russell Caw thinks I'm just passing through. I'm not.",
+                      "hidden": true,
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "Russell Caw won't take your word for it — he wants the official approval of a long-standing Punlander."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Show the Mayor's approval to Russell Caw at the pub."
+                        }
+                      ]
+                    }
+                  ],
+                  "ask": "How do I convince Russell Caw?"
+                }
+              ],
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "set": "crows-agreed",
+                      "to": true
+                    },
+                    {
+                      "addGoal": "first-show"
+                    },
+                    {
+                      "say": "All three crows agree. My first show, at The Three Crows!"
+                    },
+                    {
+                      "say": "Down to the basement, then. The Holding Pen."
+                    },
+                    {
+                      "goTo": "holding-pen"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "first-show",
+              "name": "Play my first show",
+              "description": "The slot is mine. Time to get up on stage and play.",
+              "hidden": true,
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "changeStat": "music-quality",
+                      "by": 60
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 60
+                    }
+                  ]
+                }
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "steps": 3,
+                    "asks": 1
+                  },
+                  "text": "Step into the basement bathroom to catch your breath — the Song Master said the best songs come in a dream."
+                },
+                {
+                  "after": {
+                    "steps": 6,
+                    "asks": 2
+                  },
+                  "text": "Everything that has happened since the coach could go in a song. All it takes is somewhere quiet to nod off."
+                },
+                {
+                  "after": {
+                    "steps": 9,
+                    "asks": 3
+                  },
+                  "text": "Open the Dream world, weave a song of your own from memories, then step onto the Holding Pen stage."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": [
+        {
+          "act": "2"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "name": "Act 2: Building the career",
+      "goals": [
+        {
+          "id": "star-act2",
+          "name": "Become a star",
+          "description": "One show doesn't make a star. The whole of Punland should know my songs.",
+          "goals": [
+            {
+              "id": "help-close",
+              "name": "Help the bartender close up",
+              "description": "The show's over and the pub's a mess. The bartender could use a hand closing up.",
+              "opens": [
+                "prime-slot"
+              ],
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "say": "That's us closed. Pull up a stool, kid, you've earned it.",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "So. First show done. Where do you go from here?",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "All the way. The top spot. The prime slot downstairs."
+                    }
+                  ]
+                }
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "The bartender wanted a hand closing up the pub after the show."
+                },
+                {
+                  "after": {
+                    "steps": 4,
+                    "asks": 1
+                  },
+                  "text": "Every last glass, she said. The tables run the whole length of the pub, end to end."
+                },
+                {
+                  "after": {
+                    "steps": 8,
+                    "asks": 2
+                  },
+                  "text": "Anything on the tables that isn't a glass is lost property. The bartender keeps a lost and found box behind the bar."
+                }
+              ]
+            },
+            {
+              "id": "prime-slot",
+              "name": "Get the prime slot",
+              "description": "The prime slot is the best night of the week at the pub, and the whole town comes for it. I want it.",
+              "hidden": true,
+              "goals": [
+                {
+                  "id": "make-page",
+                  "name": "Set up my page online",
+                  "description": "Folk can't follow me between shows. Everyone who's anyone is online.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Folk can't follow the cat between shows yet."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Musicians make themselves a page online, and folk follow them there."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "There's an empty plot in the corner of The Bird Place, past the cookie bridge. That's where the page goes."
+                    }
+                  ]
+                },
+                {
+                  "id": "write-song",
+                  "name": "Find a warm and moving voice",
+                  "note": "write a new song?",
+                  "icon": "music",
+                  "description": "Billy's clipping says a band needs a warm and moving voice. Maybe that means writing a new song — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "The best songs come in your sleep."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Lie down on the bed in the room on Gutter Lane and dream a song up."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "One song doesn't make a voice. Every new one makes it warmer, and the complaints on the wall in Rent-chie's lobby nearly sing themselves."
+                    }
+                  ]
+                },
+                {
+                  "id": "big-image",
+                  "name": "Create a big image for yourself",
+                  "note": "build up star energy?",
+                  "icon": "star",
+                  "description": "Billy's clipping says a band needs a big image. Maybe that means building up star energy — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Build up your Star energy with photo shoots and the clothes rail, or look for someone in town who paints big."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Baa-nksy works the alley wall. Give them a clear run or a can of gold paint for a mural."
+                    }
+                  ]
+                },
+                {
+                  "id": "recruit-one",
+                  "name": "Hatch a golden lineup",
+                  "note": "get someone into the band?",
+                  "icon": "band",
+                  "description": "Billy's clipping says to hatch a golden lineup. Maybe that means getting someone into the band — or something a bit more literal.",
+                  "hidden": true,
+                  "ask": "How do I find musicians for my band?",
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "The musicians about town might join a band that's going places, once folk have heard of it."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Bob Marrow busks on the High Street. He'll come along once the street hums the cat's tunes."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "Busk beside Bob Marrow on the High Street a few days running, then ask him to join the band."
+                    },
+                    {
+                      "after": {
+                        "asks": 4
+                      },
+                      "text": "One more musician isn't golden yet. Rehearse the band in Mr P. Ano's back room until it shines."
+                    }
+                  ]
+                },
+                {
+                  "id": "sate-influencers",
+                  "name": "Sate the influencers' hunger",
+                  "note": "get an influencer to repost us?",
+                  "icon": "online",
+                  "description": "Billy's clipping says to sate the influencers' hunger. Maybe that means getting an influencer to repost us — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Get one of the influencers on Trending to repost your band photos, or see what they're actually craving."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Kim Kar-dachshund on Trending is starving. Bring her real food or the hot-dog flyer from the pub kitchen."
+                    }
+                  ]
+                },
+                {
+                  "id": "top-charts",
+                  "name": "Top the Punland Charts",
+                  "description": "The Punland Charts rank every act in town. Top of the charts gets the prime slot.",
+                  "hidden": true,
+                  "ask": "How do I climb the Punland Charts?"
+                }
+              ],
+              "opens": [
+                "see-song-master"
+              ],
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "reachGoal": "sate-influencers"
+                    },
+                    {
+                      "reachGoal": "write-song"
+                    }
+                  ]
+                }
+              ],
+              "ask": "How do I get my band to the top?",
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Every act folk talk about has a page online. That comes first."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Billy Gruff on The Bird Place has watched every band in The Holding Pen for twenty years. He knows which ones stood up."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "Top of the Punland Charts downstairs gets the prime slot: acts climb with a band, a look, followers and songs folk remember."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "Rehearsing the band in Mr P. Ano's back room is the best day's work; photo shoots, the clothes rail and busking help too."
+                },
+                {
+                  "after": {
+                    "asks": 5
+                  },
+                  "text": "Every new musician lifts the band. Rehearse, do a photo shoot, smarten up, and keep checking the charts board downstairs."
+                }
+              ]
+            },
+            {
+              "id": "see-song-master",
+              "name": "Tell the Song Master the great news",
+              "description": "I got the prime slot! The Song Master should hear it from me.",
+              "hidden": true,
+              "opens": [
+                "rehearse-home"
+              ],
+              "ask": false
+            },
+            {
+              "id": "rehearse-home",
+              "name": "Get the set perfect before the show",
+              "description": "OK, not great? I'd like to see that for myself before the whole town does.",
+              "hidden": true,
+              "opens": [
+                "go-on"
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "The cat wants to see himself the way the crowd will, before they do."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "There's a camera in the corner of the room on Gutter Lane."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "Run through the set in front of the CCTV monitor in the room on Gutter Lane. If it isn't there yet, it's in Rent-chie's security room, through the plain back door down the hallway."
+                }
+              ]
+            },
+            {
+              "id": "go-on",
+              "name": "Go on stage for the prime slot",
+              "description": "This is it: the prime slot, and the whole town waiting.",
+              "hidden": true,
+              "onReach": [
+                {
+                  "when": [
+                    {
+                      "highest": "looks",
+                      "among": [
+                        "music-quality",
+                        "looks",
+                        "online-presence",
+                        "lyrics"
+                      ],
+                      "tie": "recent"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "set": "ending-looks",
+                      "to": true
+                    },
+                    {
+                      "goTo": "coach-station",
+                      "at": {
+                        "x": 3.94,
+                        "z": -2.52
+                      }
+                    }
+                  ]
+                },
+                {
+                  "when": [
+                    {
+                      "highest": "online-presence",
+                      "among": [
+                        "music-quality",
+                        "looks",
+                        "online-presence",
+                        "lyrics"
+                      ],
+                      "tie": "recent"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "set": "ending-online",
+                      "to": true
+                    },
+                    {
+                      "goTo": "coach-station",
+                      "at": {
+                        "x": 3.94,
+                        "z": -2.52
+                      }
+                    }
+                  ]
+                },
+                {
+                  "when": [
+                    {
+                      "highest": "lyrics",
+                      "among": [
+                        "music-quality",
+                        "looks",
+                        "online-presence",
+                        "lyrics"
+                      ],
+                      "tie": "recent"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "set": "ending-lyrics",
+                      "to": true
+                    },
+                    {
+                      "goTo": "coach-station",
+                      "at": {
+                        "x": 3.94,
+                        "z": -2.52
+                      }
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "set": "ending-music",
+                      "to": true
+                    },
+                    {
+                      "goTo": "coach-station",
+                      "at": {
+                        "x": 3.94,
+                        "z": -2.52
+                      }
+                    }
+                  ]
+                }
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "The crowd is waiting downstairs, and it won't wait long."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Go down the basement steps outside The Three Crows to the Holding Pen."
+                }
+              ]
+            }
+          ],
+          "ask": false
+        }
+      ],
+      "next": [
+        {
+          "act": "3"
+        }
+      ],
+      "startWith": [
+        {
+          "has": "guitar"
+        },
+        {
+          "not": {
+            "has": "broken-guitar"
+          }
+        },
+        {
+          "has": "map"
+        },
+        {
+          "has": "own-song"
+        },
+        {
+          "has": "mayors-approval"
+        },
+        {
+          "has": "gutter-lane-key"
+        },
+        {
+          "not": {
+            "has": "glass-of-milk"
+          }
+        },
+        {
+          "pickedUp": "lesson-flyer"
+        },
+        {
+          "gathered": "same-song"
+        },
+        {
+          "flag": "arrived"
+        },
+        {
+          "flag": "crows-marked"
+        },
+        {
+          "flag": "shop-lead"
+        },
+        {
+          "flag": "mayor-lead"
+        },
+        {
+          "flag": "dog-left"
+        },
+        {
+          "flag": "last-string-bought"
+        },
+        {
+          "flag": "string-sold-out"
+        },
+        {
+          "flag": "invited"
+        },
+        {
+          "flag": "song-lesson"
+        },
+        {
+          "flag": "lesson-dreamed"
+        },
+        {
+          "flag": "dream-open"
+        },
+        {
+          "flag": "dog-sang-first"
+        },
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "flag": "talked-sheryl-caw"
+        },
+        {
+          "flag": "talked-second-crow"
+        },
+        {
+          "flag": "talked-third-crow"
+        },
+        {
+          "flag": "crows-explained"
+        },
+        {
+          "flag": "job-offered"
+        },
+        {
+          "flag": "kitchen-job"
+        },
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "flag": "cheese-taken"
+        },
+        {
+          "flag": "busked-with-bob"
+        },
+        {
+          "flag": "sm-wants-cheese"
+        },
+        {
+          "flag": "room-rented"
+        },
+        {
+          "flag": "mane-given"
+        },
+        {
+          "flag": "wrote-song"
+        },
+        {
+          "flag": "first-show-played"
+        },
+        {
+          "not": {
+            "flag": "milk-served"
+          }
+        },
+        {
+          "not": {
+            "flag": "online-open"
+          }
+        },
+        {
+          "not": {
+            "flag": "pub-closed"
+          }
+        },
+        {
+          "not": {
+            "flag": "bartender-upstairs"
+          }
+        },
+        {
+          "stat": "money",
+          "atLeast": 20
+        },
+        {
+          "stat": "music-quality",
+          "atLeast": 60
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 60
+        },
+        {
+          "visited": "coach-station"
+        },
+        {
+          "visited": "opening"
+        },
+        {
+          "visited": "high-street"
+        },
+        {
+          "visited": "music-shop"
+        },
+        {
+          "visited": "mayors-office"
+        },
+        {
+          "visited": "flat"
+        },
+        {
+          "visited": "dream"
+        },
+        {
+          "visited": "pub"
+        },
+        {
+          "visited": "kitchen"
+        },
+        {
+          "visited": "co-op"
+        },
+        {
+          "visited": "bathroom"
+        },
+        {
+          "visited": "holding-pen"
+        },
+        {
+          "known": "mem-coach"
+        },
+        {
+          "known": "mem-map"
+        },
+        {
+          "known": "mem-crows"
+        },
+        {
+          "known": "mem-last-string"
+        },
+        {
+          "known": "mem-mayor"
+        },
+        {
+          "known": "mem-stolen-song"
+        },
+        {
+          "known": "mem-first-show"
+        },
+        {
+          "flag": "stall-broken"
+        },
+        {
+          "flag": "out-of-order-up"
+        }
+      ],
+      "start": {
+        "room": "holding-pen",
+        "at": {
+          "x": 0,
+          "z": -0.75
+        }
+      },
+      "onStart": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "{protagonist}, everybody! Fresh off the coach from Literal Village. Thank ewe, thank ewe!",
+          "by": "baa-no"
+        },
+        {
+          "say": "My first show. And my own song. Even the gloomy crow was nodding along."
+        },
+        {
+          "hold": "glass-of-milk",
+          "by": "bartender"
+        },
+        {
+          "move": "bartender",
+          "to": {
+            "x": 0.65,
+            "z": -0.8
+          }
+        },
+        {
+          "say": "That was excellent, kid. Really. Here: a Milktini, on the house.",
+          "by": "bartender"
+        },
+        {
+          "putAway": true,
+          "by": "bartender"
+        },
+        {
+          "give": "glass-of-milk"
+        },
+        {
+          "learn": "mem-milk"
+        },
+        {
+          "set": "milk-served",
+          "to": true
+        },
+        {
+          "say": "Thanks! A Milktini after my first show."
+        },
+        {
+          "move": "hare-styles",
+          "to": {
+            "x": -0.65,
+            "z": -0.75
+          }
+        },
+        {
+          "say": "Hey! Loved that, love. Can I follow you online?",
+          "by": "hare-styles"
+        },
+        {
+          "say": "Online? I haven't even got a phone."
+        },
+        {
+          "say": "Get one, then. I'll follow you the minute you do.",
+          "by": "hare-styles"
+        },
+        {
+          "move": "hare-styles",
+          "to": {
+            "x": -1.9,
+            "z": -1.55
+          }
+        },
+        {
+          "say": "That's us shut for the night, kid. Come upstairs and give us a hand clearing up.",
+          "by": "bartender"
+        },
+        {
+          "move": "bartender",
+          "to": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -2.85,
+            "z": -1.3
+          }
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": true
+        },
+        {
+          "set": "pub-closed",
+          "to": true
+        },
+        {
+          "goTo": "pub"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "name": "Act 3: Framed",
+      "goals": [
+        {
+          "id": "find-out",
+          "name": "Scroll social media and feel miserable",
+          "description": "I haven't dared look at the feed in ages. Whatever they're saying, I have to know.",
+          "opens": [
+            "clear-name"
+          ],
+          "onReach": [
+            {
+              "effects": [
+                {
+                  "say": "Bark's launching a brand-new song tonight, and the whole town still thinks I killed the Song Master."
+                },
+                {
+                  "say": "Enough hiding. I'm clearing my name and taking my stage back — and I need somebody who finds people for a living."
+                }
+              ]
+            }
+          ],
+          "ask": false,
+          "hints": [
+            {
+              "after": {
+                "asks": 1
+              },
+              "text": "Three months of news is waiting in the feed online."
+            },
+            {
+              "after": {
+                "asks": 2
+              },
+              "text": "Read everything in the feed online: the hashtag, the stories, the grazers and the thread."
+            },
+            {
+              "after": {
+                "asks": 3
+              },
+              "text": "Once you've read the lot, Bark Anthony is all over the stories."
+            }
+          ]
+        },
+        {
+          "id": "clear-name",
+          "name": "Clear my name",
+          "description": "Everyone thinks I did something terrible to the Song Master. I have to prove I didn't.",
+          "hidden": true,
+          "goals": [
+            {
+              "id": "meet-detectives",
+              "name": "Find someone to help me",
+              "description": "I can't do this on my own. I need someone who knows how to find people.",
+              "opens": [
+                "leave-home"
+              ],
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "say": "Back to Punland, then. Past every WANTED poster with my face on it."
+                    }
+                  ]
+                }
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Somebody who finds people for a living could help. Everybody advertises online."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "There's an ad in the feed online, under Suggested for you, for a pair of detectives. They answer in the inbox."
+                }
+              ]
+            },
+            {
+              "id": "leave-home",
+              "name": "Dare to leave home",
+              "description": "Everyone in Punland knows my face now. I can't just walk back in.",
+              "hidden": true,
+              "opens": [
+                "meet-at-station"
+              ],
+              "ask": "How can I go back to Punland without being recognised?",
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Everybody in Punland knows that face now. A disguise would help before going out."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Old school glasses would do it. Nobody ever recognises a cat in glasses."
+                }
+              ]
+            },
+            {
+              "id": "meet-at-station",
+              "name": "Meet the detectives at their office",
+              "description": "The detectives said they'd meet me. Better not keep them waiting.",
+              "hidden": true,
+              "opens": [
+                "find-suspect"
+              ],
+              "onReach": [
+                {
+                  "effects": [
+                    {
+                      "say": "Right, kid. Where did it all happen?",
+                      "by": "starchy"
+                    },
+                    {
+                      "say": "The Song Master's flat. Above the music shop on the High Street."
+                    },
+                    {
+                      "say": "Then that's where we start. Two detectives and a cat in glasses: nobody looks twice.",
+                      "by": "starchy"
+                    }
+                  ]
+                }
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Starchy and Husk aren't waiting at the coach station. They said to come to their office on Gutter Lane."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "From the coach station, take the way out to the map: Starchy and Husk's office is the pin near his old room on Gutter Lane."
+                }
+              ]
+            },
+            {
+              "id": "get-keys",
+              "name": "Find a way into the Song Master's flat",
+              "description": "The flat's sealed, and I need to see what happened in there.",
+              "hidden": true,
+              "ask": "Who's got the keys to the Song Master's flat?",
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "The beet cop sealed the flat, so he has the keys. He hangs about the coach station."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "The beet cop loves talking about himself. A reporter from the Punland Echo could interview him."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "Interview the beet cop, then ask him for a photo for the article. While Starchy lines up the shot, Husk can lift the keys off his belt."
+                }
+              ]
+            },
+            {
+              "id": "find-suspect",
+              "name": "Investigate the crime scene",
+              "description": "If I want to know what happened, I have to see the scene for myself.",
+              "hidden": true,
+              "opens": [
+                "find-motive"
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Everybody's read about that flat. You want to see it."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Folk look at the walls. The floor's where things get dropped."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "In the Song Master's flat, look closely at the floor: the red puddle, the scattered songs, and the cheese smudge next to the door."
+                }
+              ]
+            },
+            {
+              "id": "find-motive",
+              "name": "Follow the cheese",
+              "description": "The cheese seems to be an important clue here.",
+              "hidden": true,
+              "opens": [
+                "question-band"
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Follow the cheese. Nobody in Punland buys it by the kilo without the Co-op noticing."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "The Co-op packs an anonymous twenty-kilo sack of cheese every night, and a van takes it straight to the buyer's flat."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The sack has to weigh exactly what the tag says, with you and everything in your pockets inside it. The scale says what you weigh. Carry what makes up the rest from the Co-op shelves."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "In the flat the cheese sack leads to, look in the fridge, at the notepad on the table and at the radiator."
+                }
+              ]
+            },
+            {
+              "id": "question-band",
+              "name": "Interview a couple of the band",
+              "description": "Bark's band see him every day. They'll know if something's changed.",
+              "hidden": true,
+              "goals": [
+                {
+                  "id": "interview-bob-marrow",
+                  "name": "Ask the marrow about Bark",
+                  "description": "The marrow plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-mariah-carrot",
+                  "name": "Ask the carrot about Bark",
+                  "description": "The carrot plays in Bark's band. She might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-hare-styles",
+                  "name": "Ask Hare Styles about Bark",
+                  "description": "Hare Styles plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-kurt-cobbain",
+                  "name": "Ask the corn cob about Bark",
+                  "description": "The corn cob plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-jimi-hendricks",
+                  "name": "Ask the hen about Bark",
+                  "description": "The hen plays in Bark's band. She might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-elvis-parsley",
+                  "name": "Ask the parsley about Bark",
+                  "description": "The parsley plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-frank-sinatrout",
+                  "name": "Ask the trout about Bark",
+                  "description": "The trout plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-ozzy-owlsbourne",
+                  "name": "Ask the owl about Bark",
+                  "description": "The owl plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-henny-lennox",
+                  "name": "Ask the hen at the till about Bark",
+                  "description": "The hen at the till plays in Bark's band. She might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-cluck-berry",
+                  "name": "Ask the old rooster about Bark",
+                  "description": "The old rooster plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-egg-sheeran",
+                  "name": "Ask the ginger chick about Bark",
+                  "description": "The ginger chick plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-eggy-pop",
+                  "name": "Ask the chick in the security cap about Bark",
+                  "description": "The chick in the security cap plays in Bark's band. She might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                }
+              ],
+              "opens": [
+                "talk-case"
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Bark's band see him every day. Talk to a couple of them — they hang about town where they always did."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Ask round the High Street, the Co-op, the coach station, the music shop and the pub: musicians drift between them all day."
+                }
+              ]
+            },
+            {
+              "id": "talk-case",
+              "name": "Build the case on Starchy's board",
+              "description": "Starchy's corkboard shows every piece of evidence we've got — and the empty slots show what we still need to hunt down.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Check Starchy and Husk's case board at their office — every empty slot shows a missing clue to hunt down."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Four gaps: a paw we can hold up to the other one, a page nobody's read, what Bark's printed about tonight, and somebody who saw where you were."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The missing pieces are Bark's own paw print (doughnut + police tape on his guitar), his launch flyer (Co-op noticeboard), his notepad rubbing (Starchy's pencil), and your CCTV alibi (your old room on Gutter Lane)."
+                }
+              ]
+            },
+            {
+              "id": "get-pass",
+              "name": "Get backstage passes",
+              "description": "Bark's show is crew and band only tonight, and there are three of us. One pass won't do. We need three.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Bark's show tonight is crew and band only. Mr P. Ano at the music shop is doing the sound and keeps a crew pass in his back pocket."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Mr P. Ano never turns his back on a customer, unless they're after something on the top shelf. And one pass with a pea's face won't get all three of you in."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "Take document photos of Paws, Starchy and Husk at the photo studio online, then find someone in town who knows guerrilla art."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "Bring Mr P. Ano's backstage pass and the three document photos from the online photo studio to Baa-nksy in the back alley off the High Street."
+                }
+              ]
+            },
+            {
+              "id": "go-to-show",
+              "name": "Go to Bark Anthony's show",
+              "description": "Bark plays the Holding Pen tonight. I've never been to a gig I wanted to miss more.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Bark Anthony plays the Holding Pen tonight. Go confront him and find a clue to where he's keeping the Song Master."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "With your forged backstage passes, go down the steps inside The Three Crows. The doorman checks the photo on every pass."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "If you only have Mr P. Ano's pass, snap document photos of all three of you at the photo studio online, then take both to Baa-nksy in the back alley."
+                }
+              ]
+            },
+            {
+              "id": "rescue-song-master",
+              "name": "Rescue the Song Master",
+              "description": "The Song Master is counting on me now.",
+              "hidden": true,
+              "ask": "How do I get into the last stall?",
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Bark sang it himself: the last stall of the bathroom of the Holding Pen. Knock on it."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "The last stall is padlocked, and the only key hangs on Bark's collar. Somebody playing the mad fan could get close enough to it."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The bartender would help, if she knew who was behind those glasses. She's up at the bar: she won't come down for Bark."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "Use the glasses on the bartender up at the bar, then find her at the show. Use the little brass key on the last stall."
+                }
+              ]
+            }
+          ],
+          "opens": [
+            "play-prime-slot"
+          ],
+          "ask": false
+        },
+        {
+          "id": "play-prime-slot",
+          "name": "Play the prime slot with the band",
+          "description": "The prime slot is still waiting, and this time the band and I get to play it.",
+          "hidden": true,
+          "onReach": [
+            {
+              "when": [
+                {
+                  "flag": "sold-out"
+                }
+              ],
+              "effects": [
+                {
+                  "say": "Some of them clap. Most of them are humming 'Milk Is Mega'. My jingle. My voice."
+                },
+                {
+                  "say": "Lovely song, kitten. Shame you don't own the next one.",
+                  "by": "colonel"
+                },
+                {
+                  "say": "That's the show, Punland! The bar upstairs is shut, so go home!",
+                  "by": "baa-no"
+                },
+                {
+                  "say": "Kid. Up here. I've kept you a stool.",
+                  "by": "bartender"
+                }
+              ]
+            },
+            {
+              "when": [
+                {
+                  "flag": "ending-looks"
+                }
+              ],
+              "effects": [
+                {
+                  "say": "Phones up all over the room. Not for the song: for me. Somebody screams my name and faints onto the grumpy goat."
+                },
+                {
+                  "say": "That's the show, Punland! The bar upstairs is shut, so go home!",
+                  "by": "baa-no"
+                },
+                {
+                  "say": "Kid. Up here. I've kept you a stool.",
+                  "by": "bartender"
+                }
+              ]
+            },
+            {
+              "when": [
+                {
+                  "flag": "ending-online"
+                }
+              ],
+              "effects": [
+                {
+                  "say": "Every phone in the place is filming. It's online before the last chord stops ringing."
+                },
+                {
+                  "say": "That's the show, Punland! The bar upstairs is shut, so go home!",
+                  "by": "baa-no"
+                },
+                {
+                  "say": "Kid. Up here. I've kept you a stool.",
+                  "by": "bartender"
+                }
+              ]
+            },
+            {
+              "when": [
+                {
+                  "flag": "ending-lyrics"
+                }
+              ],
+              "effects": [
+                {
+                  "say": "They're singing it back to me. Every word, the panther and the milk and all. Somebody's crying into a pint."
+                },
+                {
+                  "say": "That's the show, Punland! The bar upstairs is shut, so go home!",
+                  "by": "baa-no"
+                },
+                {
+                  "say": "Kid. Up here. I've kept you a stool.",
+                  "by": "bartender"
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "say": "The band keeps playing after I stop. Nobody wants it to end, least of all us."
+                },
+                {
+                  "say": "That's the show, Punland! The bar upstairs is shut, so go home!",
+                  "by": "baa-no"
+                },
+                {
+                  "say": "Kid. Up here. I've kept you a stool.",
+                  "by": "bartender"
+                }
+              ]
+            }
+          ],
+          "ask": false
+        }
+      ],
+      "next": [
+        {
+          "act": "4"
+        }
+      ],
+      "startWith": [
+        {
+          "has": "map"
+        },
+        {
+          "not": {
+            "has": "guitar"
+          }
+        },
+        {
+          "not": {
+            "has": "broken-guitar"
+          }
+        },
+        {
+          "has": "gutter-lane-key"
+        },
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "flag": "first-show-played"
+        },
+        {
+          "flag": "dog-sang-first"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "crows-marked"
+        },
+        {
+          "flag": "arrived"
+        },
+        {
+          "flag": "dream-open"
+        },
+        {
+          "flag": "song-lesson"
+        },
+        {
+          "flag": "lesson-dreamed"
+        },
+        {
+          "flag": "talked-sheryl-caw"
+        },
+        {
+          "flag": "talked-second-crow"
+        },
+        {
+          "flag": "talked-third-crow"
+        },
+        {
+          "flag": "room-rented"
+        },
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "flag": "cheese-taken"
+        },
+        {
+          "flag": "busked-with-bob"
+        },
+        {
+          "flag": "sm-wants-cheese"
+        },
+        {
+          "flag": "ending-music"
+        },
+        {
+          "visited": "opening"
+        },
+        {
+          "visited": "pub"
+        },
+        {
+          "visited": "high-street"
+        },
+        {
+          "visited": "co-op"
+        },
+        {
+          "flag": "dog-left"
+        },
+        {
+          "flag": "string-sold-out"
+        },
+        {
+          "flag": "last-string-bought"
+        },
+        {
+          "flag": "stall-broken"
+        },
+        {
+          "flag": "out-of-order-up"
+        },
+        {
+          "flag": "bartender-upstairs"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "flag": "rehearsal-video-recorded"
+        },
+        {
+          "flag": "bark-took-bob-marrow"
+        },
+        {
+          "flag": "bark-took-mariah-carrot"
+        },
+        {
+          "flag": "bark-took-kurt-cobbain"
+        },
+        {
+          "flag": "went-home"
+        }
+      ],
+      "start": {
+        "room": "literal-village"
+      },
+      "onStart": [
+        {
+          "changeStat": "followers-before-act3",
+          "by": {
+            "stat": "followers"
+          }
+        },
+        {
+          "changeStat": "followers",
+          "by": {
+            "stat": "followers",
+            "times": -1
+          }
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "fade": "in",
+          "ms": 900
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "name": "Act 4: The Encore",
+      "goals": [
+        {
+          "id": "last-orders",
+          "name": "Sit with the bartender at closing time",
+          "description": "The pub is shut and she's kept you a stool. Sit with her a while, then say goodnight.",
+          "goals": [
+            {
+              "id": "get-together",
+              "name": "Get together with the bartender",
+              "description": "After everything you've been through together, tonight is the night to tell her how you feel and learn her name.",
+              "hidden": true,
+              "ask": false
+            },
+            {
+              "id": "say-goodnight",
+              "name": "Say goodnight",
+              "description": "When the night is ready to end, say goodnight.",
+              "hidden": true,
+              "ask": false
+            }
+          ],
+          "ask": false,
+          "hints": [
+            {
+              "after": {
+                "asks": 1
+              },
+              "text": "Chat with everyone at the party — or ring the last-call bell on the bar — then sit with the bartender and say goodnight."
+            }
+          ]
+        }
+      ],
+      "next": [
+        {
+          "act": "4-studio",
+          "when": [
+            {
+              "flag": "sold-out"
+            }
+          ]
+        },
+        {
+          "act": "4-star",
+          "when": [
+            {
+              "flag": "ending-looks"
+            }
+          ]
+        },
+        {
+          "act": "4-online",
+          "when": [
+            {
+              "flag": "ending-online"
+            }
+          ]
+        },
+        {
+          "act": "4-songwriter",
+          "when": [
+            {
+              "flag": "ending-lyrics"
+            }
+          ]
+        },
+        {
+          "act": "4-band"
+        }
+      ],
+      "start": {
+        "room": "pub-party"
+      },
+      "onStart": [
+        {
+          "changeStat": "followers",
+          "by": {
+            "stat": "followers-before-act3"
+          }
+        },
+        {
+          "fade": "out",
+          "ms": 600
+        },
+        {
+          "goTo": "pub-party",
+          "at": {
+            "x": 5.3,
+            "z": -0.5
+          }
+        },
+        {
+          "fade": "in",
+          "ms": 600
+        }
+      ]
+    },
+    {
+      "id": "4-studio",
+      "name": "Act 4: The Studio",
+      "goals": [
+        {
+          "id": "studio-choice",
+          "name": "Tell the Colonel: sing his jingle, or quit",
+          "description": "The Colonel wants an answer: sing his jingle, or walk away.",
+          "ask": false,
+          "hints": [
+            {
+              "after": {
+                "steps": 0
+              },
+              "text": "The booth's behind the glass. Step in and sing his jingle, or tell the Colonel I quit."
+            },
+            {
+              "after": {
+                "steps": 2
+              },
+              "text": "The contract is still in the guitar case. Click the vocal booth to sing, or tear up the contract and show the Colonel."
+            }
+          ]
+        }
+      ],
+      "next": [
+        {
+          "act": "4-jingle",
+          "when": [
+            {
+              "flag": "signed-jingle"
+            }
+          ]
+        },
+        {
+          "act": "4-home"
+        }
+      ],
+      "start": {
+        "room": "studio"
+      },
+      "onStart": [
+        {
+          "caption": "Some time later."
+        },
+        {
+          "take": "map"
+        },
+        {
+          "goTo": "studio",
+          "at": {
+            "x": -0.25,
+            "z": -1.45
+          }
+        }
+      ]
+    },
+    {
+      "id": "4-star",
+      "name": "Act 4: The Star",
+      "goals": [
+        {
+          "id": "star-headline",
+          "name": "Give the big interview",
+          "description": "Everybody wants the story. Time to give the big interview.",
+          "ask": false
+        }
+      ],
+      "start": {
+        "room": "star-flat"
+      },
+      "onStart": [
+        {
+          "caption": "Some time later."
+        },
+        {
+          "take": "map"
+        },
+        {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "take": "guitar"
+        },
+        {
+          "take": "broken-guitar"
+        },
+        {
+          "give": "star-shades"
+        },
+        {
+          "give": "sequin-scarf"
+        },
+        {
+          "give": "leather-jacket"
+        },
+        {
+          "give": "interview-notes"
+        },
+        {
+          "wear": "star-shades"
+        },
+        {
+          "wear": "sequin-scarf"
+        },
+        {
+          "takeOff": "bruce-jacket"
+        },
+        {
+          "wear": "leather-jacket"
+        },
+        {
+          "goTo": "star-flat",
+          "at": {
+            "x": -1.2,
+            "z": -1
+          }
+        }
+      ]
+    },
+    {
+      "id": "4-online",
+      "name": "Act 4: The Feed",
+      "goals": [
+        {
+          "id": "online-viral",
+          "name": "One last photo shoot with the band",
+          "description": "One more photo shoot with the band, for everyone following us.",
+          "ask": false
+        }
+      ],
+      "start": {
+        "room": "photo-booth-later"
+      },
+      "onStart": [
+        {
+          "caption": "Some time later."
+        },
+        {
+          "take": "map"
+        },
+        {
+          "goTo": "feed-later",
+          "at": {
+            "x": -2.05,
+            "z": -0.42
+          }
+        }
+      ],
+      "filter": "glitter"
+    },
+    {
+      "id": "4-songwriter",
+      "name": "Act 4: The Songwriter",
+      "goals": [
+        {
+          "id": "songwriter-take-over",
+          "name": "Write a song with the Song Master",
+          "description": "The Song Master and me, writing a song together at last.",
+          "ask": false
+        }
+      ],
+      "start": {
+        "room": "high-street-later"
+      },
+      "onStart": [
+        {
+          "caption": "Some time later."
+        },
+        {
+          "take": "map"
+        },
+        {
+          "goTo": "high-street-later",
+          "at": {
+            "x": -2.05,
+            "z": -0.5
+          }
+        }
+      ],
+      "filter": "sepia"
+    },
+    {
+      "id": "4-band",
+      "name": "Act 4: The Band",
+      "goals": [
+        {
+          "id": "band-record",
+          "name": "Play the Punland Bowl with the band",
+          "description": "The Punland Bowl: the biggest stage in town, with the band.",
+          "ask": false
+        }
+      ],
+      "start": {
+        "room": "backstage"
+      },
+      "onStart": [
+        {
+          "caption": "Some time later."
+        },
+        {
+          "take": "map"
+        },
+        {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "give": "star-shades"
+        },
+        {
+          "give": "sequin-scarf"
+        },
+        {
+          "give": "leather-jacket"
+        },
+        {
+          "wear": "star-shades"
+        },
+        {
+          "wear": "sequin-scarf"
+        },
+        {
+          "takeOff": "bruce-jacket"
+        },
+        {
+          "wear": "leather-jacket"
+        },
+        {
+          "goTo": "backstage",
+          "at": {
+            "x": -0.25,
+            "z": -1.45
+          }
+        }
+      ]
+    },
+    {
+      "id": "4-jingle",
+      "name": "Act 4: The Jingle",
+      "goals": [
+        {
+          "id": "jingle-done",
+          "name": "Sing the Co-op's jingle",
+          "description": "The Co-op's jingle is waiting to be sung.",
+          "ask": false
+        }
+      ],
+      "start": {
+        "room": "co-op-later"
+      },
+      "onStart": [
+        {
+          "zoom": "player"
+        },
+        {
+          "sing": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\""
+        },
+        {
+          "say": "Lovely, kitten. Again. Smile with your voice.",
+          "by": "colonel"
+        },
+        {
+          "fade": "out"
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "caption": "One year later."
+        },
+        {
+          "goTo": "co-op-later"
+        },
+        {
+          "fade": "in"
+        }
+      ]
+    },
+    {
+      "id": "4-home",
+      "name": "Act 4: Home",
+      "goals": [
+        {
+          "id": "home-done",
+          "name": "Write a song of my own",
+          "description": "Back where I started, with a song that's mine to write.",
+          "ask": false
+        }
+      ],
+      "start": {
+        "room": "literal-village-later"
+      },
+      "onStart": [
+        {
+          "caption": "The night coach to Literal Village."
+        },
+        {
+          "goTo": "literal-village-later"
+        }
+      ]
+    }
+  ]
+}
