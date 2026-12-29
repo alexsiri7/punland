@@ -95,12 +95,17 @@ In a conversation the player SHALL be able to show any carried item at any turn.
 - THEN the character says the fired trigger's line, or with no match the cat says the item's refusal line in the panel and, in a written chat, the character takes a look and hands it back, and the panel offers what it always does
 
 ### Requirement: Conversations as graphs
-A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends.
+A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends. An option that ends the conversation SHALL carry the leave mark on its button, unless what waits for the conversation goes on to talk, and once the cat has said it the drawer SHALL close, on the dev site too.
 
 #### Scenario: Picking an option
 - GIVEN a conversation that says a line and then offers a choice
 - WHEN the player picks an option
 - THEN they say it, the conversation goes on from that option, and the room's other input is refused until it ends
+
+#### Scenario: Picking an option that ends the conversation
+- GIVEN the beet cop's written chat, playing on the dev site
+- WHEN the player picks "I'll move along. (Leave)"
+- THEN the cat says it and the drawer closes
 
 #### Scenario: A branch on the game
 - WHEN a conversation reaches a branch
