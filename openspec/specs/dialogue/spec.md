@@ -671,6 +671,12 @@ The beetroot cop, the three crows, the bartender, the Mayor, Mr P. Ano, Lionel R
 - WHEN he asks Lionel Rent-chie whether he can rent the room
 - THEN Lionel wants proof of a steady job, and the goal of getting a job appears
 
+#### Scenario: Haggling Lionel down to the room on Gutter Lane
+- GIVEN the cat has the job at The Three Crows
+- WHEN he asks Lionel Rent-chie to rent a room, turns down the dearer flats and lets him tick the monitoring box
+- THEN Lionel guesses what the cat has on him and takes exactly that as the rent, or puts it on his tab when the cat has nothing
+- AND he gives him the key to the room on Gutter Lane, and "Rent a room in Punland" is reached
+
 ### Requirement: The bartender's hints
 The bartender SHALL give what she knows a little at a time, and answer what the cat asks outright: the music shop once he needs a guitar string, and a job trial when he asks for work. She SHALL hire him only once its chores are done: connecting the Holding Pen's amps, cleaning its bathroom and passing Gordon Ram-sey's cooking test. Without the AI, the broken guitar used on her gets the music shop, and the conversation offers lines asking for the trial and the job.
 

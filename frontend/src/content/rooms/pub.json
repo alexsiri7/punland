@@ -1175,7 +1175,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A chalkboard on the wall, in neat white chalk: \"House special: Milktini — shaken frothy cream, a whisper of dry vermouth, tiny anchovy on a stick.\""
+              "say": "\"House special: Milktini — shaken frothy cream, a whisper of dry vermouth, tiny anchovy on a stick.\""
             },
             {
               "learn": "milk-at-bar"
@@ -1637,6 +1637,7 @@
       "interactions": [
         {
           "verb": "use",
+          "item": "backstage-pass",
           "when": [
             {
               "act": "3"
@@ -1697,8 +1698,7 @@
                 "z": -1.25
               }
             }
-          ],
-          "item": "backstage-pass"
+          ]
         },
         {
           "verb": "talk",
@@ -1766,6 +1766,7 @@
         },
         {
           "verb": "use",
+          "item": "backstage-pass",
           "when": [
             {
               "act": "3"
@@ -1813,8 +1814,7 @@
               "set": "pass-checked",
               "to": true
             }
-          ],
-          "item": "backstage-pass"
+          ]
         },
         {
           "verb": "talk",

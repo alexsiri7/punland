@@ -31,7 +31,7 @@
           "next": "r-room"
         },
         {
-          "text": "I've got a job at The Three Crows. Can I rent the room?",
+          "text": "I've got a job at The Three Crows. Can I rent a room?",
           "when": [
             {
               "goal": "hired"
@@ -42,7 +42,7 @@
               }
             }
           ],
-          "next": "r-rent-yes"
+          "next": "r-haggle-1"
         },
         {
           "text": "The boiler keeps making a knocking noise.",
@@ -131,7 +131,7 @@
       "id": "r-room",
       "type": "line",
       "speaker": "landlord",
-      "text": "One left, on Gutter Lane. Very intimate. Plenty of character.",
+      "text": "Plenty of lovely places on my books. Suites, High Street flats, cosy studios.",
       "next": "c-room"
     },
     {
@@ -143,7 +143,7 @@
           "next": "r-tenant"
         },
         {
-          "text": "Can I rent it?",
+          "text": "Can I rent one?",
           "next": "r-price-branch"
         }
       ]
@@ -164,7 +164,7 @@
           "next": "r-deposit"
         },
         {
-          "text": "Can I rent the room?",
+          "text": "Can I rent a room?",
           "next": "r-price-branch"
         }
       ]
@@ -184,7 +184,7 @@
           "goal": "hired"
         }
       ],
-      "then": "r-rent-yes",
+      "then": "r-haggle-1",
       "else": "r-price-no-job"
     },
     {
@@ -205,14 +205,267 @@
       "next": "start"
     },
     {
-      "id": "r-rent-yes",
+      "id": "r-haggle-1",
       "type": "line",
       "speaker": "landlord",
-      "text": "A steady wage? Music to my ears. Call me Rent-chie — here's the Gutter Lane key, and first week comes straight out of your bar shift.",
-      "next": "a-rent-yes"
+      "text": "I've got a luxury flat — plush velvet bed, wall space for gold discs, full fridge. Fifty a week, first week up front.",
+      "next": "c-haggle-1"
     },
     {
-      "id": "a-rent-yes",
+      "id": "c-haggle-1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Fifty? Have you got anything cheaper?",
+          "next": "r-haggle-2"
+        },
+        {
+          "text": "I'll think about it.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-2",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Too expensive for his meowjesty? Fine. There's an upstairs flat on the High Street — upright piano, warm lamp, nice acoustics. Mind the third step.",
+      "next": "c-haggle-2"
+    },
+    {
+      "id": "c-haggle-2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How much is that one?",
+          "next": "r-haggle-2-price"
+        },
+        {
+          "text": "Sounds pricey. Anything cheaper?",
+          "next": "r-haggle-cozy"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-2-price",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Forty-five. Piano stays.",
+      "next": "c-haggle-2-b"
+    },
+    {
+      "id": "c-haggle-2-b",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Still too much. What's the cheapest room you've got?",
+          "next": "r-haggle-cozy"
+        },
+        {
+          "text": "I'll come back later.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-cozy",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Alright. I've got one cozy room on Gutter Lane — beautiful water fixtures, breezy in summer, and a bright view of Punland's life.",
+      "next": "c-haggle-cozy"
+    },
+    {
+      "id": "c-haggle-cozy",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Sounds nice. How much?",
+          "next": "r-haggle-monitor"
+        },
+        {
+          "text": "That's the one. What's the catch?",
+          "next": "r-haggle-monitor"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-monitor",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "I can knock a bit off if you tick the box for 'monitoring for improvement purposes'.",
+      "next": "c-haggle-monitor"
+    },
+    {
+      "id": "c-haggle-monitor",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What are you improving?",
+          "next": "r-haggle-improve"
+        },
+        {
+          "text": "Fine, tick it.",
+          "next": "r-haggle-stare"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-improve",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "The tenant experience. Tick the box?",
+      "next": "c-haggle-improve"
+    },
+    {
+      "id": "c-haggle-improve",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Fine, tick it.",
+          "next": "r-haggle-stare"
+        },
+        {
+          "text": "I'd rather not.",
+          "next": "r-haggle-no-tick"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-no-tick",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Suit yourself. Back to the piano flat, then.",
+      "next": "c-haggle-no-tick"
+    },
+    {
+      "id": "c-haggle-no-tick",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Alright, tick it.",
+          "next": "r-haggle-stare"
+        },
+        {
+          "text": "Forget it.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-stare",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "...Hold still.",
+      "next": "r-haggle-money-branch",
+      "gesture": "look"
+    },
+    {
+      "id": "r-haggle-money-branch",
+      "type": "branch",
+      "if": [
+        {
+          "stat": "money",
+          "atLeast": 1
+        }
+      ],
+      "then": "r-haggle-some-guess",
+      "else": "r-haggle-zero-guess"
+    },
+    {
+      "id": "r-haggle-some-guess",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Let me guess. {stat:money} Punds.",
+      "next": "c-haggle-some-guess"
+    },
+    {
+      "id": "c-haggle-some-guess",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How did you know?",
+          "next": "r-haggle-some-read"
+        },
+        {
+          "text": "Deal.",
+          "next": "r-haggle-some-deal"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-some-read",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "You learn to read a tenant, kid. {stat:money} it is. Rent-chie — here's the key.",
+      "next": "a-rent-some"
+    },
+    {
+      "id": "r-haggle-some-deal",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "{stat:money} it is. Rent-chie — pleasure doing business. Here's the key.",
+      "next": "a-rent-some"
+    },
+    {
+      "id": "a-rent-some",
+      "type": "action",
+      "effects": [
+        {
+          "changeStat": "money",
+          "by": {
+            "stat": "money",
+            "times": -1
+          }
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "give": "gutter-lane-key"
+        },
+        {
+          "set": "room-rented",
+          "to": true
+        },
+        {
+          "reachGoal": "get-address"
+        },
+        {
+          "sound": "sfx/pickup"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "r-haggle-zero-guess",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Let me guess. Not a single Pund on you.",
+      "next": "c-haggle-zero-guess"
+    },
+    {
+      "id": "c-haggle-zero-guess",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How did you know?",
+          "next": "r-haggle-zero-deal"
+        },
+        {
+          "text": "Pretty much.",
+          "next": "r-haggle-zero-deal"
+        }
+      ]
+    },
+    {
+      "id": "r-haggle-zero-deal",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "You learn to read a tenant, kid. I'll put it on your tab. Rent-chie — here's the key.",
+      "next": "a-rent-zero"
+    },
+    {
+      "id": "a-rent-zero",
       "type": "action",
       "effects": [
         {

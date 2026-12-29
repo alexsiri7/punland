@@ -51,22 +51,6 @@
           "next": "m-chairs"
         },
         {
-          "text": "You have a very thick mane.",
-          "when": [
-            {
-              "any": [
-                {
-                  "has": "mane-string"
-                },
-                {
-                  "goal": "new-string"
-                }
-              ]
-            }
-          ],
-          "next": "m-mane"
-        },
-        {
           "text": "Goodbye, Mayor.",
           "next": null
         }
@@ -88,17 +72,10 @@
           "next": "m-key-branch"
         },
         {
-          "text": "Don't your legs get tired?",
-          "next": "m-legs"
+          "text": "Never mind.",
+          "next": "start"
         }
       ]
-    },
-    {
-      "id": "m-legs",
-      "type": "line",
-      "speaker": "mayor",
-      "text": "Leadership is mostly knees, young man.",
-      "next": "start"
     },
     {
       "id": "m-key-branch",
@@ -115,7 +92,7 @@
       "id": "m-need-key",
       "type": "line",
       "speaker": "mayor",
-      "text": "I only vouch for actual residents. Bring me proof you have a roof in Punland — a key to your own door.",
+      "text": "I only vouch for residents. Bring me proof you have a place in Punland — a key to your own door.",
       "next": "a-add-address"
     },
     {
@@ -132,7 +109,7 @@
       "id": "m-give-seal",
       "type": "line",
       "speaker": "mayor",
-      "text": "A Gutter Lane key! Then you are officially a Punlander. Take my gold seal — and tell no one I signed it without a committee.",
+      "text": "A Gutter Lane key! Then you are officially a Punlander. Here is my seal.",
       "next": "a-give-seal"
     },
     {
@@ -160,34 +137,6 @@
       "type": "line",
       "speaker": "mayor",
       "text": "A sitting mayor gets complacent.",
-      "next": "c-chairs"
-    },
-    {
-      "id": "c-chairs",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Is that really why?",
-          "next": "m-chairs2"
-        },
-        {
-          "text": "Makes sense.",
-          "next": null
-        }
-      ]
-    },
-    {
-      "id": "m-chairs2",
-      "type": "line",
-      "speaker": "mayor",
-      "text": "Yes. And the furniture budget went on the portrait.",
-      "next": "start"
-    },
-    {
-      "id": "m-mane",
-      "type": "line",
-      "speaker": "mayor",
-      "text": "Civic duty requires volume. Keep your paws off the brush.",
       "next": "start"
     }
   ]

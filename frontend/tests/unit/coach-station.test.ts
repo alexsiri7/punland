@@ -25,6 +25,8 @@ const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 /** Picks a reply of the written conversation going on. */
 const say = (text: RegExp): Step => reply(content, text);
+/** Lionel talked down from his fifty-Pund flat to the room on Gutter Lane, the monitoring box ticked. */
+const HAGGLE: Step[] = [say(/anything cheaper/i), say(/anything cheaper/i), say(/How much/), say(/tick it/), say(/How did you know/)];
 const leave: Command = { type: 'leave' };
 /** Takes a free map and has the cop mark The Three Crows on it: what the road up to the pub needs. */
 const markedMap: Command[] = [activate('map-stand'), { type: 'select', item: 'map' }, activate('cop')];
@@ -299,7 +301,7 @@ describe("the crows' conditions", () => {
     expect(shown(met)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell']));
     for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here']) expect(shown(met)).not.toContain(id);
     // Asked what she wants, she sees the broken guitar.
-    const talked = play(met, [say(/What do you want from me/), say(/get it fixed/), say(/leave you/)]).state;
+    const talked = play(met, [say(/What do you want from me/), say(/leave you/)]).state;
     expect(shown(talked)).toContain('fix-guitar');
     // The music shop is not named before the cat has talked to its owner.
     for (const id of ['shop-mend', 'working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
@@ -325,13 +327,13 @@ describe("the crows' conditions", () => {
   // conditions in the conversation, once the cat asks what it takes.
   it("adds Edgar's and Russell's conditions only once each has asked for it", () => {
     const met = play(inPub, [activate('sheryl-caw'), say(/How does it work/), say(/^Got it/), say(/leave you/)]).state;
-    const talked = play(met, [activate('second-crow'), say(/leave you/), activate('third-crow'), say(/get back to your stool/)]).state;
+    const talked = play(met, [activate('second-crow'), say(/See you around/), activate('third-crow'), say(/See you around/)]).state;
     expect(shown(talked)).not.toContain('own-song');
     expect(shown(talked)).not.toContain('lives-here');
-    const edgar = play(talked, [activate('second-crow'), say(/get your yes/), say(/bring you one/), say(/leave you/)]).state;
+    const edgar = play(talked, [activate('second-crow'), say(/get your yes/), say(/See you around/)]).state;
     expect(shown(edgar)).toContain('own-song');
     expect(shown(edgar)).not.toContain('lives-here');
-    const russell = play(edgar, [activate('third-crow'), say(/get your yes/), say(/find someone/), say(/get back to your stool/)]).state;
+    const russell = play(edgar, [activate('third-crow'), say(/get your yes/), say(/See you around/)]).state;
     // Russell asks for the approval of a long-standing Punlander.
     expect(shown(russell)).toEqual(expect.arrayContaining(['lives-here', 'get-approval']));
   });
@@ -529,7 +531,7 @@ describe('the guitar mended at the music shop', () => {
       inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
     };
     const given = play(withKey, [activate('mayor'), say(/key to a room/)]);
-    expect(given.events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/gold seal/i) }));
+    expect(given.events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/here is my seal/i) }));
     // Shown the key instead, she gives it too: her trigger.
     const shownKey = play(withKey, [{ type: 'select', item: 'gutter-lane-key' }, activate('mayor')]);
     for (const { state } of [given, shownKey]) {
@@ -545,7 +547,7 @@ describe('the guitar mended at the music shop', () => {
     const talking = play(inMusicShop(act1), [activate('shop-owner')]).state;
     // Without the hair, only the guitar can be left; it can't be strung or paid for yet.
     expect(repliesNow(content, talking)).not.toContainEqual(expect.stringMatching(/strong as wire|twenty Punds/));
-    const left = play(talking, [say(/fix my guitar/), say(/How much/)]).state;
+    const left = play(talking, [say(/fix my guitar/)]).state;
     expect(left.inventory.carried).not.toContain('broken-guitar');
     expect(left.inventory.carried).toContain('repair-ticket');
     expect(left.flags['guitar-at-shop']).toBe(true);
@@ -590,14 +592,20 @@ describe('the guitar mended at the music shop', () => {
 });
 
 describe('Lionel Rent-chie in the Co-op', () => {
-  it('asked for a room without a job, he sends the cat to find one; with one, he rents it', () => {
+  it('asked for a room without a job, he sends the cat to find one; with one, he is talked down to the room on Gutter Lane', () => {
     const inCoop: GameState = { ...newGame(content), act: '1', room: 'co-op', at: { ...content.rooms['co-op']!.start }, goals: ['arrival', 'go-crows', 'meet-crows'] };
-    const refused = play(inCoop, [activate('landlord'), say(/place to stay/), say(/Can I rent it/), say(/See you around/)]).state;
+    const refused = play(inCoop, [activate('landlord'), say(/place to stay/), say(/Can I rent one/), say(/See you around/)]).state;
     expect(refused.addedGoals).toContain('get-job');
     expect(refused.flags['room-rented']).toBeUndefined();
-    const rented = play({ ...refused, goals: [...refused.goals, 'hired'] }, [activate('landlord'), say(/got a job/)]).state;
-    expect(rented.inventory.carried).toContain('gutter-lane-key');
-    expect(rented.goals).toContain('get-address');
+    // The rent is whatever the cat has on him, and nothing when he is broke.
+    for (const money of [0, 7]) {
+      const hired = { ...refused, goals: [...refused.goals, 'hired'], stats: { ...refused.stats, money } };
+      const rented = play(hired, [activate('landlord'), say(/got a job/), ...HAGGLE]).state;
+      expect(rented.inventory.carried).toContain('gutter-lane-key');
+      expect(rented.flags['room-rented']).toBe(true);
+      expect(rented.goals).toContain('get-address');
+      expect(rented.stats.money).toBe(0);
+    }
   });
 });
 

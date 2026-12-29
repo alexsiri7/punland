@@ -73,7 +73,6 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await expect(conversation(page)).toContainText('that guitar is in pieces');
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
   // The chat goes on until the cat leaves her to it.
-  await pick(page, /I'll get it fixed/i);
   await pick(page, /leave you to your drink/i);
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   expect(turns).toBe(0);
@@ -98,9 +97,6 @@ test('Edgar asks for a song of his own once the cat asks for his yes', async ({ 
   await inThePub(page);
   await talkTo(page, content.secondCrow);
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
-  await pick(page, /are you writing something/i);
-  await expect(conversation(page)).toContainText('An epic about this pub.');
-  await pick(page, /sounds ambitious/i);
   await expect(goal(page, goalNamed('own-song'))).toHaveCount(0);
   await pick(page, /what do I need to do to get your yes/i);
   await expect(conversation(page)).toContainText('Bring me an original song');
@@ -133,7 +129,7 @@ test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ pag
   await expect(conversation(page)).toHaveAccessibleName(content.thirdCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
   await pick(page, /I've got the Mayor's official approval/i);
-  await expect(conversation(page)).toContainText("you've got Russell Caw's yes", { timeout: 30_000 });
+  await expect(conversation(page)).toContainText("you've got my yes", { timeout: 30_000 });
   await expectReached(page, 'convince-russell');
 });
 
@@ -191,13 +187,11 @@ test('Bob Marrow marks City Hall as the cat chats', async ({ page }) => {
   await atTheBar(page, {}, content.highStreet);
   await talkTo(page, BOB);
   await expect(conversation(page)).toHaveAccessibleName(BOB, { timeout: 30_000 });
-  await pick(page, /making much in the case/i);
-  await expect(conversation(page)).toContainText("Money's just metal, brother.");
+  await pick(page, /what's growing on your head/i);
+  await expect(conversation(page)).toContainText("Basil, thyme, a little mint.");
   await expect(conversation(page)).not.toContainText('City Hall');
-  await pick(page, /good luck with the metal/i);
   await pick(page, /mind if I busk here/i);
-  await expect(conversation(page)).toContainText('requires a busking permit from City Hall');
-  await pick(page, /where's City Hall/i);
+  await expect(conversation(page)).toContainText('need a busking permit from City Hall');
   await pick(page, /see you around/i);
   await skipLines(page);
   await openMap(page);
@@ -215,7 +209,6 @@ test('The bartender and Bob Marrow without the AI', async ({ page }) => {
   await atTheBar(page, {}, content.highStreet);
   await talkTo(page, BOB);
   await pick(page, /mind if I busk here/i);
-  await pick(page, /where's City Hall/i);
   await pick(page, /see you around/i);
   await skipLines(page);
   await openMap(page);
@@ -231,17 +224,16 @@ async function withAnUnmarkedMap(page: Page): Promise<void> {
 }
 
 test('The cop marks the map once it is handed to him', async ({ page }) => {
-  // Requirement: Act 1 conversations. Asked the way without a map, the cop only gets left and
-  // right mixed up and points to the free maps; asked again with one, he marks The Three Crows on
+  // Requirement: Act 1 conversations. Asked the way without a map, the cop owns up to being
+  // hopeless with left and right and points to the free maps; asked again with one, he marks The Three Crows on
   // it, and the way out opens the map.
   test.setTimeout(150_000);
   await arrive(page);
   await talkTo(page, content.cop);
   await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
   await pick(page, /show me how to get to The Three Crows/i);
-  await expect(conversation(page)).toContainText('left and right are a matter of opinion');
-  await pick(page, /how do I find it/i);
-  await expect(conversation(page)).toContainText('Free maps on the stand');
+  await expect(conversation(page)).toContainText('hopeless with left and right');
+  await expect(conversation(page)).toContainText('Grab a free map from the stand');
   await pick(page, /move along/i);
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   await clickHotspot(page, content.mapStand);
@@ -319,7 +311,7 @@ test('The Mayor grants her approval when shown the flat key, and the hairbrush g
   await talkTo(page, content.mayor);
   await expect(conversation(page)).toHaveAccessibleName(content.mayor, { timeout: 30_000 });
   await pick(page, /I've got a key to a room on Gutter Lane/i);
-  await expect(game(page)).toHaveAttribute('data-say', /gold seal/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /here is my seal/i, { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
 });
@@ -345,7 +337,6 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
   await clickHotspot(page, content.shopOwner);
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner, { timeout: 30_000 });
   await pick(page, /can you fix my guitar/i);
-  await pick(page, /how much to fix it/i);
   await expect(game(page)).toHaveAttribute('data-say', /strong as wire/i, { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.repairTicket)).toBeAttached({ timeout: 15_000 });
@@ -354,7 +345,7 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
   await inTheMusicShop(page, ['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true, 'mane-given': true });
   await clickHotspot(page, content.shopOwner);
   await pick(page, /something strong as wire/i);
-  await expect(conversation(page)).toContainText("Twenty Punds and she's yours.", { timeout: 30_000 });
+  await expect(conversation(page)).toContainText("Twenty Punds and she's yours", { timeout: 30_000 });
   await pick(page, /see you around/i);
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await expectReached(page, 'new-string');
