@@ -53,6 +53,7 @@ describe('keeping a talking distance', () => {
       'gutter-lobby': ['landlord'],
       'high-street': [
         'ask-bob-marrow', 'mariah-carrot', 'ask-mariah-carrot', 'starchy-with-me', 'husk-with-me', 'colonel',
+        'bark-intercom',
       ],
       'holding-pen': [
         'rival', 'stage-jimi-hendricks', 'stage-bob-marrow', 'stage-ozzy-owlsbourne', 'stage-elvis-parsley',

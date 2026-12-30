@@ -151,6 +151,8 @@ describe('Act 2 Song Master feedback & Dream memory guidance', () => {
         'band-name-asked': true,
         'wrote-act2-song': true,
         'sm-advice': true,
+        // He is there from day 2 only once Bark has done his shopping.
+        'bark-run-coop': true,
       },
       stamps: { ...newGame(content).stamps, flags: { 'sm-advice': { step: 25, day: 3 } } },
       songsWritten: 1,

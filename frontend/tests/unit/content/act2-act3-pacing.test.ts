@@ -438,6 +438,8 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
         ...newGame(content).flags,
         'band-name-asked': true,
         'page-made': true,
+        // Bark's cheese run comes first (day 2 on).
+        'bark-run-coop': true,
         'sm-advice': true,
       },
       stats: { ...newGame(content).stats, 'online-presence': 160, 'music-quality': 60, lyrics: 60, looks: 40, followers: 100 },

@@ -343,6 +343,67 @@
       ]
     },
     {
+      "id": "bark-intercom",
+      "name": "Bark Anthony",
+      "verb": "Look at",
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": 1.35,
+          "z": -1.15
+        },
+        "faces": {
+          "x": 1.35,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": 0.4,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark Anthony at the buzzer, holding a basket of cheese."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "flag": "bark-run-coop"
+        },
+        {
+          "not": {
+            "flag": "bark-run-intercom"
+          }
+        }
+      ]
+    },
+    {
       "id": "flat-door",
       "name": "Door",
       "verb": "Go up",
@@ -2499,13 +2560,13 @@
         {
           "verb": "use",
           "item": "pike-contract",
-          "clip": "give",
           "effects": [
             {
               "set": "pike-signing",
               "to": true
             }
-          ]
+          ],
+          "clip": "give"
         },
         {
           "verb": "talk",
@@ -2517,13 +2578,13 @@
               "flag": "contract-signed"
             }
           ],
-          "clip": "give",
           "effects": [
             {
               "set": "pike-signing",
               "to": true
             }
-          ]
+          ],
+          "clip": "give"
         },
         {
           "verb": "talk",
@@ -2637,6 +2698,80 @@
         },
         {
           "set": "alley-psst-heard",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "flag": "bark-run-coop"
+        },
+        {
+          "not": {
+            "flag": "bark-run-intercom"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "hold": "basket",
+          "by": "rival",
+          "state": "full"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "gesture": "point",
+          "by": "rival"
+        },
+        {
+          "sound": "sfx/buzzer"
+        },
+        {
+          "wait": 1600
+        },
+        {
+          "sound": "sfx/buzzer"
+        },
+        {
+          "wait": 1600
+        },
+        {
+          "gesture": "headshake",
+          "by": "rival"
+        },
+        {
+          "move": "bark-intercom",
+          "to": {
+            "x": -8.5,
+            "z": -0.9
+          }
+        },
+        {
+          "set": "bark-run-intercom",
           "to": true
         }
       ]

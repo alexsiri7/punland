@@ -184,9 +184,12 @@
           }
         },
         {
-          "day": {
-            "atLeast": 2
-          }
+          "flag": "bark-run-intercom"
+        },
+        {
+          "rank": "charts",
+          "entry": "paws",
+          "atMost": 3
         },
         {
           "not": {
@@ -1401,13 +1404,13 @@
         {
           "verb": "use",
           "item": "pike-contract",
-          "clip": "give",
           "effects": [
             {
               "set": "pike-signing",
               "to": true
             }
-          ]
+          ],
+          "clip": "give"
         },
         {
           "verb": "talk",
@@ -1419,13 +1422,13 @@
               "flag": "contract-signed"
             }
           ],
-          "clip": "give",
           "effects": [
             {
               "set": "pike-signing",
               "to": true
             }
-          ]
+          ],
+          "clip": "give"
         },
         {
           "verb": "talk",
@@ -1623,9 +1626,12 @@
           }
         },
         {
-          "day": {
-            "atLeast": 2
-          }
+          "flag": "bark-run-intercom"
+        },
+        {
+          "rank": "charts",
+          "entry": "paws",
+          "atMost": 3
         },
         {
           "not": {
@@ -1638,11 +1644,11 @@
           "wait": 400
         },
         {
-          "say": "That one. The gold one on the wall. And the big amp. No, the BIGGER one.",
+          "say": "That one. The gold one on the wall. And the big amp. No — the BIGGER one.",
           "by": "rival"
         },
         {
-          "say": "Cash? Ooh. Business is business, Mr Anthony. I'll fetch the ladder.",
+          "say": "Cash? Very good, Mr Anthony. I'll fetch the ladder.",
           "by": "shop-owner"
         },
         {
@@ -1653,19 +1659,14 @@
           "by": "rival"
         },
         {
-          "say": "Well, well. The kitty from Literal Village. Still dragging that battered old box around?",
+          "say": "Still dragging that battered old box around? Enjoy the charts while it lasts, kitty.",
           "by": "rival"
         },
         {
-          "say": "It's a lucky guitar. And it's working."
+          "say": "Looks like we're right behind you."
         },
         {
-          "say": "Cute. I'm climbing the Punland Charts, kitty. Look me up. Bring a ladder.",
-          "by": "rival",
-          "gesture": "point"
-        },
-        {
-          "say": "Have the amp sent round. I've got a song to finish.",
+          "say": "My songs are fine. Better than fine. Wait till you hear them through that amp.",
           "by": "rival"
         },
         {
@@ -1678,9 +1679,6 @@
         {
           "set": "bark-run-shop",
           "to": true
-        },
-        {
-          "say": "Gold guitars and bigger amps. Where's a dog getting that kind of money?"
         }
       ]
     },
