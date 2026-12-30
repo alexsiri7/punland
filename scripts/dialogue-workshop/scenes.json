@@ -1,0 +1,48 @@
+{
+  "three_crows": {
+    "name": "The Three Crows (4-Way Pub Table, Act 1)",
+    "annie_targets": ["room/pub"],
+    "player_first": true,
+    "prompt": "Write the Act 1 conversation where Paws approaches the Three Crows sitting together at one table in The Three Crows pub.\n\nCHARACTERS AT THE TABLE:\n- Sheryl Caw: Glamorous ex-backing singer who sees herself as a serious patron of the arts, secretly misses the spotlight / TV.\n- Edgar Allan Caw: Quiet, gloomy, takes music very seriously, hates covers and radio noise.\n- Russell Caw: Stubborn local who never left Punland and dislikes out-of-towners passing through.\n- Paws Anka: Earnest, polite, slightly literal cat from Literal Village holding a broken guitar, wanting to play the basement stage (The Holding Pen).\n\nCANON CONSTRAINTS (MUST OBEY):\n- Every section MUST begin with PAWS speaking first.\n- The Mayor of Punland is a woman (she/her).\n- Russell MUST use the exact phrase \"of long standing\" or \"long-standing\" (this sets up a later visual pun about the Mayor's standing desk).\n- Do NOT hint at or mention the Mayor or City Hall when Russell states his requirement.\n\nREQUIRED GAMEPLAY BEATS (use exact section headers like `## BEAT: First Meeting`):\n1. `## BEAT: First Meeting` — Paws asks how to get a slot to play. They explain all three of them have to say yes (naming Sheryl Caw, Edgar Allan Caw, Russell Caw). Include the creator's seed dynamic (\"we haven't discovered anyone new in a while — and I like to foment the arts\" / \"what you want is to be on TV again\") naturally.\n2. `## BEAT: Asking Sheryl` — Sheryl needs a guitar that actually works (Paws's is broken).\n3. `## BEAT: Asking Edgar` — Edgar needs an original song (not a cover).\n4. `## BEAT: Asking Russell` — Russell needs approval from a Punlander of long standing.\n5. `## BEAT: Returning with Fixed Guitar` — Paws shows the fixed guitar; Sheryl says yes.\n6. `## BEAT: Returning with Original Song` — Paws brings the original song (claims he wrote it); Edgar says yes.\n7. `## BEAT: Returning with Mayor's Seal` — Paws brings the Mayor's official seal/approval; Russell says yes.\n\nKeep the ENTIRE script lean and unhurried — plain normal lines (4-10 words), 2-3 genuine human/petty moments that feel effortless, zero jokoids.",
+    "required_patterns": [
+      ["sheryl", "names Sheryl"],
+      ["edgar", "names Edgar"],
+      ["russell", "names Russell"],
+      ["foment the arts", "includes creator seed ('foment the arts')"],
+      ["\\b(?:tv|television)\\b", "includes creator seed ('on TV again')"],
+      ["long[\\s-]standing", "uses exact phrase 'long standing' for Mayor pun"]
+    ],
+    "forbidden_patterns": [
+      ["\\b(?:did he mention|asking him|that'?s his seal|he put it in wax|mayor.*\\b(?:he|his|him)\\b)", "Mayor pronoun error (Mayor is she/her)"]
+    ],
+    "no_spoiler_before_return": [
+      ["\\bmayor\\b", "spoiled Mayor before return beat"],
+      ["\\bcity hall\\b", "spoiled City Hall before return beat"],
+      ["\\bmr\\.?\\s*p\\.?\\s*ano\\b", "spoiled Mr. P. Ano before return beat"]
+    ]
+  },
+  "gordon_kitchen": {
+    "name": "Gordon Ram-sey (Pub Kitchen, Act 1)",
+    "annie_targets": ["room/kitchen"],
+    "player_first": true,
+    "prompt": "Write the Act 1 conversation where Paws enters the pub kitchen and meets Gordon Ram-sey, a furious, perfectionist ram who is head chef.\n\nCHARACTERS:\n- Gordon Ram-sey: Intense, perfectionist ram head chef. Obsessed with culinary standards, perpetually wound up, secretly deeply sentimental about the flavours of his youth. Takes cooking 100% seriously.\n- Paws Anka: Earnest, polite, slightly literal cat who needs a job / money and is willing to try cooking even though he's never cooked professionally.\n\nCANON CONSTRAINTS (MUST OBEY):\n- Every section MUST begin with PAWS speaking first (never have Gordon speak before Paws!).\n- Do NOT have Gordon introduce himself (\"I'm Gordon Ram-sey, head chef\") unprompted.\n- Do NOT mention \"Literal Village\" unprompted.\n- Do NOT mention a \"clean plate\" or \"plate\" BEFORE Paws has cooked the omelette! Gordon only demands a plate AFTER Paws tries to hand him the omelette still in the frying pan.\n- No advance pay: Gordon does NOT pay Paws up front before he earns it (he hires Paws / pays him for the omelette / after the work).\n- Gordon is NOT omniscient: when he tastes the finished omelette, he notices its cloud-light texture, rich savory depth, and fresh herbs that remind him of the happiness of his youth — he does NOT know what secret ingredients Paws put in it (never mention Milktini, vermouth, or anchovy!).\n\nREQUIRED GAMEPLAY BEATS (use exact section headers like `## BEAT: First Meeting`):\n1. `## BEAT: First Meeting` — Gordon is shouting at a saucepan. Include the creator's seed beat (\"Why are you shouting at a saucepan?\" / \"Because the last apprentice quit, and somebody has to listen to me.\"). Paws asks if there's a job; Gordon says anyone who wants the job has to make him a proper omelette first, and hands Paws a recipe page.\n2. `## BEAT: Returning with Omelette in the Pan` — Paws tries to hand him the omelette still in the frying pan; Gordon refuses to eat out of a pan (presentation is key — put it on a plate).\n3. `## BEAT: Returning with Omelette on a Clean Plate` — Gordon tastes it. Detailed sensory reaction (cloud-light texture, savory depth, herbs reminding him of the happiness of his youth — without knowing how Paws achieved it). He hires Paws.\n\nKeep the ENTIRE script lean and unhurried — plain normal lines (4-10 words), 2-3 genuine comic moments driven by Gordon's intensity and Paws's earnestness, zero jokoids.",
+    "required_patterns": [
+      ["saucepan", "includes saucepan seed beat"],
+      ["apprentice", "includes apprentice seed beat"],
+      ["omelette", "mentions omelette"],
+      ["plate", "mentions plate on pan-return beat"]
+    ],
+    "forbidden_patterns": [
+      ["\\bliteral village\\b", "unprompted Literal Village mention"],
+      ["\\boat\\s+nonsense\\b", "banned 'no oat nonsense' line"],
+      ["\\bmilktini\\b", "Gordon should not know secret ingredient (Milktini)"],
+      ["\\banchov", "Gordon should not know secret ingredient (anchovy)"],
+      ["\\bvermouth\\b", "Gordon should not know secret ingredient (vermouth)"],
+      ["\\bup\\s*front\\b|\\bin advance\\b", "no advance pay before work"],
+      ["\\bi'?m gordon ram-?sey\\b", "unprompted NPC self-introduction"]
+    ],
+    "no_spoiler_before_return": [
+      ["\\bplate\\b", "mentioned plate before Paws cooked the omelette"]
+    ]
+  }
+}
