@@ -385,3 +385,9 @@ def delete_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
         clear(_engine(request), player)
     except sa.exc.SQLAlchemyError as error:
         raise _unavailable(error) from error
+
+
+@router.post("/saves/import", status_code=410)
+def retired_import() -> dict[str, str]:
+    """Retired: pre-deploy pages read 404 as done and drop the browser's save; 410 keeps it."""
+    return {"detail": "pre-sign-in import has ended"}

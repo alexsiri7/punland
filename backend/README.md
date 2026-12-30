@@ -44,6 +44,8 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
 
 `GET`, `PUT` and `DELETE /saves?slot=<n>` keep the signed-in account's autosave (slot 0 by
 default). The save is an opaque JSON object; `GET` answers 204 when there is none.
+`POST /saves/import` answers 410 (retired; pre-deploy pages read 404 as done and drop the
+browser's save).
 
 - `DATABASE_URL` is the Postgres URL, authenticating as the app's own role (`punland`, or
   `punland_staging` on staging) through the session pooler on port 5432. Don't add

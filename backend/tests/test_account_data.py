@@ -125,6 +125,9 @@ def test_a_game_from_before_sign_in(client: TestClient, engine: sa.Engine) -> No
     saves.store(engine, OLD, {"note": "old"})
     talk(engine, OLD, "cop")
     me = signed_in(ME.sub)
+    for body in ({"player": str(OLD)}, {"player": str(OLD), "game": {"note": "old"}}):
+        assert client.post("/saves/import", headers=me, json=body).status_code == 410
+    assert client.get("/saves", headers=me).status_code == 204
     named = client.get("/account/data", headers=me, params={"player": str(OLD)})
     assert named.status_code == 200
     assert named.json()["saves"] == []
@@ -140,9 +143,7 @@ def test_a_game_from_before_sign_in(client: TestClient, engine: sa.Engine) -> No
 
 
 @pytest.mark.parametrize("method", ["GET", "DELETE"])
-def test_another_accounts_game_is_refused(
-    client: TestClient, engine: sa.Engine, method: str
-) -> None:
+def test_another_accounts_id_is_ignored(client: TestClient, engine: sa.Engine, method: str) -> None:
     # Requirement: Bringing a game from before sign-in. Naming another account's id returns and
     # deletes nothing of theirs.
     play(client, engine, OTHER, "theirs")

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SaveGame } from '../../src/domain/save';
 import { SAVE_KEY } from '../../src/services/save';
-import { decline, declined, forgetLegacy, importLegacy, legacyGame, PLAYER_KEY } from '../../src/services/player';
+import { decline, declined, importLegacy, legacyGame, PLAYER_KEY } from '../../src/services/player';
 
 // Accounts spec, "Bringing a game from before sign-in".
 const OLD = '6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94';
@@ -57,13 +57,5 @@ describe('the game from before sign-in', () => {
     expect(await importLegacy(legacyGame(localStorage)!, {}, { base: '', fetch, storage: localStorage })).toBe(false);
     expect(localStorage.getItem(PLAYER_KEY)).toBe(OLD);
     expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(SAVE));
-  });
-
-  it('forgets both the old id and the save', () => {
-    localStorage.setItem(PLAYER_KEY, OLD);
-    localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
-    forgetLegacy(localStorage);
-    expect(localStorage.getItem(PLAYER_KEY)).toBeNull();
-    expect(localStorage.getItem(SAVE_KEY)).toBeNull();
   });
 });

@@ -335,13 +335,42 @@ def test_past_the_ceiling_a_new_conversation_is_kept_in_memory(tmp_path: Path) -
     settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=1)
     model = CountingModel()
     with TestClient(create_app(settings, model=model, rules=[])) as client:
-        me = player()
-        first = client.post("/dialogue/turn", headers=me, json={"character": "cop", "reply": None})
-        again = client.post(
-            "/dialogue/turn", headers=me, json={"character": "cop", "reply": "Tell me more."}
+        me, other = player(), player()
+        # First conversation fits while empty, filling the 1-byte ceiling; its next reply must
+        # still update the stored row.
+        assert (
+            client.post(
+                "/dialogue/turn", headers=me, json={"character": "cop", "reply": None}
+            ).status_code
+            == 200
         )
-    assert first.status_code == again.status_code == 200
-    assert again.json()["line"] == "Hm."
+        assert (
+            client.post(
+                "/dialogue/turn", headers=me, json={"character": "cop", "reply": "Tell me more."}
+            ).status_code
+            == 200
+        )
+        # Once full, a new conversation stays in memory while turns keep working.
+        first = client.post(
+            "/dialogue/turn", headers=other, json={"character": "cop", "reply": None}
+        )
+        again = client.post(
+            "/dialogue/turn", headers=other, json={"character": "cop", "reply": "New player."}
+        )
+        assert first.status_code == again.status_code == 200
+        assert again.json()["line"] == "Hm."
+        me_data = client.get("/account/data", headers=me).json()
+        other_data = client.get("/account/data", headers=other).json()
+    assert me_data["conversations_not_stored"] == []
+    assert any(
+        entry.get("text") == "Tell me more."
+        for entry in me_data["conversations"][0]["state"]["history"]
+    )
+    assert other_data["conversations"] == []
+    assert any(
+        entry.get("text") == "New player."
+        for entry in other_data["conversations_not_stored"][0]["state"]["history"]
+    )
 
 
 def test_simultaneous_new_saves_respect_the_byte_ceiling(
