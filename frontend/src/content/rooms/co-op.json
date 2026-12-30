@@ -171,7 +171,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Bark Anthony at the checkout, with a basket of nothing but hairspray."
+              "say": "Bark Anthony at the checkout, with a basket full of cheese."
             }
           ]
         }
@@ -200,11 +200,8 @@
         },
         {
           "day": {
-            "atLeast": 4
+            "atLeast": 2
           }
-        },
-        {
-          "flag": "bark-run-shop"
         },
         {
           "not": {
@@ -1314,6 +1311,20 @@
           "not": {
             "flag": "prime-slot-booked"
           }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "day": {
+                  "atLeast": 2
+                }
+              }
+            },
+            {
+              "flag": "bark-run-coop"
+            }
+          ]
         }
       ]
     },
@@ -1356,6 +1367,11 @@
         {
           "not": {
             "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
           }
         },
         {
@@ -3041,11 +3057,8 @@
         },
         {
           "day": {
-            "atLeast": 4
+            "atLeast": 2
           }
-        },
-        {
-          "flag": "bark-run-shop"
         },
         {
           "not": {
@@ -3055,27 +3068,23 @@
       ],
       "effects": [
         {
+          "hold": "basket",
+          "by": "rival",
+          "state": "full"
+        },
+        {
           "wait": 400
         },
         {
-          "say": "That's... forty-two cans of hairspray, sir. Again.",
+          "say": "That's twelve blocks of cheddar, sir. And a brie.",
           "by": "cluck-berry"
         },
         {
-          "say": "Photo shoot tomorrow. Front cover. A coat like this doesn't hold itself up. Ring it up.",
+          "say": "Ring it up.",
           "by": "rival"
         },
         {
-          "say": "Bark? That's a LOT of hairspray."
-        },
-        {
-          "face": "player",
-          "by": "rival"
-        },
-        {
-          "say": "Mind your own business, kitty. Fame's a full-time job. Yours looks like it slept on a coach.",
-          "by": "rival",
-          "gesture": "shrug"
+          "sound": "sfx/coins"
         },
         {
           "move": "bark-checkout",
@@ -3115,6 +3124,20 @@
           "not": {
             "flag": "prime-slot-booked"
           }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "day": {
+                  "atLeast": 2
+                }
+              }
+            },
+            {
+              "flag": "bark-run-coop"
+            }
+          ]
         },
         {
           "any": [
@@ -3205,6 +3228,20 @@
           "any": [
             {
               "not": {
+                "day": {
+                  "atLeast": 2
+                }
+              }
+            },
+            {
+              "flag": "bark-run-coop"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
                 "flag": "sm-advice"
               }
             },
@@ -3285,6 +3322,20 @@
           "not": {
             "flag": "prime-slot-booked"
           }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "day": {
+                  "atLeast": 2
+                }
+              }
+            },
+            {
+              "flag": "bark-run-coop"
+            }
+          ]
         },
         {
           "any": [
