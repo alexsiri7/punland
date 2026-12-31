@@ -7,7 +7,7 @@ import { GameSession } from '../../../src/app/session';
 const content = loadContent();
 
 describe('group chat mode (Three Crows table)', () => {
-  it('emits chatStarted with all three crow participants and keeps room framing instead of 1-on-1 close-up', () => {
+  it('emits chatStarted with all three crow participants under their own title, and frames them all with the player', () => {
     const pubId = 'pub' as RoomId;
     const pub = content.rooms[pubId]!;
     const edgar = pub.hotspots.find((h) => h.id === 'second-crow')!;
@@ -17,11 +17,11 @@ describe('group chat mode (Three Crows table)', () => {
       { save: async () => {} },
     );
 
-    const closeUps: (string | null)[] = [];
+    const closeUps: { on: string | null; group: readonly string[] | undefined }[] = [];
     const faced: [string, string][] = [];
     frameShots(
       session,
-      (h) => closeUps.push(h),
+      (on, group) => closeUps.push({ on, group }),
       (h, toward) => faced.push([h, toward]),
     );
 
@@ -37,8 +37,12 @@ describe('group chat mode (Three Crows table)', () => {
     expect(started?.type === 'chatStarted' ? started.participants : []).toEqual(
       expect.arrayContaining(['sheryl-caw', 'second-crow', 'third-crow']),
     );
-    // Group chat keeps the wider room view (never crops to a single crow).
-    expect(closeUps.filter((c) => c !== null)).toEqual([]);
+    // The panel is headed with what the three call themselves, not their three names.
+    expect(started).toMatchObject({ title: 'The Three Crows' });
+    // One shot of all three with Paws, never of a single crow.
+    expect(closeUps).toHaveLength(1);
+    expect(closeUps[0]!.on).toBe('second-crow');
+    expect([...closeUps[0]!.group!].sort()).toEqual(['second-crow', 'sheryl-caw', 'third-crow']);
     // All three crows turn to face Paws.
     expect(faced).toEqual(
       expect.arrayContaining([

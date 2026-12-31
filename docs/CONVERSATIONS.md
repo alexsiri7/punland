@@ -211,6 +211,8 @@ A conversation plays in one of three modes. The node graph and the rules are the
 | `cutscene` | speech in the room, the camera free to `zoom`, `move` and so on in `action` nodes | No input, paced (`wait` after every line). `.` skips a line. | room `onStart`, an exchange |
 | `chat` | the conversation panel, close up | Only the panel is played. | `talk`, `chat` |
 
+A conversation several characters speak in may have a `title` (schema 1.111, "The Three Crows"), which heads the panel instead of their names; it is drawn as one shot of them all with the player.
+
 The conversation's `play` is the default. An effect may override it: `{ "converse": "sheryl-talk", "play": "cutscene" }`. A node may set `play` to switch mode mid-conversation, for example a cutscene that ends in a chat. That is what a `chat` effect followed by `talk` does today.
 
 **Overheard chatter is not a conversation graph.** What characters in a room say to each other as the player comes by is written on the room (`Room.chatter`, schema 1.104, scenes spec "Overheard chatter"). It has no choices, effects or improv, and it must never take the player's input, whereas a `room` conversation holds it between lines. It is still written once: a moment that does something, or that the player takes part in, is a conversation.

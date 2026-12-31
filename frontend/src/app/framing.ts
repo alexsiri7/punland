@@ -14,6 +14,8 @@ import type { GameSession } from "./session";
  *   sofa, schema 1.76): the room's view frames them, and they turn to each other as they sit.
  * - In a conversation, the close-up is on the character talked to, from its start until the
  *   player walks, the room changes or the player leaves it (`conversationLeft`).
+ * - In a conversation several characters speak in (`chatStarted` with `participants`), the shot is of
+ *   them all and the player: `closeUp` gets their hotspots too.
  * - In an exchange, a cutscene's or a click's (picking goes through the close-up), lines
  *   are up in turn, as the speech line shows them. A line of a character in
  *   the room puts the close-up on them, and so does a line of the player's answered by one of
@@ -29,11 +31,13 @@ import type { GameSession } from "./session";
  */
 export function frameShots(
   session: GameSession,
-  closeUp: (hotspot: string | null) => void,
+  closeUp: (hotspot: string | null, group?: readonly string[]) => void,
   face?: (hotspot: string, toward: string) => void,
 ): { conversationLeft(): void; frame(): void; with(): string | null } {
   /** The hotspot of the character the player is in a conversation with. */
   let talker: string | null = null;
+  /** The hotspots of everyone the player is in a conversation with, when they are several. */
+  let group: readonly string[] | undefined;
   /** Whether the player opened that conversation (a click or a show), not a cutscene. */
   let opened = false;
   /** The character the player's last click or show went on to talk with, until its chat starts. */
@@ -44,6 +48,7 @@ export function frameShots(
   /** Who said the line before this one, while lines come one after another. */
   let lastBy: string | null = null;
   let shown: string | null = null;
+  let shownGroup: readonly string[] | undefined;
   /** The characters a `sit` with `by` sat down, by hotspot, until they stand or the room changes. */
   const sitting = new Set<string>();
   /** The characters a cutscene's `face` turned away from the player, by hotspot. */
@@ -58,9 +63,12 @@ export function frameShots(
       face?.("player", next);
       next = null;
     }
-    if (next === shown) return;
+    const all = next !== null && next === talker ? group : undefined;
+    if (next === shown && all === shownGroup) return;
     shown = next;
-    closeUp(next);
+    shownGroup = all;
+    if (all) closeUp(next, all);
+    else closeUp(next);
   };
   /** Whether lines with the character of `hotspot` are drawn close up: all but a `closeUp: false` one's. */
   const closesUp = (hotspot: string) => {
@@ -186,30 +194,22 @@ export function frameShots(
         return;
       case "conversationStarted":
         talker = hotspotOf(event.character);
+        group = undefined;
         opened = asked === event.character;
         asked = null;
         // Walked up by a cutscene, he still faces the way he came.
         facePlayerTo(talker);
         break;
       case "chatStarted": {
-        const host = hotspotOf(event.character);
-        if (event.participants && event.participants.length > 1) {
-          // Group chat (3+ speakers): keep the room's wider view framing the whole table
-          // instead of cropping into a 1-on-1 close-up, and turn everyone to face each other.
-          talker = null;
-          opened = false;
-          asked = null;
-          facePlayerTo(host);
-          for (const id of event.participants) {
-            const h = hotspotOf(id);
-            if (h !== null) face?.(h, "player");
-          }
-        } else {
-          talker = host;
-          opened = asked === event.character;
-          asked = null;
-          facePlayerTo(talker);
-        }
+        const present = (event.participants ?? [])
+          .map(hotspotOf)
+          .filter((h) => h !== null);
+        group = present.length > 1 ? present : undefined;
+        talker = hotspotOf(event.character) ?? present[0] ?? null;
+        opened = asked === event.character;
+        asked = null;
+        facePlayerTo(talker);
+        for (const one of group ?? []) face?.(one, "player");
         break;
       }
       case "chatEnded":

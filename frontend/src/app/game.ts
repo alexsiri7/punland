@@ -327,8 +327,8 @@ export async function playGame(
   });
   const shots = frameShots(
     session,
-    (hotspot) => {
-      renderer.setCloseUp(hotspot);
+    (hotspot, group) => {
+      renderer.setCloseUp(hotspot, group);
       // data-close-up: the hotspot the room is drawn close up on, for tests to wait on.
       container.dataset.closeUp = hotspot ?? '';
     },

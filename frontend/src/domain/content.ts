@@ -363,6 +363,8 @@ export const REFER_PREFIX = "refer-";
 export interface Conversation {
   id: ConversationId;
   character: CharacterId;
+  /** What the conversation panel is headed, for a talk with several characters at once (schema 1.111): "The Three Crows". Left out, their names. */
+  title?: string;
   /** The node it starts at. */
   entry: string;
   /** How it plays unless a `converse` or a node says otherwise; `chat` when left out. */

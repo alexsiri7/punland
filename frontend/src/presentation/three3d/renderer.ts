@@ -96,6 +96,7 @@ export class Three3dRenderer implements Renderer {
   private readonly placeAsked = new Map<string, { state: PropState | undefined }>();
   /** The hotspot of the character the view is in a close-up with, if any. */
   private closeUp: string | null = null;
+  private closeUpGroup: readonly string[] | undefined;
   /** The player's clip, kept from room to room. */
   private playerClip: AnimationName = 'idle';
   /** The canvas's size in CSS pixels. */
@@ -263,7 +264,7 @@ export class Three3dRenderer implements Renderer {
     room.setWorn(this.wears);
     room.play('player', this.playerClip);
     room.setAside(this.aside);
-    room.setCloseUp(this.closeUp);
+    room.setCloseUp(this.closeUp, this.closeUpGroup);
     room.setBandName(this.bandName);
     room.setUnreadCount(this.unreadCount);
     room.setDoomSpeed(this.doomSpeed);
@@ -384,11 +385,12 @@ export class Three3dRenderer implements Renderer {
     this.room?.setFacing(hotspot, toward);
   }
 
-  setCloseUp(hotspot: string | null): void {
+  setCloseUp(hotspot: string | null, group?: readonly string[]): void {
     this.closeUp = hotspot;
+    this.closeUpGroup = group;
     this.changed();
     if (hotspot !== null) this.room?.setHover(null);
-    this.room?.setCloseUp(hotspot);
+    this.room?.setCloseUp(hotspot, group);
   }
 
   setZoom(hotspot: string | null, dolly?: number): void {

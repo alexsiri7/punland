@@ -170,8 +170,9 @@ export interface Manifest {
  * item's `aspect`: knowing it, the player sees that aspect of each memory in the dream.
  * And 110 the `recruitCard` effect: a musician's card, with what they play, what they want and a
  * Recruit button.
+ * And 111 a conversation's `title`: what its panel is headed when several characters talk in it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 110 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 111 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

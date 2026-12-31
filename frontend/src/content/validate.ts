@@ -3335,9 +3335,11 @@ function readConversation(
   if (isString(entry.value) && !seen.has(entryId))
     entry.problem(`"${entryId}" is not a node of this conversation`);
   const play = readPlay(file);
+  const title = file.get("title").optional((field) => field.text());
   return {
     id,
     character: file.get("character").id("character", known.character),
+    ...(title !== undefined && { title }),
     entry: entryId,
     ...(play !== undefined && { play }),
     nodes: Object.fromEntries(nodes.map((n) => [n.id, n])),

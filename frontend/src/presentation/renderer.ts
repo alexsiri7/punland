@@ -293,9 +293,11 @@ export interface Renderer {
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
    * turned to face each other (a lying player stays as it lies), or with null the room's own view
    * (dialogue spec, "Close-up").
+   * With `group`, the hotspots of several characters the player talks with at once, all of them and
+   * the player are framed together instead, their faces showing.
    * The setting carries over into the next room drawn.
    */
-  setCloseUp(hotspot: string | null): void;
+  setCloseUp(hotspot: string | null, group?: readonly string[]): void;
   /**
    * Turns the character of `hotspot` to face the character of `toward`, when two characters talk,
    * or the player ("player"), when the player comes to deal with a character on its rounds. With

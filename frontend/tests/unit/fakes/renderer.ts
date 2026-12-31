@@ -14,7 +14,7 @@ export type RendererCall =
   | { method: 'setVisible'; hotspot: string; visible: boolean }
   | { method: 'play'; who: string; clip: AnimationName }
   | { method: 'moveEntity'; hotspot: string; from: FloorPoint; to: FloorPoint; ms: number }
-  | { method: 'setCloseUp'; hotspot: string | null }
+  | { method: 'setCloseUp'; hotspot: string | null; group?: readonly string[] }
   | { method: 'face'; hotspot: string; toward: string }
   | { method: 'lookRound'; hotspot: string; toward: string | null }
   | { method: 'turn'; hotspot: string; yaw: number }
@@ -220,8 +220,8 @@ export class FakeRenderer implements Renderer {
     this.calls.push({ method: 'face', hotspot, toward });
   }
 
-  setCloseUp(hotspot: string | null): void {
-    this.calls.push({ method: 'setCloseUp', hotspot });
+  setCloseUp(hotspot: string | null, group?: readonly string[]): void {
+    this.calls.push({ method: 'setCloseUp', hotspot, ...(group && { group }) });
   }
 
   pick(screen: ScenePoint, _options?: PickOptions): Pick {
