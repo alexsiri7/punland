@@ -138,11 +138,13 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   frozen story copy from `src/punland_api/content/` as well, run
   `python tests/prompt_snapshots.py --take-story`; if a story change alters flags or adds deals,
   update the `facts` in `tests/snapshots/<character>/<state>.json` to match.
-  What applies in each state is in `<state>.plan.json`, written by the engine: after changing the
-  facts or the frozen story, run `npx vitest run tests/unit/content/prompt-snapshots.test.ts -u`
-  (from `frontend/`) first. `deal-fixture/` is the doorman of
-  `frontend/tests/fixtures/prompt/doorman.json`, once per state of a deal; its files are written by
-  `npx vitest run tests/unit/deal-prompts.test.ts -u`.
+  What applies in each state is in `<state>.plan.json`, written by the engine. After changing the
+  facts, or the frozen story (with `--take-story` too), run
+  `npx vitest run tests/unit/content/prompt-snapshots.test.ts -u` (from `frontend/`), then
+  `python tests/prompt_snapshots.py` again to render the `.txt` files from the new plans.
+  `deal-fixture/` is the doorman of `frontend/tests/fixtures/prompt/doorman.json`, once per state of
+  a deal: `npx vitest run tests/unit/deal-prompts.test.ts -u` writes its `.json` files, and
+  `python tests/prompt_snapshots.py` after it the `.txt` files.
 
 ## Limits
 

@@ -2,9 +2,10 @@
 
     python scripts/chat_probe.py --reps 2 --characters bartender,cop --variants off,low,default
 
-Builds the same prompts /dialogue/turn sends (bundled Tune Story characters, a fresh chat and a
-mid-chat reply), posts them to Requesty's chat completions, and prints each variant's wall time,
-completion tokens and the line it said. The key is REQUESTY_API_KEY, or none when the cloud
+Builds the prompts /dialogue/turn sends for a game that says nothing of its state, so without the
+lines that wait on a condition (bundled Tune Story characters, a fresh chat and a mid-chat reply),
+posts them to Requesty's chat completions, and prints each variant's wall time, completion tokens
+and the line it said. The key is REQUESTY_API_KEY, or none when the cloud
 environment's network secret adds it on the way out. Every call is billed: keep --reps small.
 """
 

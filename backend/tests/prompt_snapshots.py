@@ -10,8 +10,9 @@ snapshots/deal-fixture/ is every state a deal can be in, of a made-up doorman (D
 frontend/tests/unit/deal-prompts.test.ts plays the game to and writes with its plan.
 
     python tests/prompt_snapshots.py               # the engine's prompts changed: write them again
-    python tests/prompt_snapshots.py --take-story  # copy the live story first, then both again
+    python tests/prompt_snapshots.py --take-story  # copy the live story first
 
+After --take-story, write the plans again with vitest (above) and then run this once more.
 Then read `git diff tests/snapshots`: it is what the characters are told differently.
 """
 

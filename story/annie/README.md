@@ -58,9 +58,9 @@ npx vitest run tests/unit/content/eval-plans.test.ts tests/unit/content/settled-
 
 ### Editing while a game is played from Annie
 
-Reworded sheet text is told from the next turn. A new or changed condition needs a reload: the game
-being played has the conditions it was opened with, and a line whose condition it doesn't have is not
-told.
+Reworded sheet text is told within seconds. A changed condition, or a new trigger, `notYet` or
+knowledge entry, needs a reload: the game being played works out what applies from the sheets it was
+opened with, and what those don't have is not told.
 
 ### Fixing tests in a sync pull request
 
