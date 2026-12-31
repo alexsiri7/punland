@@ -107,13 +107,18 @@ describe('openConversationGraphEditor UI', () => {
     expandAll.click();
     expect(host.querySelectorAll('.conv-card.expanded').length).toBeGreaterThan(0);
 
-    // Click an option to open the bottom inspector and edit its text & add a precondition
+    // Click an option to open the bottom inspector and test "Open →" jumping to the target card
     const fairRow = host.querySelector<HTMLElement>('[data-opt-key="star-c2:1"]')!;
     expect(fairRow).not.toBeNull();
     fairRow.click();
     const insp = host.querySelector<HTMLElement>('.conv-inspector')!;
     expect(insp.hidden).toBe(false);
     expect(insp.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Fair enough.');
+    const openTargetBtn = insp.querySelector<HTMLButtonElement>('.conv-jump-btn')!;
+    expect(openTargetBtn.disabled).toBe(false);
+    openTargetBtn.click();
+    // "Fair enough." goes to `start`, so jumping opens & selects `start`
+    expect(insp.querySelector('.conv-insp-title')?.textContent).toContain('start');
 
     // Delete "Fair enough."
     const delBtn = host.querySelector<HTMLButtonElement>('button[aria-label=\'Delete option "Fair enough."\']');

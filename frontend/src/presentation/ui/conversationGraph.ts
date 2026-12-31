@@ -342,6 +342,7 @@ export function buildConversationGraph(
   content: Content,
   state: GameState,
   playedTexts: ReadonlySet<string> = new Set(),
+  expandedCards: ReadonlySet<string> = new Set(),
 ): { cards: BeatCard[]; edges: GraphEdge[]; cardOfNode: Map<string, string> } {
   const inCounts = incomingCounts(conv);
   const allIds = Object.keys(conv.nodes);
@@ -461,12 +462,39 @@ export function buildConversationGraph(
     if (!colOf.has(card.id)) colOf.set(card.id, 0);
   }
 
-  // Compact spacing tailored for collapsed-by-default cards (cards expand on demand).
-  const COL_W = 340;
+  // Dynamic reflow layout: collapsed cards pack tightly; expanded cards push cards below and columns to the right cleanly.
   const PAD_X = 36;
-  const PAD_Y = 36;
-  const GAP_Y = 24;
-  const COLLAPSED_H = 68;
+  const PAD_Y = 48;
+  const GAP_Y = 26;
+  const COLLAPSED_H = 48;
+  const COLLAPSED_COL_W = 330;
+  const EXPANDED_COL_W = 460;
+
+  const estimateHeight = (card: { id: string; nodeIds: string[] }) => {
+    if (!expandedCards.has(card.id)) return COLLAPSED_H;
+    let h = 58;
+    for (const nid of card.nodeIds) {
+      const n = conv.nodes[nid]!;
+      if (n.type === 'line') {
+        const lines = Math.max(1, Math.ceil(n.text.length / 36));
+        h += lines * 18 + 26;
+      } else if (n.type === 'action') {
+        h += Math.max(34, Math.ceil(n.effects.length / 2) * 26 + 12);
+      } else if (n.type === 'branch') {
+        h += 112;
+      } else if (n.type === 'choice') {
+        h += 42; // "+ Add option" button + spacing
+        for (const opt of n.options) {
+          const lines = Math.max(1, Math.ceil(opt.text.length / 34));
+          h += lines * 18 + (opt.when?.length ? 22 : 0) + 22;
+        }
+      }
+    }
+    const last = conv.nodes[card.nodeIds.at(-1)!];
+    if (last && (last.type === 'line' || last.type === 'action')) h += 36;
+    return h;
+  };
+
   const byCol = new Map<number, typeof rawCards>();
   for (const card of rawCards) {
     const c = colOf.get(card.id) ?? 0;
@@ -475,7 +503,9 @@ export function buildConversationGraph(
   }
 
   const cards: BeatCard[] = [];
+  let colX = PAD_X;
   for (const [col, colCards] of [...byCol.entries()].sort((a, b) => a[0] - b[0])) {
+    const hasExpanded = colCards.some((c) => expandedCards.has(c.id));
     let y = PAD_Y;
     for (const card of colCards) {
       cards.push({
@@ -485,11 +515,12 @@ export function buildConversationGraph(
         inCount: inCounts.get(card.id) ?? 0,
         isEntry: card.id === conv.entry || roots.includes(card.id),
         col,
-        x: PAD_X + col * COL_W,
+        x: colX,
         y,
       });
-      y += COLLAPSED_H + GAP_Y;
+      y += estimateHeight(card) + GAP_Y;
     }
+    colX += hasExpanded ? EXPANDED_COL_W : COLLAPSED_COL_W;
   }
 
   const cardCol = new Map(cards.map((c) => [c.id, c.col]));

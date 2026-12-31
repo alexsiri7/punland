@@ -9754,3 +9754,27 @@ body {
   font-size: 11.5px;
   color: #8b93a5;
 }
+
+.conv-card.expanded {
+  z-index: 3;
+}
+
+.conv-card.selected-card {
+  z-index: 4;
+}
+
+.conv-insp-target-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.conv-insp-target-row .conv-insp-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.conv-jump-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
