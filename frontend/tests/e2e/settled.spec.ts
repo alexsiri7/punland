@@ -78,7 +78,6 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   // Her chat is open at its first replies, none of them about her yes.
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible();
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ret-guitar-1', 'start') })).toHaveCount(0);
-  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ask-sheryl-branch', 'start') })).toHaveCount(0);
   // What the backend is told of it is what an Act 2 talk with her sends (below).
   expect(sent).toEqual([]);
 });

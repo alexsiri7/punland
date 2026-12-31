@@ -88,10 +88,8 @@ function ready(): GameState {
   ]);
   expect(state.room).toBe('pub');
 
-  // The crows: Sheryl explains the rules, and each asks for its condition.
-  state = play(state, [activate('sheryl-caw'), ...replies('crowsRules'), ...replies('askSheryl'), pick(null)]).state;
-  state = play(state, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
-  state = play(state, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
+  // The crows: Sheryl explains the rules, and all three say what they want for their yes.
+  state = play(state, [activate('sheryl-caw'), ...replies('crowsRules'), ...replies('crowsNeeds'), pick(null)]).state;
   expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
   // The bartender's answer: the music shop. Nobody names the Mayor.

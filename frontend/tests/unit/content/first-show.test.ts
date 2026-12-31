@@ -92,7 +92,7 @@ function ready(): GameState {
 describe('the first show and the three crows', () => {
   const start = ready();
 
-  it('Edgar and Russell still state their conditions after the broken guitar is left at the shop', () => {
+  it('the crows still state their conditions after the broken guitar is left at the shop', () => {
     const at = startState(content, { act: '1', room: 'pub' });
     if ('problem' in at) throw new Error(at.problem);
     const when: Condition[] = [
@@ -107,11 +107,10 @@ describe('the first show and the three crows', () => {
     expect(droppedOff.addedGoals).not.toContain('own-song');
     expect(droppedOff.addedGoals).not.toContain('lives-here');
 
-    const afterEdgar = play(droppedOff, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
-    expect(afterEdgar.addedGoals).toContain('own-song');
-
-    const afterRussell = play(afterEdgar, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
-    expect(afterRussell.addedGoals).toContain('lives-here');
+    for (const crow of ['second-crow', 'third-crow']) {
+      const told = play(droppedOff, [activate(crow), ...replies('crowsNeeds'), pick(null)]).state;
+      expect(told.addedGoals).toEqual(expect.arrayContaining(['own-song', 'lives-here']));
+    }
   });
 
   const yes: Record<string, Command[]> = {
@@ -222,8 +221,8 @@ describe('the first show and the three crows', () => {
       'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
       'Russell Caw, shown the approval': { first: ['sheryl', 'edgar'], last: yes.russell! },
       'Sheryl Caw, in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), pick('ret-guitar-1')] },
-      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), pick('ret-song-1'), pick('ret-song-2'), pick('ret-song-3')] },
-      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), pick('ret-seal-1'), pick('ret-seal-2'), pick('ret-seal-3')] },
+      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), pick('ret-song-1')] },
+      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), pick('ret-seal-1')] },
     };
     for (const [how, { first, last }] of Object.entries(lastYes)) {
       it(`by ${how}`, () => {
