@@ -81,9 +81,9 @@ export function createCharacterAi(
   const readSelected = (): CharacterAiChoice => {
     try {
       const raw = storage?.getItem(CHARACTER_AI_KEY);
-      return offered(raw) ? raw : 'server';
+      return offered(raw) ? raw : OFFLINE_CHATS;
     } catch {
-      return 'server';
+      return OFFLINE_CHATS;
     }
   };
 
@@ -122,7 +122,7 @@ export function createCharacterAi(
         }
       }),
     );
-    return [...models, { id: OFFLINE_CHATS, label: OFFLINE_LABEL, available: true }];
+    return [{ id: OFFLINE_CHATS, label: OFFLINE_LABEL, available: true }, ...models];
   };
 
   return {
@@ -134,7 +134,7 @@ export function createCharacterAi(
       if (!offered(id)) return;
       current = id;
       try {
-        if (id === 'server') storage?.removeItem(CHARACTER_AI_KEY);
+        if (id === OFFLINE_CHATS) storage?.removeItem(CHARACTER_AI_KEY);
         else storage?.setItem(CHARACTER_AI_KEY, id);
       } catch {
         // Storage full or refused: selection lasts for this visit only.

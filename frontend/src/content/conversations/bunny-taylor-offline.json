@@ -1,0 +1,135 @@
+{
+  "id": "bunny-taylor-offline",
+  "character": "bunny-taylor",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-bunny-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "clear-name"
+        }
+      ],
+      "then": "act3-bunny-cleared-open",
+      "else": "act1-2-bunny-open"
+    },
+    {
+      "id": "act1-2-bunny-open",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "Mind the wind machine, darling \u2014 I'm warming up the chorus before dusk hits the High Street.",
+      "next": "act1-2-bunny-hub"
+    },
+    {
+      "id": "act1-2-bunny-t1",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "'Total Eclipse of the Hutch,' darling. Six weeks at number one, and the dry ice bill nearly bankrupted me.",
+      "next": "act1-2-bunny-hub"
+    },
+    {
+      "id": "act1-2-bunny-t2",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "Sing from the heart, love, and never trust a ballad that doesn't require a cape.",
+      "next": "act1-2-bunny-hub"
+    },
+    {
+      "id": "act1-2-bunny-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's your biggest hit?",
+          "next": "act1-2-bunny-t1"
+        },
+        {
+          "text": "Any advice for a new musician?",
+          "next": "act1-2-bunny-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-bunny-felix-open",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "The Punland Echo! Darling, wait till the wind catches my hair before you quote me.",
+      "next": "act3-bunny-felix-hub"
+    },
+    {
+      "id": "act3-bunny-felix-t1",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "Too polished, darling. Last month he couldn't rhyme 'bone' with 'alone,' and now he's belting heartache? Doesn't ring true.",
+      "next": "act3-bunny-felix-hub"
+    },
+    {
+      "id": "act3-bunny-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What do you make of Bark Anthony's sudden ballads?",
+          "next": "act3-bunny-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-bunny-cleared-open",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "It's a total eclipse of the dog, darling! Go out there and blow the roof off the Holding Pen!",
+      "next": "act3-bunny-cleared-hub"
+    },
+    {
+      "id": "act3-bunny-cleared-t1",
+      "type": "line",
+      "speaker": "bunny-taylor",
+      "text": "Sing it to the rafters, love!",
+      "next": "act3-bunny-cleared-hub"
+    },
+    {
+      "id": "act3-bunny-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Bunny!",
+          "next": "act3-bunny-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

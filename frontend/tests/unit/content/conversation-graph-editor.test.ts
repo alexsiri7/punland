@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { type Conversation, newGame } from '../../../src/domain';
+import { apply, offlineConversationId } from '../../../src/rules';
+import { loadContent } from '../../../src/content';
+import {
+  addChoiceOption,
+  addLineAfter,
+  buildConversationGraph,
+  cloneConversation,
+  deleteChoiceOption,
+  deleteNode,
+  serializeConversationForAnnie,
+  toggleLineSpeaker,
+} from '../../../src/presentation/ui/conversationGraph';
+import { openConversationGraphEditor } from '../../../src/presentation/ui/conversationGraphEditor';
+import { saveConversationToAnnie } from '../../../src/app/chatEdits';
+
+const content = loadContent();
+
+describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
+  it('groups cop-act1 linear chains into compact Beat-Cards and flags loops back to start', () => {
+    const conv = content.conversations['cop-act1']!;
+    const state = newGame(content);
+    const { cards, edges } = buildConversationGraph(conv, content, state, new Set(["I've been on a coach all night.", "That'll be it."]));
+
+    // Linear chains in cop-act1 collapse into fewer Beat-Cards than raw nodes.
+    expect(Object.keys(conv.nodes).length).toBeGreaterThan(20);
+    expect(cards.length).toBeLessThan(Object.keys(conv.nodes).length);
+
+    // Loop-back wires to `start` are flagged with isLoop: true.
+    expect(edges.some((e) => e.toCard === 'start' && e.isLoop)).toBe(true);
+    // Played path is flagged.
+    expect(edges.some((e) => e.played)).toBe(true);
+  });
+
+  it('supports deleting an option (Fair enough.), adding an option, inserting/deleting lines, and Annie serialization', () => {
+    const draft = cloneConversation(content.conversations['cop-act1']!);
+    const starC2 = draft.nodes['star-c2'];
+    expect(starC2?.type).toBe('choice');
+    if (starC2?.type !== 'choice') return;
+
+    const fairIdx = starC2.options.findIndex((o) => o.text === 'Fair enough.');
+    expect(fairIdx).toBeGreaterThanOrEqual(0);
+    expect(deleteChoiceOption(draft, 'star-c2', fairIdx)).toBe(true);
+    expect(starC2.options.some((o) => o.text === 'Fair enough.')).toBe(false);
+
+    const added = addChoiceOption(draft, 'star-c2', 'Tell me about the cactus.', '__new__');
+    expect(added?.createdNodeId).toBeTruthy();
+    expect(starC2.options.some((o) => o.text === 'Tell me about the cactus.')).toBe(true);
+
+    const insertedId = addLineAfter(draft, added!.createdNodeId!, 'player', 'Wait, a cactus?');
+    expect(insertedId).toBeTruthy();
+    toggleLineSpeaker(draft, insertedId!);
+    expect((draft.nodes[insertedId!] as { speaker?: string }).speaker).toBe('cop');
+    expect(deleteNode(draft, insertedId!)).toBe(true);
+    expect(draft.nodes[insertedId!]).toBeUndefined();
+
+    const payload = serializeConversationForAnnie(draft);
+    expect(Array.isArray(payload.nodes)).toBe(true);
+    expect(payload.id).toBe('cop-act1');
+  });
+});
+
+describe('openConversationGraphEditor UI', () => {
+  it('deletes an option, adds a new option, toggles Outline view, and saves + replays', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const conv = content.conversations['cop-act1']!;
+    let savedConv: Conversation | null = null;
+    const replay = vi.fn();
+
+    const handle = openConversationGraphEditor(document, host, {
+      title: 'Beet cop',
+      content,
+      state: newGame(content),
+      conversation: conv,
+      playedLines: ["That'll be it."],
+      name: (by) => (by === 'player' ? content.protagonist.name : by),
+      save: async (updated) => {
+        savedConv = updated;
+        return null;
+      },
+      replay,
+    });
+
+    // Delete "Fair enough."
+    const delBtn = host.querySelector<HTMLButtonElement>('button[aria-label=\'Delete option "Fair enough."\']');
+    expect(delBtn).not.toBeNull();
+    delBtn!.click();
+    expect(host.querySelector('button[aria-label=\'Delete option "Fair enough."\']')).toBeNull();
+
+    // Add a new option
+    const addBtns = [...host.querySelectorAll<HTMLButtonElement>('.conv-add-opt')];
+    expect(addBtns.length).toBeGreaterThan(0);
+    addBtns[0]!.click();
+
+    // Switch to Outline and back to Graph
+    const outlineBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-seg-btn')].find((b) => b.textContent === 'Outline')!;
+    outlineBtn.click();
+    expect(host.querySelector<HTMLElement>('.conv-graph-outline')?.hidden).toBe(false);
+
+    // Save & Replay
+    const saveReplay = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-btn')].find((b) => b.textContent === 'Save & Replay')!;
+    saveReplay.click();
+    await vi.waitFor(() => expect(savedConv).not.toBeNull());
+
+    const savedStarC2 = savedConv!.nodes['star-c2'];
+    expect(savedStarC2?.type).toBe('choice');
+    if (savedStarC2?.type === 'choice') {
+      expect(savedStarC2.options.some((o) => o.text === 'Fair enough.')).toBe(false);
+    }
+    expect(replay).toHaveBeenCalledTimes(1);
+
+    handle.close();
+    host.remove();
+  });
+
+  it('saveConversationToAnnie sends PUT /api/projects/{id}/game/objects/conversation/{convId}', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const err = await saveConversationToAnnie(
+      { project: 'p1', token: 'annie_pat_testtoken1234567890' },
+      content.conversations['cop-act1']!,
+      fetchMock as unknown as typeof fetch,
+    );
+    expect(err).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://annie.interstellarai.net/api/projects/p1/game/objects/conversation/cop-act1',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+  });
+});
+
+describe('Offline mode routes talk effects to migrated <character>-offline trees', () => {
+  it('resolves bartender-offline and plays it via converse when offline=true', () => {
+    expect(offlineConversationId(content, 'bartender')).toBe('bartender-offline');
+    const pub = content.rooms['pub' as never]!;
+    const bartender = pub.hotspots.find((h) => h.id === 'bartender')!;
+    const near = bartender.walkTo ?? ('at' in bartender.target ? bartender.target.at : pub.start);
+    const pubState = { ...newGame(content), room: 'pub' as never, act: '2' as never, at: near };
+
+    // Step offline activation (including ticking past any walk/opening line until choices appear)
+    let off = apply(content, pubState, { type: 'activate', hotspot: 'bartender' }, { offline: true });
+    for (let i = 0; i < 40 && !off.state.choosing; i++) {
+      off = apply(content, off.state, { type: 'tick', dtMs: 500 }, { offline: true });
+    }
+    expect(off.state.choosing?.conversation).toBe('bartender-offline');
+
+    // Online mode still opens improvised talk (`talking: 'bartender'`)
+    let online = apply(content, pubState, { type: 'activate', hotspot: 'bartender' }, { offline: false });
+    for (let i = 0; i < 40 && !online.state.talking; i++) {
+      online = apply(content, online.state, { type: 'tick', dtMs: 500 }, { offline: false });
+    }
+    expect(online.state.talking).toBe('bartender');
+  });
+});

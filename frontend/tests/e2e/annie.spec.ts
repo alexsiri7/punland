@@ -215,6 +215,8 @@ test('Changing what the story requires and gives', async ({ page }) => {
   // Without the bartender's own words for ordering it, the order is one of the game's buttons.
   await annie(page, (files) => {
     delete files['content/characters.json'].characters.find((c: Json) => c.id === 'bartender').triggers.find((t: Json) => t.id === 'serve-milk').ask;
+    delete files['content/conversations/bartender-offline.json'];
+    files['manifest.json'].files = files['manifest.json'].files.filter((f: string) => f !== 'content/conversations/bartender-offline.json');
   });
   const saved: { path: string; body: Json }[] = [];
   await page.route('https://annie.interstellarai.net/api/projects/p1/game/{rules,chats/*,lines}', async (route) => {
@@ -262,7 +264,10 @@ test('A written reply closes the conversation', async ({ page }) => {
   const ask = goalAsk('ask-around');
   const reply = 'The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map.';
   await annie(page, (files) => {
-    files['manifest.json'].files = [...new Set([...files['manifest.json'].files, 'content/chats.json'])];
+    files['manifest.json'].files = [...new Set([...files['manifest.json'].files, 'content/chats.json'])].filter(
+      (f: string) => f !== 'content/conversations/cop-offline.json',
+    );
+    delete files['content/conversations/cop-offline.json'];
     // Kept as the editor keeps it: in the stage that holds once the cat has had the answer.
     files['content/chats.json'] = {
       chats: { cop: [{ id: 'brief-2', when: [{ known: 'crows-named' }], opening: 'You again.', topics: [{ ask, reply, ends: true }] }] },

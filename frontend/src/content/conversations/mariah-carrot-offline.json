@@ -1,0 +1,361 @@
+{
+  "id": "mariah-carrot-offline",
+  "character": "mariah-carrot",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-mariah-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4-online"
+          }
+        }
+      ],
+      "then": "act1-2-mariah-open",
+      "else": "act3-mariah-cleared-open"
+    },
+    {
+      "id": "act1-2-mariah-open",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "Darling, if you're going to stand near me, do it from my good side. Which is both, obviously.",
+      "next": "act1-2-mariah-hub"
+    },
+    {
+      "id": "act1-2-mariah-t1",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "Pure breeding, darling, and five octaves of root-vegetable discipline. Only bats and true stars can hear the top one.",
+      "next": "act1-2-mariah-hub"
+    },
+    {
+      "id": "act1-2-mariah-t2",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "I don't know them, darling. And frankly, they're lucky I pretend not to.",
+      "next": "act1-2-mariah-hub"
+    },
+    {
+      "id": "act1-2-mariah-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "mariah-carrot"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-mariah-deal-switch-in",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "mariah-carrot"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-mariah-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How do you hit those high notes?",
+          "next": "act1-2-mariah-t1"
+        },
+        {
+          "text": "Do you know the other musicians in town?",
+          "next": "act1-2-mariah-t2"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act1-2-mariah-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 600
+            },
+            {
+              "not": {
+                "inBand": "mariah-carrot"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-mariah-carrot"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-mariah-carrot"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act1-2-mariah-deal-switch-in",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "mariah-carrot"
+            },
+            {
+              "inBand": "mariah-carrot"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-mariah-felix-open",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "The Punland Echo? Make sure you spell Carrot with two R's, darling \u2014 and don't ask me about that dog.",
+      "next": "act3-mariah-felix-hub"
+    },
+    {
+      "id": "act3-mariah-felix-t1",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "Suspiciously sensitive for a dog who couldn't stay in key last winter. Nobody's ever seen him write a note, darling.",
+      "next": "act3-mariah-felix-hub"
+    },
+    {
+      "id": "act3-mariah-felix-deal-join-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "mariah-carrot"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-mariah-felix-deal-switc",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "mariah-carrot"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-mariah-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What do you make of Bark Anthony's new songs?",
+          "next": "act3-mariah-felix-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-mariah-felix-deal-join-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 600
+            },
+            {
+              "not": {
+                "inBand": "mariah-carrot"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-mariah-carrot"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-mariah-carrot"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-mariah-felix-deal-switc",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "mariah-carrot"
+            },
+            {
+              "inBand": "mariah-carrot"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-mariah-cleared-open",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "I always knew that dog couldn't hit a high note honestly, darling. Go take your stage back.",
+      "next": "act3-mariah-cleared-hub"
+    },
+    {
+      "id": "act3-mariah-cleared-t1",
+      "type": "line",
+      "speaker": "mariah-carrot",
+      "text": "Don't thank me, darling \u2014 just stay in key.",
+      "next": "act3-mariah-cleared-hub"
+    },
+    {
+      "id": "act3-mariah-cleared-deal-joi",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "mariah-carrot"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-mariah-cleared-deal-swi",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "mariah-carrot"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-mariah-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Mariah.",
+          "next": "act3-mariah-cleared-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-mariah-cleared-deal-joi",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 600
+            },
+            {
+              "not": {
+                "inBand": "mariah-carrot"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-mariah-carrot"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-mariah-carrot"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-mariah-cleared-deal-swi",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "mariah-carrot"
+            },
+            {
+              "inBand": "mariah-carrot"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "id": "hare-styles-offline",
+  "character": "hare-styles",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
+        },
+        {
+          "not": {
+            "act": "4-online"
+          }
+        }
+      ],
+      "then": "act1-2-hare-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-hare-felix-open",
+      "else": "act3-hare-cleared-open"
+    },
+    {
+      "id": "act1-2-hare-open",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "Alright, love? Keep it quiet \u2014 I'm pretending to pick out lettuce so nobody spots the feather boa.",
+      "next": "act1-2-hare-hub"
+    },
+    {
+      "id": "act1-2-hare-t1",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "Can't even buy a carrot without three ducks asking for a selfie. Still, treat people with kindness, love.",
+      "next": "act1-2-hare-hub"
+    },
+    {
+      "id": "act1-2-hare-t2",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "Post what's real, love. Good photos, good tunes, and don't feed the troll under your page.",
+      "next": "act1-2-hare-hub"
+    },
+    {
+      "id": "act1-2-hare-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "hare-styles"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-hare-deal-switch-inst",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "hare-styles"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-hare-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Is it hard being famous in Punland?",
+          "next": "act1-2-hare-t1"
+        },
+        {
+          "text": "How do I build a following online?",
+          "next": "act1-2-hare-t2"
+        },
+        {
+          "text": "Join my band, Hare?",
+          "next": "act1-2-hare-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 650
+            },
+            {
+              "not": {
+                "inBand": "hare-styles"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-hare-styles"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-hare-styles"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act1-2-hare-deal-switch-inst",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "hare-styles"
+            },
+            {
+              "inBand": "hare-styles"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-hare-felix-open",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "Punland Echo? Lovely to meet you. Just don't print which aisle I'm hiding in, love.",
+      "next": "act3-hare-felix-hub"
+    },
+    {
+      "id": "act3-hare-felix-t1",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "Suddenly very tender for a dog who used to bark at delivery vans. Nobody's ever seen him write a line, though.",
+      "next": "act3-hare-felix-hub"
+    },
+    {
+      "id": "act3-hare-felix-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "hare-styles"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-hare-felix-deal-switch-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "hare-styles"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-hare-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's your take on Bark Anthony's new songs?",
+          "next": "act3-hare-felix-t1"
+        },
+        {
+          "text": "Join my band, Hare?",
+          "next": "act3-hare-felix-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 650
+            },
+            {
+              "not": {
+                "inBand": "hare-styles"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-hare-styles"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-hare-styles"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-hare-felix-deal-switch-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "hare-styles"
+            },
+            {
+              "inBand": "hare-styles"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-hare-cleared-open",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "I'm so glad you're back, love! And those glasses really did fool everyone. Go smash tonight's set.",
+      "next": "act3-hare-cleared-hub"
+    },
+    {
+      "id": "act3-hare-cleared-t1",
+      "type": "line",
+      "speaker": "hare-styles",
+      "text": "Right by the stage, love. Boa fluffed and ready.",
+      "next": "act3-hare-cleared-hub"
+    },
+    {
+      "id": "act3-hare-cleared-deal-join-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "hare-styles"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-hare-cleared-deal-switc",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "hare-styles"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-hare-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Hare. See you out front?",
+          "next": "act3-hare-cleared-t1"
+        },
+        {
+          "text": "Join my band, Hare?",
+          "next": "act3-hare-cleared-deal-join-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 650
+            },
+            {
+              "not": {
+                "inBand": "hare-styles"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-hare-styles"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-hare-styles"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-hare-cleared-deal-switc",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "hare-styles"
+            },
+            {
+              "inBand": "hare-styles"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

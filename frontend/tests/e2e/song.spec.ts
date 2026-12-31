@@ -60,6 +60,7 @@ test('The song is composed from the picks', async ({ page }) => {
   // songbook; the memories he has made stand in the dream, he adds three, the AI composes the
   // song from them, and he sings it.
   test.slow();
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'server'));
   const asked: { memories: { id: string }[] }[] = [];
   await page.route('**/song/compose', (route) => {
     asked.push(route.request().postDataJSON());
@@ -82,6 +83,7 @@ test('The cat ponders while the song is written', async ({ page }) => {
   // Requirement: A song from the dream. Once the three memories are in, the cat is seen working
   // on the song, thinking over his head, until it comes back and he sings it.
   test.slow();
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'server'));
   let answer: () => void = () => {};
   const answered = new Promise<void>((resolve) => (answer = resolve));
   await page.route('**/song/compose', async (route) => {
@@ -243,6 +245,7 @@ async function continueBundle(page: Page, name: string): Promise<void> {
 test('Writing a song from memories: reminisce, Add to the song, and AI coherence score', async ({ page }) => {
   // Requirement: A song from the dream + Song quality from memory coherence (#543, #544, schema 1.48).
   test.slow();
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'server'));
   const asked: { memories: { id: string; fact: string; reminisce: string }[] }[] = [];
   await page.route('**/song/compose', (route) => {
     asked.push(route.request().postDataJSON());
@@ -365,6 +368,7 @@ test('Act 2 write action opens the dream, reuses memories, and repeat sets add n
   // Requirement: A song from the dream + Song quality (#543, #544). A write action at Paws's place
   // to stay opens the dream in Act 2, memories are reusable, and repeating the exact same 3 adds 0.
   test.slow();
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'server'));
   let calls = 0;
   await page.route('**/song/compose', (route) => {
     calls += 1;

@@ -457,6 +457,8 @@ test.skip('The backend out of reach', async ({ page }) => {
   // job (so she holds no remaining offline offers): the bartender is lost in thought, the panel
   // says why and that the conversation is over.
   test.setTimeout(90_000);
+  // This test specifically verifies AI-mode fallback when the dialogue backend is unreachable.
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'server'));
   // Not an error status: the browser would log it, and the fixture fails on console errors.
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '"down"' }));
   await inThePub(page, [], { 'milk-served': true, 'job-offered': true });

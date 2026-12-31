@@ -1,5 +1,5 @@
-import { type ActId, type ChatStage, type ChatTopic, chatStages, type Content, type GameState, nameOf, type WrittenChats } from '../domain';
-import type { ChangedRule, ChatEditTarget, ChatLine, EditableLine, EditableOption, EditedLine, EditedOption, EditorPickers, MoreEdits, OptionChanges, StoryRules } from '../presentation/ui';
+import { type ActId, type ChatStage, type ChatTopic, chatStages, type Content, type Conversation, type GameState, nameOf, type WrittenChats } from '../domain';
+import { type ChangedRule, type ChatEditTarget, type ChatLine, type EditableLine, type EditableOption, type EditedLine, type EditedOption, type EditorPickers, type MoreEdits, type OptionChanges, serializeConversationForAnnie, type StoryRules } from '../presentation/ui';
 import { ANNIE_ORIGIN } from './annie';
 import { type StoredLines, storedLines } from './storedLines';
 import { sameQuestion, type StoryAsk, storyAsk, storyAsks, withoutButton } from './storyAsks';
@@ -241,11 +241,11 @@ export function targetStage(chats: WrittenChats, state: GameState, character: st
 }
 
 /** Posts to the Annie project's game; answers null when Annie took it, or why not. */
-async function postToAnnie(annie: AnnieRef, path: string, body: unknown, fetch: typeof globalThis.fetch): Promise<string | null> {
+async function postToAnnie(annie: AnnieRef, path: string, body: unknown, fetch: typeof globalThis.fetch, method: 'POST' | 'PUT' = 'POST'): Promise<string | null> {
   let res: Response;
   try {
     res = await fetch(`${ANNIE_ORIGIN}/api/projects/${encodeURIComponent(annie.project)}/game/${path}`, {
-      method: 'POST',
+      method,
       headers: { Authorization: `Bearer ${annie.token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
@@ -259,6 +259,14 @@ async function postToAnnie(annie: AnnieRef, path: string, body: unknown, fetch: 
   const error = typeof answer === 'object' && answer !== null && typeof (answer as { error?: unknown }).error === 'string' ? (answer as { error: string }).error : '';
   return `Not saved: ${error || `Annie answered ${res.status}`}.`;
 }
+
+/** Keeps an edited conversation tree in the Annie project; answers null when kept, or why not. */
+export const saveConversationToAnnie = (
+  annie: AnnieRef,
+  conversation: Conversation,
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<string | null> =>
+  postToAnnie(annie, `objects/conversation/${encodeURIComponent(conversation.id)}`, serializeConversationForAnnie(conversation), fetch, 'PUT');
 
 /** Keeps a character's stage in the Annie project; answers null when kept, or why not. */
 export const saveToAnnie = (

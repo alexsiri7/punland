@@ -1,6 +1,5 @@
 import { expect, test } from './fixtures';
-import { asPattern, content, conversation, enterPub, startOutsidePub, talkTo, triggerAsk } from './play';
-import chats from '../../src/content/chats.json' with { type: 'json' };
+import { content, conversation, enterPub, startOutsidePub, talkTo } from './play';
 
 // All character chats run deterministically from written conversation trees/chats:
 // Settings no longer offers a Character AI toggle, and talking never calls /dialogue/turn.
@@ -14,7 +13,6 @@ test('Settings has no Character AI toggle and chats run deterministically withou
     serverCalls += 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ line: 'AI line.', options: [], ended: false }) });
   });
-  const written = (chats as { chats: Record<string, { opening: string; topics: { ask: string; reply: string }[] }[]> }).chats.bartender ?? [];
 
   await startOutsidePub(page);
   await enterPub(page);
@@ -27,22 +25,12 @@ test('Settings has no Character AI toggle and chats run deterministically withou
   await talkTo(page, content.bartender);
   const panel = conversation(page);
   await expect(panel).toBeVisible({ timeout: 30_000 });
-  await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();
-  await expect(panel.locator('.dialogue-line')).toBeHidden();
-
-  const asksForWork = asPattern(triggerAsk('bartender', 'offered-job'));
-  const asks = written.flatMap((stage) => stage.topics).filter((t) => !asksForWork.test(t.ask));
-  const texts = (await panel.locator('.dialogue-options button').allTextContents()).map((t) => t.replace(/^\d+\.?\s*/, '').trim());
-  const at = texts.findIndex((text) => asks.some((t) => text.endsWith(t.ask)));
-  expect(at, texts.join(' | ')).toBeGreaterThanOrEqual(0);
-  const first = panel.locator('.dialogue-options button').nth(at);
-  const topic = asks.find((t) => texts[at]!.endsWith(t.ask));
-  await first.click();
-  await expect(panel).toContainText(topic!.reply);
-
-  const work = panel.getByRole('button', { name: asksForWork });
-  await work.click();
-  await expect(panel.locator('.dialogue-options button').first()).toBeVisible();
-  await expect(panel).not.toContainText('The conversation is over.');
+  // Offline mode plays the character's conversation tree with numbered choices and a Leave option (no AI calls).
+  await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
+  const firstChoice = panel.locator('.dialogue-options button').first();
+  await firstChoice.click();
+  await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
+  await page.screenshot({ path: '/tmp/punland-offline-chat.png' });
   expect(serverCalls).toBe(0);
 });

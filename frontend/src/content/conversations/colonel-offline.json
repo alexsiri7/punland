@@ -1,0 +1,210 @@
+{
+  "id": "colonel-offline",
+  "character": "colonel",
+  "entry": "base-open",
+  "nodes": [
+    {
+      "id": "base-open",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Well now. Fresh face, guitar case, and the look of somebody who hasn't read the small print yet.",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-t1",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Colonel Tom Pike, kitten. Pike Sound Studios \u2014 where talent becomes product, and product becomes an invoice.",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-t2",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Ancient history, kitten. More importantly, what's your act worth to you?",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-t3",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Smooth waters, kitten. Everything that leaves my booth comes back with interest.",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-t4",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Love it, kitten. Especially the bit where the cheques clear.",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-t5",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "A fish in a white suit looks honest from across the room. I prefer to keep a little distance.",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-deal-sing-jingle",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Good kitten. Red light's on. In the booth you go.",
+      "next": "base-deal-sing-jingle-fx"
+    },
+    {
+      "id": "base-deal-sing-jingle-fx",
+      "type": "action",
+      "effects": [
+        {
+          "closeChat": true
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -0.2,
+            "z": -2.55
+          }
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "fade": "out"
+        },
+        {
+          "sound": "sfx/door"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 0,
+            "z": -4.75
+          },
+          "from": {
+            "x": 0,
+            "z": -4.95
+          }
+        },
+        {
+          "fade": "in"
+        },
+        {
+          "set": "signed-jingle",
+          "to": true
+        },
+        {
+          "reachGoal": "studio-choice"
+        }
+      ],
+      "next": "base-hub"
+    },
+    {
+      "id": "base-deal-later",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Ten minutes, kitten. Then the red light goes on, whether you're ready or not.",
+      "next": "base-hub"
+    },
+    {
+      "id": "base-deal-quit",
+      "type": "line",
+      "speaker": "colonel",
+      "text": "Torn in four. Well, well, kitten. You walk out that door, you're nobody from nowhere.",
+      "next": "base-deal-quit-fx"
+    },
+    {
+      "id": "base-deal-quit-fx",
+      "type": "action",
+      "effects": [
+        {
+          "set": "contract-handed",
+          "to": true
+        },
+        {
+          "take": "torn-contract"
+        },
+        {
+          "say": "I quit. Keep the songs. Keep the followers. I'm going home. I'll be nobody I chose to be."
+        },
+        {
+          "reachGoal": "studio-choice"
+        }
+      ],
+      "next": "base-hub"
+    },
+    {
+      "id": "base-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Who are you, exactly?",
+          "next": "base-t1",
+          "when": [
+            {
+              "not": {
+                "named": "colonel"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Are you really a colonel? What army?",
+          "next": "base-t2"
+        },
+        {
+          "text": "What's it like running a studio?",
+          "next": "base-t3"
+        },
+        {
+          "text": "Do you even like music?",
+          "next": "base-t4"
+        },
+        {
+          "text": "Why the sharp suit?",
+          "next": "base-t5"
+        },
+        {
+          "text": "Yes, I'm ready.",
+          "next": "base-deal-sing-jingle",
+          "when": [
+            {
+              "act": "4-studio"
+            },
+            {
+              "act": "4-studio"
+            }
+          ]
+        },
+        {
+          "text": "Later.",
+          "next": "base-deal-later",
+          "when": [
+            {
+              "act": "4-studio"
+            },
+            {
+              "act": "4-studio"
+            }
+          ]
+        },
+        {
+          "text": "I quit.",
+          "next": "base-deal-quit",
+          "when": [
+            {
+              "act": "4-studio"
+            },
+            {
+              "has": "torn-contract"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}
