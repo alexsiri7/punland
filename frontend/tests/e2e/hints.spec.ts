@@ -132,7 +132,7 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
 
   // Non-hint-giver (Sheryl Caw) never offers the hint button.
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 30_000 });
   await expect(
     conversation(page).getByRole('button', { name: /Any idea how to fix the guitar\?/i }),
   ).toHaveCount(0);

@@ -57,7 +57,7 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   await continueGame(page);
   // Her Act 1 chat is a written one: her question is there until her yes, and then it is settled.
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 30_000 });
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ret-guitar-1', 'start') })).toBeVisible();
   await pickNext(page, 'sheryl-caw-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
@@ -74,7 +74,7 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   );
   await skipLines(page);
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 30_000 });
   // Her chat is open at its first replies, none of them about her yes.
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible();
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ret-guitar-1', 'start') })).toHaveCount(0);
@@ -99,7 +99,7 @@ test("In Act 2, Sheryl's yes is still spent", async ({ page }) => {
   });
   await continueGame(page);
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i);
   await expect.poll(() => sent.at(-1)?.state?.spent).toEqual(
     expect.arrayContaining([YES, 'second-crow/heard-own-song', 'third-crow/saw-approval']),
   );

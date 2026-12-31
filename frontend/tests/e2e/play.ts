@@ -957,7 +957,10 @@ export async function useItemOn(page: Page, item: string | RegExp, target: strin
   await backToRoom(page);
   await lookFor(page, target);
   await holdItem(page, item);
-  await clickHotspot(page, target);
+  // Activate through the hotspot button, as talkTo does: seated characters at the front of a
+  // table (e.g. Russell Caw in front of Sheryl Caw) can occlude the character behind them in 3D.
+  await expect(hotspot(page, target)).toBeAttached({ timeout: 30_000 });
+  await hotspot(page, target).dispatchEvent('click');
 }
 
 /** Selects an inventory item, then clicks another inventory item with it. */

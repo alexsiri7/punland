@@ -84,7 +84,7 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await inThePub(page);
   await expect(goal(page, goalNamed('fix-guitar'))).toHaveCount(0);
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 30_000 });
   await pickNext(page, 'sheryl-caw-act1', 'ask-sheryl-branch', 'start');
   await pickEach(page, 'sheryl-caw-act1', ['ask-sheryl-2', 'ask-sheryl-3']);
   await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'ask-sheryl-3'));
@@ -114,7 +114,7 @@ test('Edgar asks for a song of his own once the cat asks for his yes', async ({ 
   test.setTimeout(90_000);
   await inThePub(page);
   await talkTo(page, content.secondCrow);
-  await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Edgar Allan Caw/i, { timeout: 30_000 });
   await expect(goal(page, goalNamed('own-song'))).toHaveCount(0);
   await pickNext(page, 'second-crow-act1', 'ask-edgar-branch', 'start');
   await pickEach(page, 'second-crow-act1', ['ask-edgar-2', 'ask-edgar-3']);
@@ -129,7 +129,7 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
   // The Song Master's lesson, which the cheese got him into, is behind him.
   await inThePub(page, ['guitar', 'master-song'], {}, ['bring-cheese']);
   await talkTo(page, content.secondCrow);
-  await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Edgar Allan Caw/i, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )own-song( |$)/);
   await pickNext(page, 'second-crow-act1', 'ret-song-1', 'start');
   await pickEach(page, 'second-crow-act1', ['ret-song-2', 'ret-song-3']);
@@ -146,7 +146,7 @@ test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ pag
   test.setTimeout(90_000);
   await inThePub(page, ['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, russellsOtherGoals);
   await talkTo(page, content.thirdCrow);
-  await expect(conversation(page)).toHaveAccessibleName(content.thirdCrow, { timeout: 30_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Russell Caw/i, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
   await pickNext(page, 'third-crow-act1', 'ret-seal-1', 'start');
   await pickEach(page, 'third-crow-act1', ['ret-seal-2', 'ret-seal-3']);

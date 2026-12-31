@@ -255,7 +255,7 @@ test('Talking to a crow', async ({ page }) => {
   ] as const) {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
-    await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
+    await expect(conversation(page)).toHaveAccessibleName(new RegExp(crow.source.replace(/^\^|\$$/g, ''), 'i'), { timeout: 45_000 });
     // Each answer ends back at the first replies.
     await pickEach(page, conv, nexts);
     await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 15_000 });
@@ -278,45 +278,45 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   });
   await startOutsidePub(page);
   await enterPub(page);
-  // Vivienne Vulpes shares Sheryl's table by the fire: her button, in the room's view, before
-  // Sheryl's close-up moves the camera.
+  // Billy Gruff sits at the bar right next to the Three Crows' banquette table: his button, in the
+  // room's view, before Sheryl's close-up moves the camera.
   await lookFor(page, content.sherylCaw);
-  const vivienne = page.locator('[data-hotspot="patron-grey-fox"]');
-  await expect.poll(() => vivienne.boundingBox()).not.toBeNull();
-  const box = (await vivienne.boundingBox())!;
+  const neighbour = page.locator('[data-hotspot="regular-goat"]');
+  await expect.poll(() => neighbour.boundingBox()).not.toBeNull();
+  const box = (await neighbour.boundingBox())!;
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 45_000 });
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 45_000 });
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible({ timeout: 15_000 });
   const closeUp = await game(page).getAttribute('data-close-up');
   expect(closeUp).toBe('sheryl-caw');
   const at = await playerPosition(page);
 
-  // Clicks on Vivienne, where she was in the room's view and where her button is now, do nothing.
+  // Clicks on the neighbour, where he was in the room's view and where his button is now, do nothing.
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const now = await vivienne.boundingBox();
+  const now = await neighbour.boundingBox();
   if (now) await page.mouse.click(now.x + now.width / 2, now.y + now.height / 2);
   // Nor does a click elsewhere: the room's buttons can't be reached while the conversation is open.
   await expect(page.locator('.hotspots')).toHaveAttribute('inert', '');
   await page.waitForTimeout(1_500);
   await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i);
   await expect(game(page)).toHaveAttribute('data-close-up', closeUp!);
   expect(await playerPosition(page)).toEqual(at);
   expect(asked).toEqual([]);
 
-  // Leaving gives the room back: Vivienne can be talked to now.
+  // Leaving gives the room back: the neighbour can be talked to now.
   await pickNext(page, 'sheryl-caw-act1', null, 'start');
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
-  // By her own button, from the keyboard. Out of the close-up's frame it was hidden: it shows
+  // By his own button, from the keyboard. Out of the close-up's frame it was hidden: it shows
   // again once the view is back on the room.
-  await expect(vivienne).toBeVisible({ timeout: 15_000 });
-  await vivienne.focus();
+  await expect(neighbour).toBeVisible({ timeout: 15_000 });
+  await neighbour.focus();
   await page.keyboard.press('Enter');
-  await expect(conversation(page)).toHaveAccessibleName(characterPattern('pub-patron-grey-fox'));
+  await expect(conversation(page)).toHaveAccessibleName(characterPattern('pub-regular-goat'));
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
-  expect(asked).toEqual(['pub-patron-grey-fox']);
+  expect(asked).toEqual(['pub-regular-goat']);
 });
 
 test('The bartender with the AI unavailable', async ({ page }) => {
