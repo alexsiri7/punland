@@ -34,6 +34,12 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
     expect(edges.some((e) => e.toCard === 'start' && e.isLoop)).toBe(true);
     // Played path is flagged.
     expect(edges.some((e) => e.played)).toBe(true);
+
+    // Reachability filter hides unreachable stages (e.g. bartender-offline has many acts/stages).
+    const bartenderConv = content.conversations['bartender-offline']!;
+    const filtered = buildConversationGraph(bartenderConv, content, state, new Set(), new Set(), { reachableOnly: true });
+    expect(filtered.cards.length).toBeGreaterThan(0);
+    expect(filtered.cards.length).toBeLessThan(filtered.totalCards);
   });
 
   it('supports deleting an option (Fair enough.), adding an option, inserting/deleting lines, and Annie serialization', () => {

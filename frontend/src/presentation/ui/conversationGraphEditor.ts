@@ -152,8 +152,10 @@ export function openConversationGraphEditor(
   let panX = 0;
   let panY = 0;
 
-  // Cards start collapsed by default (showing only their title + ports).
+  // Cards start collapsed by default (showing only their title + ports), filtered to the active stage.
   const expandedCards = new Set<string>();
+  const pinnedNodes = new Set<string>();
+  let reachableOnly = true;
   const customPos = new Map<string, { x: number; y: number }>();
   let selection: Selection | null = null;
   let simState: GameState = structuredClone(options.state);
@@ -200,7 +202,19 @@ export function openConversationGraphEditor(
   stateBadge.className = 'conv-graph-state-pill';
   stateBadge.textContent = `Live: Act ${options.state.act} · ${roomName}`;
 
-  headerLeft.append(titleEl, idPill, seg, stateBadge);
+  const filterSeg = doc.createElement('div');
+  filterSeg.className = 'conv-graph-seg';
+  const stageTab = doc.createElement('button');
+  stageTab.type = 'button';
+  stageTab.className = 'conv-graph-seg-btn active';
+  stageTab.textContent = 'This stage';
+  const allTab = doc.createElement('button');
+  allTab.type = 'button';
+  allTab.className = 'conv-graph-seg-btn';
+  allTab.textContent = 'All';
+  filterSeg.append(stageTab, allTab);
+
+  headerLeft.append(titleEl, idPill, seg, filterSeg, stateBadge);
 
   const headerRight = doc.createElement('div');
   headerRight.className = 'conv-graph-header-actions';
@@ -312,6 +326,7 @@ export function openConversationGraphEditor(
     b.addEventListener('click', () => {
       newCardPop.hidden = true;
       const id = addNewCard(draft, kind);
+      pinnedNodes.add(id);
       expandedCards.add(id);
       selection = { kind: 'card', cardId: id };
       render();
@@ -521,6 +536,11 @@ export function openConversationGraphEditor(
   function jumpToNode(targetNodeId: string) {
     if (!Object.hasOwn(draft.nodes, targetNodeId)) return;
     const cardId = currentCardOfNode.get(targetNodeId) ?? targetNodeId;
+    if (reachableOnly && !currentCards.some((c) => c.id === cardId)) {
+      reachableOnly = false;
+      stageTab.classList.remove('active');
+      allTab.classList.add('active');
+    }
     expandedCards.add(cardId);
     const node = draft.nodes[targetNodeId]!;
     if (node.type === 'line') selection = { kind: 'line', cardId, nodeId: targetNodeId };
@@ -1768,7 +1788,10 @@ export function openConversationGraphEditor(
   }
 
   function render() {
-    const graph = buildConversationGraph(draft, options.content, simState, playedTexts, expandedCards);
+    const graph = buildConversationGraph(draft, options.content, simState, playedTexts, expandedCards, {
+      reachableOnly,
+      pinnedNodes,
+    });
     currentCardOfNode = graph.cardOfNode;
     currentCards = graph.cards.map((c) => {
       const saved = customPos.get(c.id);
@@ -1777,6 +1800,9 @@ export function openConversationGraphEditor(
     currentEdges = graph.edges;
     cardEls.clear();
     portEls.clear();
+
+    stageTab.textContent = reachableOnly ? `This stage (${currentCards.length})` : 'This stage';
+    allTab.textContent = `All (${graph.totalCards})`;
 
     const allExpanded = currentCards.length > 0 && currentCards.every((c) => expandedCards.has(c.id));
     expandAllBtn.textContent = allExpanded ? 'Collapse all' : 'Expand all';
@@ -1823,6 +1849,19 @@ export function openConversationGraphEditor(
     viewMode = 'outline';
     outlineTab.classList.add('active');
     graphTab.classList.remove('active');
+    render();
+  });
+
+  stageTab.addEventListener('click', () => {
+    reachableOnly = true;
+    stageTab.classList.add('active');
+    allTab.classList.remove('active');
+    render();
+  });
+  allTab.addEventListener('click', () => {
+    reachableOnly = false;
+    allTab.classList.add('active');
+    stageTab.classList.remove('active');
     render();
   });
 

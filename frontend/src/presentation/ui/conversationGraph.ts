@@ -333,6 +333,72 @@ function incomingCounts(conv: Conversation): Map<string, number> {
   return counts;
 }
 
+export interface GraphBuildOptions {
+  /** When true, only show cards reachable from the current/simulated state (plus played & pinned nodes). */
+  readonly reachableOnly?: boolean;
+  /** Node IDs explicitly kept visible even if not yet wired from the entry (e.g. freshly created cards). */
+  readonly pinnedNodes?: ReadonlySet<string>;
+}
+
+/**
+ * Computes the set of node IDs reachable in `conv` under `state`:
+ * - Resolves leading stage-routing `branch` chains directly to the active stage entry (hiding inactive stages).
+ * - Follows only the true/false arm of `branch` nodes and only `choice` options whose `when` holds.
+ * - Always keeps nodes matching `playedTexts` (e.g. cutscene entry points like `star-reply`) and `pinnedNodes`.
+ */
+export function reachableNodeIds(
+  conv: Conversation,
+  content: Content,
+  state: GameState,
+  playedTexts: ReadonlySet<string> = new Set(),
+  pinnedNodes: ReadonlySet<string> = new Set(),
+): Set<string> {
+  const reachable = new Set<string>();
+  const queue: string[] = [];
+  const enqueue = (id: NodeNext) => {
+    if (id !== null && Object.hasOwn(conv.nodes, id) && !reachable.has(id)) {
+      reachable.add(id);
+      queue.push(id);
+    }
+  };
+
+  // Resolve leading branch chain from `conv.entry` straight to the active stage's first real node.
+  let entryNode: NodeNext = conv.entry;
+  const seenBranches = new Set<string>();
+  while (entryNode !== null && Object.hasOwn(conv.nodes, entryNode) && !seenBranches.has(entryNode)) {
+    const n: DialogueNode = conv.nodes[entryNode]!;
+    if (n.type !== 'branch') break;
+    seenBranches.add(entryNode);
+    entryNode = allHold(content, state, n.if) ? n.then : n.else;
+  }
+  enqueue(entryNode);
+
+  // Also seed any node that just played (e.g. `star-reply` entered via `converse: { at }`) and pinned nodes.
+  for (const node of Object.values(conv.nodes)) {
+    if (node.type === 'line' && playedTexts.has(node.text)) enqueue(node.id);
+    else if (node.type === 'choice' && node.options.some((o) => playedTexts.has(o.text))) enqueue(node.id);
+  }
+  for (const pid of pinnedNodes) enqueue(pid);
+
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    const node = conv.nodes[cur];
+    if (!node) continue;
+    if (node.type === 'line' || node.type === 'action') {
+      enqueue(node.next);
+    } else if (node.type === 'branch') {
+      enqueue(allHold(content, state, node.if) ? node.then : node.else);
+    } else if (node.type === 'choice') {
+      for (const opt of node.options) {
+        if (allHold(content, state, opt.when) || playedTexts.has(opt.text)) {
+          enqueue(opt.next);
+        }
+      }
+    }
+  }
+  return reachable;
+}
+
 /**
  * Groups consecutive linear `line`/`action` nodes (and an optional single-entry trailing `choice`)
  * into Beat-Cards, then computes a clean left-to-right column layout and typed edges.
@@ -343,7 +409,8 @@ export function buildConversationGraph(
   state: GameState,
   playedTexts: ReadonlySet<string> = new Set(),
   expandedCards: ReadonlySet<string> = new Set(),
-): { cards: BeatCard[]; edges: GraphEdge[]; cardOfNode: Map<string, string> } {
+  buildOptions: GraphBuildOptions = {},
+): { cards: BeatCard[]; edges: GraphEdge[]; cardOfNode: Map<string, string>; totalCards: number } {
   const inCounts = incomingCounts(conv);
   const allIds = Object.keys(conv.nodes);
   // Secondary entries: nodes with 0 incoming edges (like `star-reply` entered via `converse: { at }`).
@@ -401,9 +468,18 @@ export function buildConversationGraph(
     if (!cardOfNode.has(id)) visitCard(id);
   }
 
-  // Compute outgoing links between cards.
+  const totalCards = rawCards.length;
+  const reachable = buildOptions.reachableOnly
+    ? reachableNodeIds(conv, content, state, playedTexts, buildOptions.pinnedNodes)
+    : null;
+  const visibleCards = reachable
+    ? rawCards.filter((card) => card.nodeIds.some((nid) => reachable.has(nid)))
+    : rawCards;
+  const visibleIds = new Set(visibleCards.map((c) => c.id));
+
+  // Compute outgoing links between visible cards.
   const outgoing = new Map<string, { port: string; toCard: string; active: boolean; played: boolean }[]>();
-  for (const card of rawCards) {
+  for (const card of visibleCards) {
     const links: { port: string; toCard: string; active: boolean; played: boolean }[] = [];
     const last = conv.nodes[card.nodeIds.at(-1)!]!;
     const cardPlayed = card.nodeIds.some((nid) => {
@@ -413,23 +489,23 @@ export function buildConversationGraph(
     if (last.type === 'line' || last.type === 'action') {
       if (last.next !== null) {
         const toCard = cardOfNode.get(last.next);
-        if (toCard) links.push({ port: 'next', toCard, active: true, played: cardPlayed });
+        if (toCard && visibleIds.has(toCard)) links.push({ port: 'next', toCard, active: true, played: cardPlayed });
       }
     } else if (last.type === 'branch') {
       const holds = allHold(content, state, last.if);
       if (last.then !== null) {
         const toCard = cardOfNode.get(last.then);
-        if (toCard) links.push({ port: 'then', toCard, active: holds, played: false });
+        if (toCard && visibleIds.has(toCard)) links.push({ port: 'then', toCard, active: holds, played: false });
       }
       if (last.else !== null) {
         const toCard = cardOfNode.get(last.else);
-        if (toCard) links.push({ port: 'else', toCard, active: !holds, played: false });
+        if (toCard && visibleIds.has(toCard)) links.push({ port: 'else', toCard, active: !holds, played: false });
       }
     } else if (last.type === 'choice') {
       last.options.forEach((opt, idx) => {
         if (opt.next === null) return;
         const toCard = cardOfNode.get(opt.next);
-        if (!toCard) return;
+        if (!toCard || !visibleIds.has(toCard)) return;
         const active = allHold(content, state, opt.when);
         const played = playedTexts.has(opt.text);
         links.push({ port: `opt-${idx}`, toCard, active, played });
@@ -438,15 +514,22 @@ export function buildConversationGraph(
     outgoing.set(card.id, links);
   }
 
-  // Assign columns via BFS from roots.
+  // Assign columns via BFS from visible roots.
   const colOf = new Map<string, number>();
   const queue: string[] = [];
-  for (const r of roots) {
-    const cId = cardOfNode.get(r);
-    if (cId && !colOf.has(cId)) {
+  const seedCard = (cId: string | undefined) => {
+    if (cId && visibleIds.has(cId) && !colOf.has(cId)) {
       colOf.set(cId, 0);
       queue.push(cId);
     }
+  };
+  for (const r of roots) seedCard(cardOfNode.get(r));
+  // If `conv.entry` was a branch skipped by reachableOnly, seed the first visible card(s) with no visible incoming edges.
+  if (queue.length === 0 && visibleCards.length > 0) {
+    const hasVisIn = new Set<string>();
+    for (const links of outgoing.values()) for (const l of links) hasVisIn.add(l.toCard);
+    for (const c of visibleCards) if (!hasVisIn.has(c.id)) seedCard(c.id);
+    if (queue.length === 0) seedCard(visibleCards[0]!.id);
   }
   while (queue.length > 0) {
     const cur = queue.shift()!;
@@ -458,7 +541,7 @@ export function buildConversationGraph(
       }
     }
   }
-  for (const card of rawCards) {
+  for (const card of visibleCards) {
     if (!colOf.has(card.id)) colOf.set(card.id, 0);
   }
 
@@ -495,8 +578,8 @@ export function buildConversationGraph(
     return h;
   };
 
-  const byCol = new Map<number, typeof rawCards>();
-  for (const card of rawCards) {
+  const byCol = new Map<number, typeof visibleCards>();
+  for (const card of visibleCards) {
     const c = colOf.get(card.id) ?? 0;
     if (!byCol.has(c)) byCol.set(c, []);
     byCol.get(c)!.push(card);
@@ -540,5 +623,5 @@ export function buildConversationGraph(
     }
   }
 
-  return { cards, edges, cardOfNode };
+  return { cards, edges, cardOfNode, totalCards };
 }
