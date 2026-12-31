@@ -240,7 +240,7 @@ export async function playGame(
   begin: Begin = {},
   /** Dev mode's store, where there is a dev mode (app/dev.ts). */
   devStore?: DevStore,
-  /** The Settings menu's Character AI choice (app/characterAi.ts). */
+  /** The Character AI store (when set to OFFLINE_CHATS, all chats run deterministically without AI). */
   characterAi?: CharacterAiStore,
   /** Sends the player's feedback from the Settings menu (app/telemetry.ts); none in drafts. */
   feedback?: FeedbackSender,
@@ -532,12 +532,22 @@ export async function playGame(
     animation.conversationLeft();
     shots.conversationLeft();
   };
-  // Settings > Character AI "Offline" (the default): characters play their conversation trees instead of the AI.
+  // All real-game chats run deterministically from written conversation trees/chats (OFFLINE_CHATS);
+  // unit tests passing no characterAi still exercise mock DialogueBackends.
   session.offline = () => characterAi?.selected() === OFFLINE_CHATS;
   // Dev mode's step back undoes chats too, on the backend as well (app/chatUndo.ts).
   const undo = devStore ? undoable(dialogue) : null;
   const heard = keptHeard(safeLocalStorage(), session.state.weekSeed);
-  const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
+  const baseChats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
+  // Character chats run deterministically without AI; song composition, week direction, and story
+  // narration still use the backend when available.
+  const chats = {
+    ...baseChats,
+    ...(dialogue.compose && { compose: (...args: Parameters<NonNullable<DialogueBackend['compose']>>) => dialogue.compose!(...args) }),
+    ...(dialogue.composeMemories && { composeMemories: (...args: Parameters<NonNullable<DialogueBackend['composeMemories']>>) => dialogue.composeMemories!(...args) }),
+    ...(dialogue.directWeek && { directWeek: (...args: Parameters<NonNullable<DialogueBackend['directWeek']>>) => dialogue.directWeek!(...args) }),
+    ...(dialogue.tellStory && { tellStory: (...args: Parameters<NonNullable<DialogueBackend['tellStory']>>) => dialogue.tellStory!(...args) }),
+  };
   // The dev site, playing from Annie: "Edit chat" opens the Graph Conversation Tree Editor for
   // conversation trees (all offline chats and scripted trees), falling back to the line editor for cutscenes/legacy chats.
   const legacyEditChat =
@@ -631,7 +641,7 @@ export async function playGame(
     picturesOf,
     devStore,
     sound,
-    characterAi,
+    undefined,
     feedback,
     playLog,
   );
