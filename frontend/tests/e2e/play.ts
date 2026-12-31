@@ -1229,7 +1229,8 @@ function readJson(url: URL): unknown {
 export function tuneStoryBundle(): Bundle {
   const json: Record<string, unknown> = {};
   const contentDir = new URL('../../src/content/', import.meta.url);
-  for (const file of readdirSync(contentDir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.json')))
+  // The sheets are at characters/, not content/characters/, in a bundle.
+  for (const file of readdirSync(contentDir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.json') && !f.startsWith('characters/')))
     json[`content/${file}`] = readJson(new URL(file, contentDir));
   // Read, not imported: Playwright's loader cannot import JSON, so registry.ts cannot load here.
   const registry = readJson(new URL('../../src/assets/models.json', import.meta.url)) as {

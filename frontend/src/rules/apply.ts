@@ -65,6 +65,7 @@ import {
   hasEndDay,
   hintAskPrompt,
   holds,
+  isActCondition,
   isVisitingHotspot,
   unlockedHints,
   type Hotspot,
@@ -2400,15 +2401,6 @@ function askedFor<T extends { id: string }>(content: Content, open: readonly T[]
   const asked = open.filter((topic) => (k.answers as readonly string[]).includes(topic.id));
   const own = content.questions.filter((q) => k.answers.includes(q.id));
   return own.length === 0 || own.some((q) => asked.some((topic) => topic.id === q.id)) ? asked : [];
-}
-
-/** `{act}` or `{not: {act}}`: a condition on which act is being played. */
-function isActCondition(condition: Condition): boolean {
-  const keys = Object.keys(condition);
-  if (keys.length === 1 && keys[0] === 'act') return true;
-  if (keys.length !== 1 || keys[0] !== 'not') return false;
-  const inner = (condition as { not: unknown }).not;
-  return typeof inner === 'object' && inner !== null && Object.keys(inner).length === 1 && 'act' in inner;
 }
 
 /**

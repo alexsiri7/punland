@@ -1,4 +1,4 @@
-import { gameFacts, type WeekDirectorInput, withBandName } from '../../domain';
+import { gameFacts, saysInForce, type WeekDirectorInput, withBandName } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -130,6 +130,7 @@ export function createWeekResultsView(
 
   const requestDirector = (week: number, input: WeekDirectorInput) => {
     const facts = gameFacts(session.content, session.state);
+    facts.plan = { says: saysInForce(session.content, session.state, facts.world) };
     void (backend.directWeek?.(input, facts) ?? Promise.resolve(null))
       .catch(() => null)
       .then((proposal) => {

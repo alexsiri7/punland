@@ -71,6 +71,7 @@ const DEFAULT_MAP = [
   'content/says.json        backend/src/punland_api/content/says.json',
   'assets/models.json       frontend/src/assets/models.json',
   'characters/              backend/src/punland_api/content/characters/',
+  'characters/              frontend/src/content/characters/',
   '',
 ].join('\n');
 
@@ -144,6 +145,7 @@ describe('story-sync bundle writing', () => {
         'frontend/src/content/rooms/pub.json',
         'frontend/src/assets/models.json',
         'backend/src/punland_api/content/characters/bartender.json',
+        'frontend/src/content/characters/bartender.json',
       ],
       deleted: [],
       skipped: ['manifest.json', 'notes/ignored.txt'],
@@ -227,6 +229,7 @@ describe('story-sync bundle writing', () => {
       'backend/src/punland_api/content/says.json',
       'frontend/src/content/other.json',
       'backend/src/punland_api/content/characters/bartender.json',
+      'frontend/src/content/characters/bartender.json',
     ]);
     expect(readFileSync(join(repo, 'frontend/src/content/acts.json'), 'utf8')).toBe('{"acts":[]}');
     expect(readFileSync(join(repo, 'backend/src/punland_api/content/acts.json'), 'utf8')).toBe('{"acts":[]}');
@@ -245,9 +248,11 @@ describe('story-sync bundle writing', () => {
     const assetsDir = join(repo, 'frontend/src/assets');
     const backendContentDir = join(repo, 'backend/src/punland_api/content');
     const charsDir = join(backendContentDir, 'characters');
+    const sheetsDir = join(contentDir, 'characters');
     mkdirSync(roomsDir, { recursive: true });
     mkdirSync(assetsDir, { recursive: true });
     mkdirSync(charsDir, { recursive: true });
+    mkdirSync(sheetsDir, { recursive: true });
 
     // Files that must survive pruning:
     writeFileSync(join(contentDir, 'index.ts'), 'export {};\n', 'utf8');
@@ -262,6 +267,7 @@ describe('story-sync bundle writing', () => {
     writeFileSync(join(contentDir, 'obsolete.json'), '{}', 'utf8');
     writeFileSync(join(roomsDir, 'removed-room.json'), '{}', 'utf8');
     writeFileSync(join(charsDir, 'old-npc.json'), '{}', 'utf8');
+    writeFileSync(join(sheetsDir, 'old-npc.json'), '{}', 'utf8');
 
     const lines: string[] = [];
     const result = writeBundle(
@@ -280,11 +286,13 @@ describe('story-sync bundle writing', () => {
 
     expect(result.deleted).toEqual([
       'backend/src/punland_api/content/characters/old-npc.json',
+      'frontend/src/content/characters/old-npc.json',
       'frontend/src/content/obsolete.json',
       'frontend/src/content/rooms/removed-room.json',
     ]);
-    expect(lines.slice(-3)).toEqual([
+    expect(lines.slice(-4)).toEqual([
       'deleted backend/src/punland_api/content/characters/old-npc.json',
+      'deleted frontend/src/content/characters/old-npc.json',
       'deleted frontend/src/content/obsolete.json',
       'deleted frontend/src/content/rooms/removed-room.json',
     ]);
@@ -292,6 +300,7 @@ describe('story-sync bundle writing', () => {
     expect(existsSync(join(contentDir, 'obsolete.json'))).toBe(false);
     expect(existsSync(join(roomsDir, 'removed-room.json'))).toBe(false);
     expect(existsSync(join(charsDir, 'old-npc.json'))).toBe(false);
+    expect(existsSync(join(sheetsDir, 'old-npc.json'))).toBe(false);
     expect(existsSync(join(contentDir, 'index.ts'))).toBe(true);
     expect(existsSync(join(contentDir, 'protagonist.ts'))).toBe(true);
     expect(existsSync(join(contentDir, 'linked.json'))).toBe(true);

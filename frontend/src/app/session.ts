@@ -1,4 +1,5 @@
 import {
+  ANSWER_PREFIX,
   type Command,
   type Content,
   type FloorPoint,
@@ -14,6 +15,7 @@ import {
   type World,
 } from '../domain';
 import {
+  answers,
   apply,
   closedQuestions,
   helpsWith,
@@ -186,6 +188,10 @@ export class GameSession {
 
   helpsWith(character: string): string[] {
     return helpsWith(this.content, this.current, character);
+  }
+
+  answersOf(character: string): string[] {
+    return answers(this.content, this.current, character).map(({ id }) => id.slice(ANSWER_PREFIX.length));
   }
 
   helpsHere(): string[] {

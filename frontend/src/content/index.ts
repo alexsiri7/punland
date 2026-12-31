@@ -18,11 +18,12 @@ export {
 
 /**
  * The content files here (worlds.json, items.json, characters.json, objects.json, stats.json,
- * acts.json and rooms/<room>.json), by their path under src/.
+ * acts.json, rooms/<room>.json), by their path under src/, and the character sheets
+ * (characters/<id>.json), by the path a bundle has them at (`SHEET_FILE`).
  */
 const files: ContentFiles = Object.fromEntries(
   Object.entries(import.meta.glob('./**/*.json', { eager: true, import: 'default' })).map(([path, data]) => [
-    path.replace(/^\.\//, 'content/'),
+    path.replace(/^\.\/characters\//, 'characters/').replace(/^\.\//, 'content/'),
     data,
   ]),
 );

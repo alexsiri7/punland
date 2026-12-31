@@ -33,6 +33,8 @@ export interface Session extends Holding {
   openGoals?(): Goal[];
   /** The open goals `character` can help with (rules `helpsWith`). */
   helpsWith?(character: string): string[];
+  /** The knowledge items `character` can give now, by id (rules `answers`). */
+  answersOf?(character: string): string[];
   /** The open goals something in this room can help with, deepest only (rules `helpsHere`). */
   helpsHere?(): string[];
   /** Each ranking's placed entry ids in order (rules `rankingsOf`), for `rank` conditions. */

@@ -9,7 +9,7 @@ import { AiLabApi } from '../services/aiLabApi';
 import { accountSaves, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, readAnnieGame, rememberedAnnieLink, takeAnnieLink, TOKEN_KEY } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
-import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
+import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle, withBackendSheets } from './games';
 import { fullscreenOnFirstTap } from '../presentation/fullscreen';
 import { type Begin, playGame } from './game';
 import { createRenderer, preloadRenderer } from './renderers';
@@ -185,7 +185,8 @@ async function playDraft(read: DraftResult, container: HTMLElement): Promise<voi
   if ('problems' in read) return refuseGame(document, read.problems);
   const loaded = await gameFromFiles(read.draft.files, { withSheets: false }, new URL(location.href));
   if ('problems' in loaded) return refuseGame(document, loaded.problems);
-  await playFrom(loaded.game, read.draft.start, container, createDialogue({ game: dialogueGame(loaded.game) }));
+  const game = withBackendSheets(loaded.game);
+  await playFrom(game, read.draft.start, container, createDialogue({ game: dialogueGame(game) }));
 }
 
 /**

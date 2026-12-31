@@ -76,7 +76,7 @@ export { alongPath, CREEP_NEAR_M, CREEP_PACE, creepPath, type CreepWay, creepWay
 export { AROUND_TOWN, AT_HOME, WHERE_PLACEHOLDER, whereaboutsNamed, whereIs, withWhereabouts } from './whereabouts';
 export { hasShuffledSockets, SOCKET_PLACEHOLDER, shuffledShapes, socketsNamed, withSocketShapes, withSockets } from './sockets';
 export { LINEUP_PLACEHOLDER, LINEUP_SIZE, lineupOf, lineupsNamed, NOBODY_ELSE, sayList, withLineup } from './lineup';
-export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
+export { allHold, holds, isActCondition, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
 export {
   characterDealNotYet,
   DEAL_GIVE_PREFIX,
@@ -100,6 +100,7 @@ export {
   type UnlockedHint,
   unlockedHints,
 } from './hints';
+export { dropUnknown, partId, type PartId, type PromptPlan, promptPlan, saysInForce, type UnknownIds } from './prompt';
 export {
   ATTITUDES,
   type Attitude,
@@ -226,11 +227,13 @@ export {
   type Character,
   type CharacterPersonality,
   type Says,
+  type SheetParts,
   type Watch,
   type CharacterId,
   type ChoiceOption,
   type ComposeSpot,
   type Condition,
+  type Conditions,
   type Content,
   type Conversation,
   type ConversationId,

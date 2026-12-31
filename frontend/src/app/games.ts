@@ -88,6 +88,17 @@ export async function gameFromFiles(
   return checkGame(manifest, files, options, site, fetch);
 }
 
+/**
+ * A `#draft=` link's game with the sheets and `says` lines its characters talk from: the link
+ * carries no sheets, and the backend plays a draft of Tune Story with its own copy of both, so
+ * what applies in a chat is worked out on the same copy. A draft of any other game has none.
+ */
+export function withBackendSheets(draft: Game): Game {
+  if (draft.id !== TUNE_STORY) return draft;
+  const { sheets, says } = builtInGame().content;
+  return { ...draft, content: { ...draft.content, says, ...(sheets && { sheets }) } };
+}
+
 async function checkGame(
   manifest: { game: string; name: string },
   files: Record<string, unknown>,

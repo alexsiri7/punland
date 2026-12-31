@@ -1,6 +1,6 @@
 import { withBandName } from './band';
 import { type Content, type Deal, firedKey, goalAsk, goalTree, type HintAfter, type HintStep } from './content';
-import { dealState } from './deals';
+import { type DealState, dealState } from './deals';
 import { type GameState, isGoalOpen } from './state';
 import { withWhereabouts } from './whereabouts';
 
@@ -11,6 +11,8 @@ import { withWhereabouts } from './whereabouts';
 export interface UnlockedHint {
   /** Target id: the goal's id (for a goal or a deal with `reaches`), else `<character>/<deal>`. */
   id: string;
+  /** Whose ladder it is: the goal's id, or `<character>/<deal>` for a deal's, with `reaches` or not. */
+  ladder: string;
   /** Human-readable goal or deal label shown to the player and model. */
   label: string;
   /** 0-based index of the highest unlocked step in the ladder. */
@@ -81,9 +83,19 @@ export function dealHintLabel(content: Content, deal: Deal): string {
 
 /**
  * The highest unlocked hint step for each open goal or open deal visible to `character` (#553).
- * Returns empty for any character that does not have `givesHints: true`.
+ * Returns empty for any character that does not have `givesHints: true`. With `unasked`, goals the
+ * player isn't offered to ask about (`ask: false`) too, as the AI may bring them up; `stateOf` when
+ * the deals' states are already worked out.
  */
-export function unlockedHints(content: Content, state: GameState, character: string): UnlockedHint[] {
+export function unlockedHints(
+  content: Content,
+  state: GameState,
+  character: string,
+  {
+    unasked = false,
+    stateOf = (owner, deal) => dealState(content, state, owner, deal),
+  }: { unasked?: boolean; stateOf?: (owner: string, deal: Deal) => DealState | undefined } = {},
+): UnlockedHint[] {
   if (!Object.hasOwn(content.characters, character) || content.characters[character]?.givesHints !== true) {
     return [];
   }
@@ -98,7 +110,7 @@ export function unlockedHints(content: Content, state: GameState, character: str
   if (act) {
     for (const placed of goalTree(act)) {
       const { goal } = placed;
-      if (goal.ask === false || !goal.hints?.length) continue;
+      if ((goal.ask === false && !unasked) || !goal.hints?.length) continue;
       if (!isGoalOpen(state, placed)) continue;
       const shownStep = Object.hasOwn(shownStamps, goal.id) ? shownStamps[goal.id]!.step : 0;
       const elapsed = Math.max(0, state.steps - shownStep);
@@ -106,7 +118,7 @@ export function unlockedHints(content: Content, state: GameState, character: str
       const hit = highestUnlockedHint(goal.hints, elapsed, asks);
       if (hit !== undefined) {
         seen.add(goal.id);
-        out.push({ id: goal.id, label: goal.name, stepIndex: hit.index, text: hit.step.text });
+        out.push({ id: goal.id, ladder: goal.id, label: goal.name, stepIndex: hit.index, text: hit.step.text });
       }
     }
   }
@@ -115,7 +127,7 @@ export function unlockedHints(content: Content, state: GameState, character: str
   for (const [ownerId, owner] of Object.entries(content.characters)) {
     for (const deal of owner.deals ?? []) {
       if (!deal.hints?.length) continue;
-      const ds = dealState(content, state, ownerId, deal);
+      const ds = stateOf(ownerId, deal);
       if (ds !== 'stated' && ds !== 'ready') continue;
       const dealKey = firedKey(ownerId, deal.id);
       const targetId = deal.reaches ?? dealKey;
@@ -133,6 +145,7 @@ export function unlockedHints(content: Content, state: GameState, character: str
         seen.add(targetId);
         out.push({
           id: targetId,
+          ladder: dealKey,
           label: dealHintLabel(content, deal),
           stepIndex: hit.index,
           text: hit.step.text,

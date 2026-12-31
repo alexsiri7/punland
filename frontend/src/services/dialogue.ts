@@ -1,13 +1,15 @@
 // The dialogue client: one turn of a conversation is one POST /dialogue/turn to the backend
 // (#6), which holds the model key and answers with a canned line itself when the AI is
 // unavailable or the player's turn limit is reached. Keyed by the signed-in account (the session
-// in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
+// in ./auth.ts) and the game being played; the backend reads every game's character sheets itself,
+// so a turn sends only the ids of what applies in them (`GameFacts.plan`), never their words.
 
 import {
   ATTITUDES,
   type Attitude,
   type DialogueLinePreview,
   type DialogueTurn,
+  dropUnknown,
   FALLBACK_REASONS,
   type FallbackReason,
   type GameFacts,
@@ -15,6 +17,7 @@ import {
   isValidSongScore,
   type MemorySongPick,
   type StoryAsk,
+  type UnknownIds,
   MOODS,
   type SongPick,
   type WeekDirectorInput,
@@ -56,6 +59,30 @@ const isChoices = (value: unknown): boolean =>
   value === undefined ||
   value === null ||
   (isObject(value) && !Array.isArray(value) && Object.values(value).every((v) => typeof v === 'string'));
+
+/** The ids a 400 names as unknown to the backend's version of the content, if that is what it is for. */
+async function unknownIds(res: Response): Promise<UnknownIds | null> {
+  if (res.status !== 400) return null;
+  const body: unknown = await res.clone().json().catch(() => null);
+  const unknown = isObject(body) && isObject(body.detail) ? body.detail.unknown : null;
+  const isIds = (value: unknown) => Array.isArray(value) && value.every((id) => typeof id === 'string');
+  return isObject(unknown) && Object.values(unknown).every(isIds) ? (unknown as UnknownIds) : null;
+}
+
+/**
+ * Posts `facts` with their prompt plan. A backend with another version of the content (a deploy, or
+ * the author's edit in Annie, since the game was loaded) refuses the ids it doesn't have: it is
+ * asked once more without them.
+ */
+export async function postFacts<F extends GameFacts | undefined>(
+  facts: F,
+  post: (facts: F) => Promise<Response>,
+  character?: string,
+): Promise<Response> {
+  const res = await post(facts);
+  const unknown = facts && (await unknownIds(res));
+  return unknown ? post(dropUnknown(facts, unknown, character) as F) : res;
+}
 
 function isDialogueTurn(value: unknown): value is DialogueTurn {
   return (
@@ -227,7 +254,7 @@ export class BackendDialogue {
         ...(onPartial ? { Accept: 'text/event-stream, application/json' } : {}),
         ...this.options.headers(),
       };
-      const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
+      const post = (state?: GameFacts) => this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
@@ -235,7 +262,7 @@ export class BackendDialogue {
           character,
           reply,
           carrying,
-          ...(facts ? { state: facts } : {}),
+          ...(state ? { state } : {}),
           ...(showing ? { showing } : {}),
           ...(fired ? { fired } : {}),
           ...(said ? { said } : {}),
@@ -243,6 +270,7 @@ export class BackendDialogue {
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
       });
+      const res = await postFacts(facts, post, character);
       if (res.status === 429) return noTurn('busy');
       if (res.status === 401) return noTurn('signedOut');
       if (!res.ok) return noTurn('offline');
@@ -342,7 +370,8 @@ export class BackendDialogue {
    */
   async directWeek(input: WeekDirectorInput, facts: GameFacts): Promise<WeekDirectorProposal | null> {
     try {
-      const res = await this.options.fetch(`${this.options.base}/week/direct`, {
+      const signal = AbortSignal.timeout(DIRECTOR_WAIT_MS);
+      const post = (state: GameFacts) => this.options.fetch(`${this.options.base}/week/direct`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...this.options.headers() },
         body: JSON.stringify({
@@ -354,11 +383,12 @@ export class BackendDialogue {
           scores: input.scores,
           legal_moves: input.legalMoves,
           bounds: input.bounds,
-          state: facts,
+          state,
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
-        signal: AbortSignal.timeout(DIRECTOR_WAIT_MS),
+        signal,
       });
+      const res = await postFacts(facts, post);
       if (!res.ok) return null;
       const body: unknown = await res.json();
       if (!isObject(body) || !Array.isArray(body.moves) || !Array.isArray(body.news)) return null;

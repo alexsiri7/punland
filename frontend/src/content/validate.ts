@@ -116,6 +116,7 @@ import {
   type Plays,
   type Preset,
   type Says,
+  type SheetParts,
   type Watch,
   POSES,
   type Question,
@@ -176,7 +177,7 @@ import {
 } from "../domain";
 import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
-import { readSheet, SHEET_FILE } from "./sheets";
+import { readSheet, SHEET_FILE, sheetParts } from "./sheets";
 
 /**
  * Content checked as it loads (architecture spec, "Validated content"): the shapes of
@@ -334,7 +335,7 @@ function checkLineups(
   }
 }
 
-/** Content files by their path under src/ (and any bundle character sheets at `characters/<id>.json`), parsed. Others are ignored. */
+/** Content files by their path under src/ (and the character sheets at `characters/<id>.json`), parsed. Others are ignored. */
 export type ContentFiles = Readonly<Record<string, unknown>>;
 
 export type ContentResult =
@@ -373,7 +374,7 @@ const CONVERSATION_FILE = /^content\/conversations\/([^/]+)\.json$/;
 export interface ReadOptions {
   /**
    * The files are to carry the character sheets, as a bundle's do, so each character a `talk` names
-   * must have one. The built-in game's sheets are the backend's, and a `#draft=` link leaves them out.
+   * must have one. A `#draft=` link leaves them out.
    */
   withSheets?: boolean;
 }
@@ -624,11 +625,14 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       };
     },
   );
+  const sheets: Record<string, SheetParts> = {};
   for (const { id, field } of sheetFiles) {
     const character = Object.hasOwn(characters, id)
       ? characters[id]
       : undefined;
-    readSheet(field, id, character, known, conditions, readHints);
+    sheets[id] = sheetParts(
+      readSheet(field, id, character, known, conditions, readHints),
+    );
   }
   const protagonist = {
     name: known.protagonist,
@@ -768,6 +772,7 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       rankings,
       watches,
       says,
+      ...(sheetFiles.length > 0 && { sheets }),
       ...(weeks !== undefined && { weeks }),
       ...(routines !== undefined && { routines }),
       ...(chats !== undefined && { chats }),

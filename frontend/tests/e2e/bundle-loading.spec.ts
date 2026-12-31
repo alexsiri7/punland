@@ -196,6 +196,22 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         steps: 1,
         week: 0,
         stamps: { flags: {}, talked: { keeper: { step: 1 } }, shown: {} },
+        // What of the keeper's sheet applies (#547): nothing in it waits on a condition.
+        plan: {
+          situation: [],
+          knows: [],
+          must_not_reveal: [],
+          must_say: [],
+          briefs: [],
+          goals: [],
+          says: [],
+          triggers: [],
+          not_yet: {},
+          deal_not_yet: {},
+          answers: [],
+          known: [],
+          hints: [],
+        },
       },
     },
   ]);
