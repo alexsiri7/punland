@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { knowledgeActsFor, type Character, type Knowledge } from '../../src/domain';
 import { expect, test } from './fixtures';
 import {
   asPattern,
@@ -38,6 +39,25 @@ const withoutTheModel = (line: string, reason: 'unavailable' | 'turns' | 'budget
   reason,
 });
 
+function sheetKnowledgeFor(character: Json, knowledgeList: Json[]): Json[] {
+  return knowledgeList.flatMap((k) => {
+    if (!Array.isArray(k.answers) || k.answers.length === 0) return [];
+    const holdsSpread = Array.isArray(k.spread?.among) && k.spread.among.includes(character.id);
+    const acts = knowledgeActsFor(character as Character, k as Knowledge, holdsSpread);
+    if (acts === undefined) return [];
+    return [
+      {
+        id: k.id,
+        answers: k.answers,
+        fact: k.fact,
+        line: k.line,
+        ...(acts.length > 0 && { acts: [...acts] }),
+        ...(holdsSpread && { spread: true }),
+      },
+    ];
+  });
+}
+
 /**
  * Tune Story test bundle augmented with:
  * - Elvis Parsley (real 3D model `character/elvis-parsley`) in the pub with a RECRUIT `join` deal
@@ -68,7 +88,7 @@ function dealsTuneStoryBundle(): Bundle {
     (c) => c.id !== 'elvis-parsley',
   );
   const characters = json['content/characters.json'].characters as Json[];
-  characters.push({
+  const elvis = {
     id: 'elvis-parsley',
     name: 'Elvis Parsley',
     model: 'character/elvis-parsley',
@@ -94,10 +114,11 @@ function dealsTuneStoryBundle(): Bundle {
         done: "You're already in the cat's band.",
       },
     ],
-  });
+  };
+  characters.push(elvis);
 
   // Add a fixture character with `vouch` (engine+reveal+show) and `rosette` (model+say) in the pub.
-  characters.push({
+  const dealCrow = {
     id: 'deal-crow',
     name: 'Deal Crow',
     model: 'character/crow',
@@ -148,18 +169,22 @@ function dealsTuneStoryBundle(): Bundle {
         done: 'You gave him your trust.',
       },
     ],
-  });
+  };
+  characters.push(dealCrow);
 
+  const knowledgeList = (json['content/knowledge.json']?.knowledge ?? []) as Json[];
   json['characters/elvis-parsley.json'] = {
     name: 'Elvis Parsley',
     sheet: 'You are Elvis Parsley, a rock-and-roll herb.',
     canned: 'Not big enough yet, kid.',
+    knowledge: sheetKnowledgeFor(elvis, knowledgeList),
   };
 
   json['characters/deal-crow.json'] = {
     name: 'Deal Crow',
     sheet: 'You are Deal Crow.',
     canned: 'Prove yourself first.',
+    knowledge: sheetKnowledgeFor(dealCrow, knowledgeList),
   };
 
   const pub = json['content/rooms/pub.json'];
