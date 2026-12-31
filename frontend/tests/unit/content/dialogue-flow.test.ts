@@ -134,7 +134,6 @@ describe('Dialogue panel and written chats (real content + playGame)', () => {
     await g.pickNode('cop-act1', 'crows-where', 'start');
     expect(g.conversation()?.textContent).toContain(copNodeText('crows-where'));
     await g.pickNode('cop-act1', 'mark-map-branch', 'crows-c1');
-    await g.pickNodes('cop-act1', ['no-map-2', 'no-map-3']);
     expect(g.conversation()?.textContent).toContain(copNodeText('no-map-3'));
     await g.pickNode('cop-act1', null, 'start');
     expect(g.conversation()).toBeNull();
@@ -193,17 +192,17 @@ describe('Dialogue panel and written chats (real content + playGame)', () => {
 
   it('plays all three crows written chats in the pub', async () => {
     const g = await inPub();
-    for (const [hotspot, conv, nexts, answerNode] of [
-      ['sheryl-caw', 'sheryl-caw-act1', ['fm-1', 'fm-2', 'fm-4', 'fm-10', 'fm-11'], 'fm-3'],
-      ['second-crow', 'second-crow-act1', ['ask-edgar-branch', 'ask-edgar-2', 'ask-edgar-3', 'ask-edgar-4'], 'ask-edgar-3'],
-      ['third-crow', 'third-crow-act1', ['ask-russell-branch', 'ask-russell-2', 'ask-russell-3', 'ask-russell-6'], 'ask-russell-6'],
+    for (const [hotspot, conv, nexts, answerNode, leaveNode] of [
+      ['sheryl-caw', 'sheryl-caw-act1', ['fm-1', 'fm-why-1'], 'fm-3', 'start'],
+      ['second-crow', 'second-crow-act1', ['reqs-1'], 'reqs-2', 'reqs-choice'],
+      ['third-crow', 'third-crow-act1', ['recap-1'], 'recap-3', 'start'],
     ] as const) {
       await g.clickHotspot(hotspot);
       expect(g.conversation()).not.toBeNull();
       await g.pickNodes(conv, nexts);
       const n = g.content.conversations![conv]!.nodes[answerNode]!;
       expect(g.conversation()?.textContent).toContain(n.type === 'line' ? n.text : '');
-      await g.pickNode(conv, null, 'start');
+      await g.pickNode(conv, null, leaveNode);
       expect(g.conversation()).toBeNull();
     }
   });
