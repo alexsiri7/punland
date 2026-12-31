@@ -56,6 +56,8 @@ import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export { type ChatLine, type DialogueBackend, offerEcho } from './dialogue';
 export { type ChangedRule, type ChatEditTarget, type EditorPickers, type MoreEdits, type Picked, type StoryRuleList, type StoryRules, type EditableLine, type EditableOption, type EditedLine, type EditedOption, type OptionChanges, type OptionWhen, type Picker, keptAsIs, openChatEditor } from './chatEditor';
+export { openConversationGraphEditor, type ConversationGraphEditorOptions } from './conversationGraphEditor';
+export { buildConversationGraph, serializeConversationForAnnie } from './conversationGraph';
 export { createLineLog, type LineLog, type LoggedChat, type LoggedLine } from './lineLog';
 export { composeShot, openReport } from './report';
 export { warningList } from './dev';
@@ -127,9 +129,9 @@ export function mountUi(
     /** The player spoke to `character` during a chat (not the opening greeting). */
     playerSpoke?(character: string): void;
     /** The dev site's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
-    editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
+    editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean, conversationId?: string): void;
     /** On the dev site: a chat left the drawer, given where to put the editor should it be edited later. */
-    chatOver?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
+    chatOver?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean, conversationId?: string): void;
   },
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
@@ -222,10 +224,12 @@ export function mountUi(
       playerSpoke: (character) => on.playerSpoke?.(character),
       hold: () => progress.hold(),
       ...(chatOver && {
-        chatOver: (character: string, lines: readonly ChatLine[], cutscene: boolean) => chatOver(character, lines, overlay.root, cutscene),
+        chatOver: (character: string, lines: readonly ChatLine[], cutscene: boolean, conversationId?: string) =>
+          chatOver(character, lines, overlay.root, cutscene, conversationId),
       }),
       ...(editChat && {
-        editChat: (character: string, lines: readonly ChatLine[], cutscene: boolean) => editChat(character, lines, overlay.root, cutscene),
+        editChat: (character: string, lines: readonly ChatLine[], cutscene: boolean, conversationId?: string) =>
+          editChat(character, lines, overlay.root, cutscene, conversationId),
         // Always, on the dev site playing from Annie (Alex 2026-12-21), with dev mode on or off.
         canEditChat: () => true,
       }),

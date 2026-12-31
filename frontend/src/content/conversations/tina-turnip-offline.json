@@ -1,0 +1,135 @@
+{
+  "id": "tina-turnip-offline",
+  "character": "tina-turnip",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-tina-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "clear-name"
+        }
+      ],
+      "then": "act3-tina-cleared-open",
+      "else": "act1-2-tina-open"
+    },
+    {
+      "id": "act1-2-tina-open",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "Cup of tea, honey? Simply the best in the station \u2014 and the only kettle within three bays.",
+      "next": "act1-2-tina-hub"
+    },
+    {
+      "id": "act1-2-tina-t1",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "Every week, honey. Big dreams, broken cases, and never enough change for a biscuit.",
+      "next": "act1-2-tina-hub"
+    },
+    {
+      "id": "act1-2-tina-t2",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "The 8:15 from Literal Village. Always brings somebody who looks surprised at a signpost.",
+      "next": "act1-2-tina-hub"
+    },
+    {
+      "id": "act1-2-tina-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Do you see many musicians come through here?",
+          "next": "act1-2-tina-t1"
+        },
+        {
+          "text": "What's the busiest coach?",
+          "next": "act1-2-tina-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-tina-felix-open",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "Press? Grab a cuppa, honey. Keep the notebook dry \u2014 my urn spits when it's excited.",
+      "next": "act3-tina-felix-hub"
+    },
+    {
+      "id": "act3-tina-felix-t1",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "Polite lad, honey. Stepped off the coach with a busted guitar. Still don't buy half the rumours.",
+      "next": "act3-tina-felix-hub"
+    },
+    {
+      "id": "act3-tina-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Do you remember that cat on the wanted posters?",
+          "next": "act3-tina-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-tina-cleared-open",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "Tea on the house, honey! Always said nobody off the Literal Village coach was a wrong 'un!",
+      "next": "act3-tina-cleared-hub"
+    },
+    {
+      "id": "act3-tina-cleared-t1",
+      "type": "line",
+      "speaker": "tina-turnip",
+      "text": "Go knock 'em dead, sweetie \u2014 figuratively, mind!",
+      "next": "act3-tina-cleared-hub"
+    },
+    {
+      "id": "act3-tina-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Tina!",
+          "next": "act3-tina-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

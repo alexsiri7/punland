@@ -1,0 +1,361 @@
+{
+  "id": "elvis-parsley-offline",
+  "character": "elvis-parsley",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-elvis-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4-online"
+          }
+        }
+      ],
+      "then": "act1-2-elvis-open",
+      "else": "act3-elvis-cleared-open"
+    },
+    {
+      "id": "act1-2-elvis-open",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "Evening, son. The King is resting the pipes. Thank you, thank you very munch.",
+      "next": "act1-2-elvis-hub"
+    },
+    {
+      "id": "act1-2-elvis-t1",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "Nineteen eighty-two, son. Sang so loud the floorboards gave way \u2014 that's how they got the basement.",
+      "next": "act1-2-elvis-hub"
+    },
+    {
+      "id": "act1-2-elvis-t2",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "Never underestimate a good collar and a fresh sprig of garnish, son.",
+      "next": "act1-2-elvis-hub"
+    },
+    {
+      "id": "act1-2-elvis-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "elvis-parsley"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-elvis-deal-switch-ins",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "elvis-parsley"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-elvis-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Have you ever played here?",
+          "next": "act1-2-elvis-t1"
+        },
+        {
+          "text": "Any tips for looking the part on stage?",
+          "next": "act1-2-elvis-t2"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act1-2-elvis-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 400
+            },
+            {
+              "not": {
+                "inBand": "elvis-parsley"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-elvis-parsley"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-elvis-parsley"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act1-2-elvis-deal-switch-ins",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "elvis-parsley"
+            },
+            {
+              "inBand": "elvis-parsley"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-elvis-felix-open",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "Punland Echo? Always time for the press, son. Don't mind the shades \u2014 the spotlight follows the King.",
+      "next": "act3-elvis-felix-hub"
+    },
+    {
+      "id": "act3-elvis-felix-t1",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "Loud dog, sudden feelings. Used to sing about hydrants, now he's crooning ballads nobody ever sees him write.",
+      "next": "act3-elvis-felix-hub"
+    },
+    {
+      "id": "act3-elvis-felix-deal-join-f",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "elvis-parsley"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-elvis-felix-deal-switch",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "elvis-parsley"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-elvis-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's it like playing around Bark Anthony?",
+          "next": "act3-elvis-felix-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-elvis-felix-deal-join-f",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 400
+            },
+            {
+              "not": {
+                "inBand": "elvis-parsley"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-elvis-parsley"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-elvis-parsley"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-elvis-felix-deal-switch",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "elvis-parsley"
+            },
+            {
+              "inBand": "elvis-parsley"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-elvis-cleared-open",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "The dog has left the building, son, and the King approves. Now go own that stage.",
+      "next": "act3-elvis-cleared-hub"
+    },
+    {
+      "id": "act3-elvis-cleared-t1",
+      "type": "line",
+      "speaker": "elvis-parsley",
+      "text": "Thank you very munch, little cat. Give 'em a show.",
+      "next": "act3-elvis-cleared-hub"
+    },
+    {
+      "id": "act3-elvis-cleared-deal-join",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "elvis-parsley"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-elvis-cleared-deal-swit",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "elvis-parsley"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-elvis-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thank you, Elvis.",
+          "next": "act3-elvis-cleared-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-elvis-cleared-deal-join",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 400
+            },
+            {
+              "not": {
+                "inBand": "elvis-parsley"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-elvis-parsley"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-elvis-parsley"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-elvis-cleared-deal-swit",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "elvis-parsley"
+            },
+            {
+              "inBand": "elvis-parsley"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

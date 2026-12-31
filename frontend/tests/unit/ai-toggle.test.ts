@@ -119,11 +119,11 @@ function makeDeviceProvider(
 }
 
 describe('Character AI setting: selection & persistence', () => {
-  it('defaults to server, persists selection in localStorage, and clears key when back to server', () => {
+  it('defaults to offline, persists selection in localStorage, and clears key when back to offline', () => {
     const storage = memoryStorage();
     const providers = { chrome: makeDeviceProvider('chrome') };
     const ai = createCharacterAi({ drafts: false, app: false }, { storage, providers });
-    expect(ai.selected()).toBe('server');
+    expect(ai.selected()).toBe('offline');
 
     ai.select('chrome');
     expect(ai.selected()).toBe('chrome');
@@ -138,12 +138,12 @@ describe('Character AI setting: selection & persistence', () => {
     reloaded.select('webgpu');
     expect(reloaded.selected()).toBe('chrome');
 
-    // A choice kept from a build that offered it falls back to Server where it isn't offered.
-    expect(createCharacterAi({ drafts: false, app: false }, { storage, providers: {} }).selected()).toBe('server');
+    // A choice kept from a build that offered it falls back to Offline where it isn't offered.
+    expect(createCharacterAi({ drafts: false, app: false }, { storage, providers: {} }).selected()).toBe('offline');
 
-    // Returning to server removes the dev key.
-    reloaded.select('server');
-    expect(reloaded.selected()).toBe('server');
+    // Returning to offline removes the stored key.
+    reloaded.select('offline');
+    expect(reloaded.selected()).toBe('offline');
     expect(storage.getItem(CHARACTER_AI_KEY)).toBeNull();
   });
 
@@ -178,11 +178,11 @@ describe('Character AI setting: selection & persistence', () => {
 
     const before = await ai.options();
     expect(before).toEqual([
+      { id: 'offline', label: 'Offline (written chats)', available: true },
       { id: 'server', label: 'AI chat', available: true },
       { id: 'chrome', label: 'Browser', available: false, reason: 'no Prompt API' },
       { id: 'webgpu', label: 'WebGPU Gemma', available: true, loadable: true, reason: 'not loaded' },
       { id: 'android', label: 'On-device', available: false, reason: 'Android app only' },
-      { id: 'offline', label: 'Offline (written chats)', available: true },
     ]);
 
     const updates: string[] = [];
@@ -512,9 +512,9 @@ describe('Which models each build offers', () => {
   it('offers Server, Chrome and Offline everywhere, On-device in the app, and WebGPU Gemma only with dev tools', async () => {
     const ids = async (build: { drafts: boolean; app: boolean }) =>
       (await createCharacterAi(build, { storage: memoryStorage() }).options()).map((o) => o.id);
-    expect(await ids({ drafts: false, app: false })).toEqual(['server', 'chrome', 'offline']);
-    expect(await ids({ drafts: false, app: true })).toEqual(['server', 'chrome', 'android', 'offline']);
-    expect(await ids({ drafts: true, app: false })).toEqual(['server', 'chrome', 'webgpu', 'android', 'offline']);
+    expect(await ids({ drafts: false, app: false })).toEqual(['offline', 'server', 'chrome']);
+    expect(await ids({ drafts: false, app: true })).toEqual(['offline', 'server', 'chrome', 'android']);
+    expect(await ids({ drafts: true, app: false })).toEqual(['offline', 'server', 'chrome', 'webgpu', 'android']);
     expect(devStore(false)).toBeUndefined();
     expect(buildFlags({ CF_PAGES: '1' }).__DRAFTS__).toBe(false);
     expect(buildFlags({ PUNLAND_APP: '1' }).__DRAFTS__).toBe(false);

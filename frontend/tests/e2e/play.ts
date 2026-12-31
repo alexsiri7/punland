@@ -1088,6 +1088,19 @@ export async function stubDialogue(
     fired?: string;
   }) => DialogueTurn,
 ): Promise<void> {
+  // Character AI now defaults to offline conversation trees; E2E tests stubbing /dialogue/ opt into AI server mode unless they set offline explicitly.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('punland.characterAi') === null) {
+      localStorage.setItem('punland.characterAi', 'server');
+    }
+  });
+  await page
+    .evaluate(() => {
+      if (localStorage.getItem('punland.characterAi') === null) {
+        localStorage.setItem('punland.characterAi', 'server');
+      }
+    })
+    .catch(() => {});
   await page.route(apiPath('/dialogue/'), (route: Route) =>
     route.fulfill({
       status: 200,

@@ -1,0 +1,415 @@
+import {
+  allHold,
+  type CharacterId,
+  type ChoiceOption,
+  type Condition,
+  type Content,
+  type Conversation,
+  type DialogueNode,
+  type Effect,
+  type GameState,
+  type NodeNext,
+} from '../../domain';
+
+/** A visual card in the graph editor, grouping consecutive linear `line`/`action` nodes (and an optional trailing `choice`). */
+export interface BeatCard {
+  readonly id: string;
+  readonly nodeIds: readonly string[];
+  readonly kind: 'beat' | 'choice' | 'branch';
+  readonly inCount: number;
+  readonly isEntry: boolean;
+  readonly col: number;
+  x: number;
+  y: number;
+}
+
+export interface GraphEdge {
+  readonly id: string;
+  readonly fromCard: string;
+  readonly fromPort: string;
+  readonly toCard: string;
+  readonly isLoop: boolean;
+  readonly active: boolean;
+  readonly played: boolean;
+}
+
+/** Deep-clones a `Conversation` so edits in the graph editor never mutate live content until saved. */
+export function cloneConversation(conv: Conversation): Conversation {
+  return structuredClone(conv);
+}
+
+/** Serializes a `Conversation` into Annie's `PUT /game/objects/conversation/{id}` shape (nodes as an array). */
+export function serializeConversationForAnnie(conv: Conversation): Record<string, unknown> {
+  return {
+    id: conv.id,
+    character: conv.character,
+    entry: conv.entry,
+    ...(conv.play !== undefined && { play: conv.play }),
+    nodes: Object.values(conv.nodes),
+  };
+}
+
+/** Generates a unique node id in `conv` starting from `prefix`. */
+export function nextNodeId(conv: Conversation, prefix: string): string {
+  const base = prefix.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'node';
+  if (!Object.hasOwn(conv.nodes, base)) return base;
+  let i = 2;
+  while (Object.hasOwn(conv.nodes, `${base}-${i}`)) i += 1;
+  return `${base}-${i}`;
+}
+
+function mutableNodes(conv: Conversation): Record<string, DialogueNode> {
+  return conv.nodes as Record<string, DialogueNode>;
+}
+
+/** Updates the text of a `line` node. */
+export function updateLineText(conv: Conversation, nodeId: string, text: string): void {
+  const node = mutableNodes(conv)[nodeId];
+  if (node?.type === 'line') node.text = text;
+}
+
+/** Toggles a `line` node's speaker between `'player'` and `conv.character`. */
+export function toggleLineSpeaker(conv: Conversation, nodeId: string): void {
+  const node = mutableNodes(conv)[nodeId];
+  if (node?.type === 'line') {
+    node.speaker = node.speaker === 'player' ? conv.character : 'player';
+  }
+}
+
+/** Inserts a new `line` node immediately after `afterNodeId`, preserving its outgoing `next`. */
+export function addLineAfter(
+  conv: Conversation,
+  afterNodeId: string,
+  speaker: CharacterId | 'player',
+  text = '',
+): string | null {
+  const nodes = mutableNodes(conv);
+  const prev = nodes[afterNodeId];
+  if (!prev || (prev.type !== 'line' && prev.type !== 'action')) return null;
+  const id = nextNodeId(conv, `${afterNodeId}-line`);
+  nodes[id] = { id, type: 'line', speaker, text, next: prev.next };
+  prev.next = id;
+  return id;
+}
+
+/** Deletes a node and re-links references to its `next` (or `null` for `choice`/`branch`). */
+export function deleteNode(conv: Conversation, nodeId: string): boolean {
+  const nodes = mutableNodes(conv);
+  const target = nodes[nodeId];
+  if (!target || Object.keys(nodes).length <= 1) return false;
+  const replacement: NodeNext = target.type === 'line' || target.type === 'action' ? target.next : null;
+  if (conv.entry === nodeId) {
+    if (replacement === null) return false;
+    conv.entry = replacement;
+  }
+  delete nodes[nodeId];
+  for (const node of Object.values(nodes)) {
+    if (node.type === 'line' || node.type === 'action') {
+      if (node.next === nodeId) node.next = replacement;
+    } else if (node.type === 'branch') {
+      if (node.then === nodeId) node.then = replacement;
+      if (node.else === nodeId) node.else = replacement;
+    } else if (node.type === 'choice') {
+      for (const opt of node.options) {
+        if (opt.next === nodeId) opt.next = replacement;
+      }
+    }
+  }
+  return true;
+}
+
+/** Adds a new choice option to `choiceNodeId`. When `target === '__new__'`, creates a new reply `line` node looping back to `choiceNodeId`. */
+export function addChoiceOption(
+  conv: Conversation,
+  choiceNodeId: string,
+  text: string,
+  target: NodeNext | '__new__' = '__new__',
+): { optionIndex: number; createdNodeId?: string } | null {
+  const nodes = mutableNodes(conv);
+  const node = nodes[choiceNodeId];
+  if (node?.type !== 'choice') return null;
+  let next: NodeNext = target === '__new__' ? null : target;
+  let createdNodeId: string | undefined;
+  if (target === '__new__') {
+    createdNodeId = nextNodeId(conv, `${choiceNodeId}-reply`);
+    nodes[createdNodeId] = {
+      id: createdNodeId,
+      type: 'line',
+      speaker: conv.character,
+      text: '...',
+      next: choiceNodeId,
+    };
+    next = createdNodeId;
+  }
+  const option: ChoiceOption = { text, next };
+  // Insert before a trailing Leave (`next: null`) option when present so Leave stays last.
+  const leaveAt = node.options.findIndex((o, i) => i === node.options.length - 1 && o.next === null);
+  const insertAt = leaveAt >= 0 ? leaveAt : node.options.length;
+  node.options.splice(insertAt, 0, option);
+  return { optionIndex: insertAt, ...(createdNodeId ? { createdNodeId } : {}) };
+}
+
+/** Deletes an option from a `choice` node (e.g. removing "Fair enough."). */
+export function deleteChoiceOption(conv: Conversation, choiceNodeId: string, optionIndex: number): boolean {
+  const node = mutableNodes(conv)[choiceNodeId];
+  if (node?.type !== 'choice' || optionIndex < 0 || optionIndex >= node.options.length) return false;
+  node.options.splice(optionIndex, 1);
+  return true;
+}
+
+/** Updates a choice option's text, target, or conditions. */
+export function updateChoiceOption(
+  conv: Conversation,
+  choiceNodeId: string,
+  optionIndex: number,
+  patch: { text?: string; next?: NodeNext; when?: Condition[] },
+): boolean {
+  const node = mutableNodes(conv)[choiceNodeId];
+  if (node?.type !== 'choice') return false;
+  const opt = node.options[optionIndex];
+  if (!opt) return false;
+  if (patch.text !== undefined) opt.text = patch.text;
+  if (patch.next !== undefined) opt.next = patch.next;
+  if (patch.when !== undefined) {
+    if (patch.when.length === 0) delete opt.when;
+    else opt.when = patch.when;
+  }
+  return true;
+}
+
+/** Adds a standalone new card node (`line`, `choice`, `branch`, or `action`) to `conv`. */
+export function addNewCard(conv: Conversation, kind: 'line' | 'choice' | 'branch' | 'action'): string {
+  const nodes = mutableNodes(conv);
+  const id = nextNodeId(conv, kind);
+  switch (kind) {
+    case 'line':
+      nodes[id] = { id, type: 'line', speaker: conv.character, text: 'New line...', next: conv.entry };
+      break;
+    case 'choice':
+      nodes[id] = {
+        id,
+        type: 'choice',
+        options: [
+          { text: 'New option...', next: conv.entry },
+          { text: "I'll leave you to it.", next: null },
+        ],
+      };
+      break;
+    case 'branch':
+      nodes[id] = { id, type: 'branch', if: [], then: conv.entry, else: null };
+      break;
+    case 'action':
+      nodes[id] = { id, type: 'action', effects: [] as Effect[], next: conv.entry };
+      break;
+  }
+  return id;
+}
+
+/** Computes incoming edge counts for every node id in `conv`. */
+function incomingCounts(conv: Conversation): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const id of Object.keys(conv.nodes)) counts.set(id, 0);
+  const bump = (to: NodeNext) => {
+    if (to !== null && counts.has(to)) counts.set(to, counts.get(to)! + 1);
+  };
+  for (const node of Object.values(conv.nodes)) {
+    if (node.type === 'line' || node.type === 'action') bump(node.next);
+    else if (node.type === 'branch') {
+      bump(node.then);
+      bump(node.else);
+    } else if (node.type === 'choice') {
+      for (const opt of node.options) bump(opt.next);
+    }
+  }
+  return counts;
+}
+
+/**
+ * Groups consecutive linear `line`/`action` nodes (and an optional single-entry trailing `choice`)
+ * into Beat-Cards, then computes a clean left-to-right column layout and typed edges.
+ */
+export function buildConversationGraph(
+  conv: Conversation,
+  content: Content,
+  state: GameState,
+  playedTexts: ReadonlySet<string> = new Set(),
+): { cards: BeatCard[]; edges: GraphEdge[]; cardOfNode: Map<string, string> } {
+  const inCounts = incomingCounts(conv);
+  const allIds = Object.keys(conv.nodes);
+  // Secondary entries: nodes with 0 incoming edges (like `star-reply` entered via `converse: { at }`).
+  const roots = [conv.entry, ...allIds.filter((id) => id !== conv.entry && (inCounts.get(id) ?? 0) === 0)];
+
+  // Determine which nodes start a new card: roots, nodes with >1 incoming edge, branches, or ungrouped nodes.
+  const startsCard = new Set<string>(roots);
+  for (const id of allIds) {
+    const node = conv.nodes[id]!;
+    if ((inCounts.get(id) ?? 0) > 1 || node.type === 'branch' || node.type === 'improv') {
+      startsCard.add(id);
+    }
+    if (node.type === 'choice') {
+      // Choice starts its own card unless it has exactly 1 incoming edge from a line/action.
+      if ((inCounts.get(id) ?? 0) !== 1) startsCard.add(id);
+    }
+  }
+  // Any target of a choice option or branch arm starts its own card.
+  for (const node of Object.values(conv.nodes)) {
+    if (node.type === 'choice') {
+      for (const opt of node.options) if (opt.next !== null) startsCard.add(opt.next);
+    } else if (node.type === 'branch') {
+      if (node.then !== null) startsCard.add(node.then);
+      if (node.else !== null) startsCard.add(node.else);
+    }
+  }
+
+  const cardOfNode = new Map<string, string>();
+  const rawCards: { id: string; nodeIds: string[]; kind: BeatCard['kind'] }[] = [];
+
+  const visitCard = (startId: string) => {
+    if (cardOfNode.has(startId) || !Object.hasOwn(conv.nodes, startId)) return;
+    const nodeIds: string[] = [];
+    let cur: NodeNext = startId;
+    while (cur !== null && Object.hasOwn(conv.nodes, cur) && !cardOfNode.has(cur)) {
+      if (cur !== startId && startsCard.has(cur)) break;
+      const node: DialogueNode = conv.nodes[cur]!;
+      nodeIds.push(cur);
+      cardOfNode.set(cur, startId);
+      if (node.type === 'line' || node.type === 'action') {
+        cur = node.next;
+      } else {
+        // choice / branch / improv ends the card
+        break;
+      }
+    }
+    const last = conv.nodes[nodeIds.at(-1)!]!;
+    const kind: BeatCard['kind'] = last.type === 'branch' ? 'branch' : last.type === 'choice' ? 'choice' : 'beat';
+    rawCards.push({ id: startId, nodeIds, kind });
+  };
+
+  // BFS order from roots so layout columns follow natural conversation flow.
+  for (const r of roots) visitCard(r);
+  for (const id of allIds) {
+    if (!cardOfNode.has(id)) visitCard(id);
+  }
+
+  // Compute outgoing links between cards.
+  const outgoing = new Map<string, { port: string; toCard: string; active: boolean; played: boolean }[]>();
+  for (const card of rawCards) {
+    const links: { port: string; toCard: string; active: boolean; played: boolean }[] = [];
+    const last = conv.nodes[card.nodeIds.at(-1)!]!;
+    const cardPlayed = card.nodeIds.some((nid) => {
+      const n = conv.nodes[nid];
+      return n?.type === 'line' && playedTexts.has(n.text);
+    });
+    if (last.type === 'line' || last.type === 'action') {
+      if (last.next !== null) {
+        const toCard = cardOfNode.get(last.next);
+        if (toCard) links.push({ port: 'next', toCard, active: true, played: cardPlayed });
+      }
+    } else if (last.type === 'branch') {
+      const holds = allHold(content, state, last.if);
+      if (last.then !== null) {
+        const toCard = cardOfNode.get(last.then);
+        if (toCard) links.push({ port: 'then', toCard, active: holds, played: false });
+      }
+      if (last.else !== null) {
+        const toCard = cardOfNode.get(last.else);
+        if (toCard) links.push({ port: 'else', toCard, active: !holds, played: false });
+      }
+    } else if (last.type === 'choice') {
+      last.options.forEach((opt, idx) => {
+        if (opt.next === null) return;
+        const toCard = cardOfNode.get(opt.next);
+        if (!toCard) return;
+        const active = allHold(content, state, opt.when);
+        const played = playedTexts.has(opt.text);
+        links.push({ port: `opt-${idx}`, toCard, active, played });
+      });
+    }
+    outgoing.set(card.id, links);
+  }
+
+  // Assign columns via BFS from roots.
+  const colOf = new Map<string, number>();
+  const queue: string[] = [];
+  for (const r of roots) {
+    const cId = cardOfNode.get(r);
+    if (cId && !colOf.has(cId)) {
+      colOf.set(cId, 0);
+      queue.push(cId);
+    }
+  }
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    const col = colOf.get(cur)!;
+    for (const link of outgoing.get(cur) ?? []) {
+      if (!colOf.has(link.toCard)) {
+        colOf.set(link.toCard, col + 1);
+        queue.push(link.toCard);
+      }
+    }
+  }
+  for (const card of rawCards) {
+    if (!colOf.has(card.id)) colOf.set(card.id, 0);
+  }
+
+  // Estimate card height for non-overlapping vertical placement.
+  const estimateHeight = (card: { nodeIds: string[] }) => {
+    let h = 58;
+    for (const nid of card.nodeIds) {
+      const n = conv.nodes[nid]!;
+      if (n.type === 'line') h += 44;
+      else if (n.type === 'action') h += 38;
+      else if (n.type === 'branch') h += 88;
+      else if (n.type === 'choice') h += 38 + n.options.length * 42;
+    }
+    return h;
+  };
+
+  const COL_W = 430;
+  const PAD_X = 36;
+  const PAD_Y = 36;
+  const GAP_Y = 28;
+  const byCol = new Map<number, typeof rawCards>();
+  for (const card of rawCards) {
+    const c = colOf.get(card.id) ?? 0;
+    if (!byCol.has(c)) byCol.set(c, []);
+    byCol.get(c)!.push(card);
+  }
+
+  const cards: BeatCard[] = [];
+  for (const [col, colCards] of [...byCol.entries()].sort((a, b) => a[0] - b[0])) {
+    let y = PAD_Y;
+    for (const card of colCards) {
+      cards.push({
+        id: card.id,
+        nodeIds: card.nodeIds,
+        kind: card.kind,
+        inCount: inCounts.get(card.id) ?? 0,
+        isEntry: card.id === conv.entry || roots.includes(card.id),
+        col,
+        x: PAD_X + col * COL_W,
+        y,
+      });
+      y += estimateHeight(card) + GAP_Y;
+    }
+  }
+
+  const cardCol = new Map(cards.map((c) => [c.id, c.col]));
+  const edges: GraphEdge[] = [];
+  for (const card of cards) {
+    for (const link of outgoing.get(card.id) ?? []) {
+      const toCol = cardCol.get(link.toCard) ?? 0;
+      edges.push({
+        id: `${card.id}:${link.port}->${link.toCard}`,
+        fromCard: card.id,
+        fromPort: link.port,
+        toCard: link.toCard,
+        isLoop: toCol <= card.col,
+        active: link.active,
+        played: link.played,
+      });
+    }
+  }
+
+  return { cards, edges, cardOfNode };
+}

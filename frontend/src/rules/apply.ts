@@ -209,23 +209,47 @@ const MAX_WALKED = 100;
  * are never mutated, and the same inputs give equal outputs. A command that doesn't apply (a
  * hotspot that isn't there, a locked world) leaves the state as it is, with no events.
  */
+/** Options for `apply` (kept optional so existing callers and tests stay untouched). */
+export interface ApplyOptions {
+  /** When true (Offline mode), `talk` and `improv` nodes route to `<character>-offline` conversation trees when present. */
+  readonly offline?: boolean;
+}
+
+let offlineMode = false;
+
+/** The character's offline conversation tree (`<character>-offline`), if one exists with no `improv` node. */
+export function offlineConversationId(content: Content, character: string): ConversationId | null {
+  const id = `${character}-offline` as ConversationId;
+  const conv = Object.hasOwn(content.conversations, id) ? content.conversations[id] : undefined;
+  if (!conv) return null;
+  if (Object.values(conv.nodes).some((n) => n.type === 'improv')) return null;
+  return id;
+}
+
 export function apply(
   content: Content,
   state: GameState,
   command: Command,
+  options?: ApplyOptions,
 ): { state: GameState; events: GameEvent[] } {
-  const events: GameEvent[] = [];
-  // A run in the room (`ran`) holds only as it ends.
-  const { ran, ...still } = state;
-  const from = ran === undefined ? state : still;
-  const s1 = syncWeeks(content, from, step(content, from, command, events), events);
-  const s2 = syncWeeks(content, s1, runPendingDay(content, s1, events), events);
-  const s3 = syncWeeks(content, s2, watching(content, from, s2, events), events);
-  const s4 = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
-  const next = givingWay(content, state, s4, events);
-  if (next !== state) placesMoved(content, state, next, events);
-  const noticed = noticing(content, seeing(content, checking(content, state, next, events)), command, events);
-  return { state: naming(content, noticed, command, events), events };
+  const prevOffline = offlineMode;
+  offlineMode = options?.offline ?? false;
+  try {
+    const events: GameEvent[] = [];
+    // A run in the room (`ran`) holds only as it ends.
+    const { ran, ...still } = state;
+    const from = ran === undefined ? state : still;
+    const s1 = syncWeeks(content, from, step(content, from, command, events), events);
+    const s2 = syncWeeks(content, s1, runPendingDay(content, s1, events), events);
+    const s3 = syncWeeks(content, s2, watching(content, from, s2, events), events);
+    const s4 = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
+    const next = givingWay(content, state, s4, events);
+    if (next !== state) placesMoved(content, state, next, events);
+    const noticed = noticing(content, seeing(content, checking(content, state, next, events)), command, events);
+    return { state: naming(content, noticed, command, events), events };
+  } finally {
+    offlineMode = prevOffline;
+  }
 }
 
 /**
@@ -2915,6 +2939,13 @@ function runEffects(
       if (tail.length === 0) continue;
       return runEffects(content, settle(content, before, next, events, room), [...effects.slice(i + 1), ...tail], hotspot, events, entered, walked);
     }
+    if (offlineMode && 'talk' in effect) {
+      const offlineConv = offlineConversationId(content, effect.talk);
+      if (offlineConv !== null) {
+        const rest: Effect[] = [{ converse: offlineConv }, ...effects.slice(i + 1)];
+        return runEffects(content, settle(content, before, next, events, room), rest, hotspot, events, entered, walked + 1);
+      }
+    }
     if ('talk' in effect && effects.slice(i + 1).some((e) => 'exit' in e)) {
       // Plain `talk` followed by a character exit (e.g. Act 4 party farewells): wait until the player leaves.
       const afterTalk = effects.slice(i + 1);
@@ -2938,6 +2969,12 @@ function runEffects(
         return settle(content, before, { ...step.state, choosing }, events, room);
       }
       if ('improv' in step) {
+        // In offline mode, route improv nodes to the character's offline tree when present.
+        const fallbackTree = offlineMode ? offlineConversationId(content, contentCharacter(content, effect.converse)) : null;
+        if (fallbackTree !== null) {
+          const rest: Effect[] = [{ converse: fallbackTree }, ...effects.slice(i + 1)];
+          return runEffects(content, settle(content, before, step.state, events, room), rest, hotspot, events, entered, walked + 1);
+        }
         // An improv node: the improvisation opens, and what comes after the conversation waits
         // for it to end (leaving it, or an outcome going on to the rest of the conversation).
         const improv = { ...step.improv, after: effects.slice(i + 1), ...(effect.stay && { stay: true as const }) };

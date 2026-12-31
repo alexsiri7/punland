@@ -224,9 +224,9 @@ export function createDialoguePanel(
      * to fix its lines and keep them as the character's written chat, or, in a cutscene's exchange
      * (`cutscene`), as the stored lines it played.
      */
-    editChat?(character: string, lines: readonly ChatLine[], cutscene: boolean): void;
+    editChat?(character: string, lines: readonly ChatLine[], cutscene: boolean, conversationId?: string): void;
     /** A chat or a cutscene's exchange left the drawer, with its lines: on the dev site, to edit later (app/spokenLines.ts). */
-    chatOver?(character: string, lines: readonly ChatLine[], cutscene: boolean): void;
+    chatOver?(character: string, lines: readonly ChatLine[], cutscene: boolean, conversationId?: string): void;
     /** Whether "Edit chat" is offered now. */
     canEditChat?(): boolean;
   },
@@ -343,7 +343,10 @@ export function createDialoguePanel(
   editButton.className = 'dialogue-edit';
   editButton.textContent = 'Edit chat';
   editButton.hidden = true;
-  editButton.addEventListener('click', () => on.editChat?.(character, transcript(), scripted));
+  let activeConversationId: string | undefined;
+  editButton.addEventListener('click', () =>
+    on.editChat?.(character, transcript(), scripted, activeConversationId ?? session.state.choosing?.conversation),
+  );
   actions.append(leave, showButton, editButton, sourceBadge);
   const showTray = doc.createElement('div');
   showTray.className = 'dialogue-show-tray';
@@ -770,10 +773,12 @@ export function createDialoguePanel(
   const close = (taken = false) => {
     // A conversation that was over held its close-up while the drawer was up.
     if (!panel.hidden && isOver && !taken) on.ended?.();
+    const closingConvId = activeConversationId ?? session.state.choosing?.conversation;
     if (!panel.hidden && on.chatOver) {
       const lines = transcript();
-      if (lines.length > 0) on.chatOver(character, lines, scripted);
+      if (lines.length > 0) on.chatOver(character, lines, scripted, closingConvId);
     }
+    activeConversationId = undefined;
     conversation += 1;
     scripted = false;
     isOver = false;
@@ -1401,6 +1406,7 @@ export function createDialoguePanel(
       const mine = lastMine?.character === event.character && !carries(event.character) ? lastMine.line : undefined;
       lastMine = null;
       script(event.character, true, event.participants);
+      activeConversationId = session.state.choosing?.conversation;
       if (mine !== undefined) sayInDrawer(mine, 'player', true);
     }
     else if (event.type === 'named') {
@@ -1445,6 +1451,7 @@ export function createDialoguePanel(
     } else if (event.type === 'skipped' && scripted) {
       voice.stop();
     } else if (event.type === 'choiceOffered' && scripted) {
+      if (session.state.choosing?.conversation) activeConversationId = session.state.choosing.conversation;
       // A conversation's choice (docs/CONVERSATIONS.md): numbered options, as replies are.
       leaves = event.leaves ?? [];
       options.replaceChildren(

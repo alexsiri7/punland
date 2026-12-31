@@ -1,0 +1,325 @@
+{
+  "id": "bob-marrow-offline",
+  "character": "bob-marrow",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-bob-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "busked-with-bob"
+          }
+        }
+      ],
+      "then": "act1-bob-before-jam-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "busked-with-bob"
+        }
+      ],
+      "then": "act1-bob-after-jam-open",
+      "else": "stage-if-4"
+    },
+    {
+      "id": "stage-if-4",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "inBand": "bob-marrow"
+          }
+        }
+      ],
+      "then": "act2-bob-street-open",
+      "else": "stage-if-5"
+    },
+    {
+      "id": "stage-if-5",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "bob-marrow"
+        }
+      ],
+      "then": "act2-bob-in-band-open",
+      "else": "act3-bob-cleared-open"
+    },
+    {
+      "id": "act1-bob-before-jam-open",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Easy, brother. Sun's out, ukulele's in tune, and every little thing gonna be alright.",
+      "next": "act1-bob-before-jam-hub"
+    },
+    {
+      "id": "act1-bob-before-jam-t1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Basil, thyme, a little mint. Get your permit, bring a guitar that plays, and jam a tune with me at the pitch beside me, brother.",
+      "next": "act1-bob-before-jam-t1-fx"
+    },
+    {
+      "id": "act1-bob-before-jam-t1-fx",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "bob-grows-herbs"
+        }
+      ],
+      "next": "act1-bob-before-jam-hub"
+    },
+    {
+      "id": "act1-bob-before-jam-t2",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Basil, thyme, a little mint. You've got your permit and a guitar that plays, brother, so come and jam a tune with me at the pitch beside me.",
+      "next": "act1-bob-before-jam-t2-fx"
+    },
+    {
+      "id": "act1-bob-before-jam-t2-fx",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "bob-grows-herbs"
+        }
+      ],
+      "next": "act1-bob-before-jam-hub"
+    },
+    {
+      "id": "act1-bob-before-jam-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's growing on your rind?",
+          "next": "act1-bob-before-jam-t1",
+          "when": [
+            {
+              "any": [
+                {
+                  "not": {
+                    "has": "busking-permit"
+                  }
+                },
+                {
+                  "not": {
+                    "has": "guitar"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "What's growing on your rind?",
+          "next": "act1-bob-before-jam-t2",
+          "when": [
+            {
+              "has": "busking-permit"
+            },
+            {
+              "has": "guitar"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act1-bob-after-jam-open",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Still humming that duet, brother! Put those fresh herbs to good use.",
+      "next": "act1-bob-after-jam-hub"
+    },
+    {
+      "id": "act1-bob-after-jam-t1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "One love, brother. Good herbs, good groove \u2014 never fails.",
+      "next": "act1-bob-after-jam-hub"
+    },
+    {
+      "id": "act1-bob-after-jam-t2",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Any time, brother. Street's always better with two guitars.",
+      "next": "act1-bob-after-jam-hub"
+    },
+    {
+      "id": "act1-bob-after-jam-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Gordon loved them.",
+          "next": "act1-bob-after-jam-t1",
+          "when": [
+            {
+              "goal": "cook-for-chef"
+            }
+          ]
+        },
+        {
+          "text": "Nice playing with you, Bob.",
+          "next": "act1-bob-after-jam-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-bob-street-open",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Easy, brother! Heard you tore up The Three Crows. Busk beside me a few times till the street's humming your tune, and I'm in your band.",
+      "next": "act2-bob-street-hub"
+    },
+    {
+      "id": "act2-bob-street-t1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Warming up, brother. Strike up at the pitch beside me and they'll be humming along in no time.",
+      "next": "act2-bob-street-hub"
+    },
+    {
+      "id": "act2-bob-street-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How's the High Street crowd today?",
+          "next": "act2-bob-street-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-bob-in-band-open",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "One love, one band, brother! Keeping the groove loose and the vibes easy.",
+      "next": "act2-bob-in-band-hub"
+    },
+    {
+      "id": "act2-bob-in-band-t1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Loving the sound, brother. Keep writing songs with a little soul in 'em and we're golden.",
+      "next": "act2-bob-in-band-hub"
+    },
+    {
+      "id": "act2-bob-in-band-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How are you feeling about the band?",
+          "next": "act2-bob-in-band-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-bob-felix-open",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Easy, friend. Punland Echo, huh? Pull up a bit of kerb and catch the rhythm.",
+      "next": "act3-bob-felix-hub"
+    },
+    {
+      "id": "act3-bob-felix-t1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Heavy feelings for a dog who used to bark at pigeons, friend. Funny thing is, nobody ever sees him write a line.",
+      "next": "act3-bob-felix-hub"
+    },
+    {
+      "id": "act3-bob-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What do you make of Bark Anthony's new songs?",
+          "next": "act3-bob-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-bob-cleared-open",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "The truth always finds its rhythm, brother. Go light up that basement tonight!",
+      "next": "act3-bob-cleared-hub"
+    },
+    {
+      "id": "act3-bob-cleared-t1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "One love, little cat. Every little thing's alright.",
+      "next": "act3-bob-cleared-hub"
+    },
+    {
+      "id": "act3-bob-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Bob.",
+          "next": "act3-bob-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}
