@@ -68,6 +68,86 @@ export function updateLineText(conv: Conversation, nodeId: string, text: string)
   if (node?.type === 'line') node.text = text;
 }
 
+/** Reads the `Effect[]` attached to an `action` node, or to a `line` node's immediately-following `action` node. */
+export function getNodeEffects(conv: Conversation, nodeId: string): Effect[] {
+  const nodes = mutableNodes(conv);
+  const node = nodes[nodeId];
+  if (!node) return [];
+  if (node.type === 'action') return [...node.effects];
+  if (node.type === 'line' && node.next !== null) {
+    const next = nodes[node.next];
+    if (next?.type === 'action') return [...next.effects];
+  }
+  return [];
+}
+
+/**
+ * Sets the `Effect[]` for an `action` node or for a `line` node (splicing in a following `action` node
+ * if needed, or removing an emptied following `action` node).
+ */
+export function setNodeEffects(conv: Conversation, nodeId: string, effects: Effect[]): void {
+  const nodes = mutableNodes(conv);
+  const node = nodes[nodeId];
+  if (!node) return;
+  if (node.type === 'action') {
+    node.effects = [...effects];
+    return;
+  }
+  if (node.type === 'line') {
+    const next = node.next !== null ? nodes[node.next] : undefined;
+    if (next?.type === 'action') {
+      if (effects.length === 0) {
+        deleteNode(conv, next.id);
+      } else {
+        next.effects = [...effects];
+      }
+    } else if (effects.length > 0) {
+      const actId = nextNodeId(conv, `${nodeId}-fx`);
+      nodes[actId] = { id: actId, type: 'action', effects: [...effects], next: node.next };
+      node.next = actId;
+    }
+  }
+}
+
+/**
+ * Renames a node's id throughout `conv` (its own `id`, `conv.entry`, and every `next`/`then`/`else`/option target).
+ * Returns the sanitized new id on success, or null if empty, unchanged, or already taken.
+ */
+export function renameNodeId(conv: Conversation, oldId: string, rawNewId: string): string | null {
+  const nodes = mutableNodes(conv);
+  const existing = nodes[oldId];
+  if (!existing) return null;
+  const newId = rawNewId.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!newId || newId === oldId || Object.hasOwn(nodes, newId)) return null;
+
+  // Rebuild nodes preserving insertion order so the card stays in place.
+  const rebuilt: Record<string, DialogueNode> = {};
+  for (const [key, node] of Object.entries(nodes)) {
+    if (key === oldId) {
+      rebuilt[newId] = { ...node, id: newId };
+    } else {
+      rebuilt[key] = node;
+    }
+  }
+  for (const key of Object.keys(nodes)) delete nodes[key];
+  Object.assign(nodes, rebuilt);
+
+  if (conv.entry === oldId) conv.entry = newId;
+  for (const node of Object.values(nodes)) {
+    if (node.type === 'line' || node.type === 'action') {
+      if (node.next === oldId) node.next = newId;
+    } else if (node.type === 'branch') {
+      if (node.then === oldId) node.then = newId;
+      if (node.else === oldId) node.else = newId;
+    } else if (node.type === 'choice') {
+      for (const opt of node.options) {
+        if (opt.next === oldId) opt.next = newId;
+      }
+    }
+  }
+  return newId;
+}
+
 /** Toggles a `line` node's speaker between `'player'` and `conv.character`. */
 export function toggleLineSpeaker(conv: Conversation, nodeId: string): void {
   const node = mutableNodes(conv)[nodeId];
@@ -112,6 +192,35 @@ export function deleteNode(conv: Conversation, nodeId: string): boolean {
     } else if (node.type === 'choice') {
       for (const opt of node.options) {
         if (opt.next === nodeId) opt.next = replacement;
+      }
+    }
+  }
+  return true;
+}
+
+/** Deletes all nodes belonging to a Beat-Card, re-linking incoming edges to the card's outgoing `next` (or `null`). */
+export function deleteCard(conv: Conversation, nodeIds: readonly string[]): boolean {
+  const nodes = mutableNodes(conv);
+  const toDelete = new Set(nodeIds.filter((id) => Object.hasOwn(nodes, id)));
+  if (toDelete.size === 0 || toDelete.size >= Object.keys(nodes).length) return false;
+  const last = nodes[nodeIds.at(-1)!];
+  const rawNext: NodeNext = last && (last.type === 'line' || last.type === 'action') ? last.next : null;
+  const replacement: NodeNext = rawNext !== null && !toDelete.has(rawNext) ? rawNext : null;
+  if (toDelete.has(conv.entry)) {
+    const fallback = replacement ?? Object.keys(nodes).find((id) => !toDelete.has(id)) ?? null;
+    if (fallback === null) return false;
+    conv.entry = fallback;
+  }
+  for (const id of toDelete) delete nodes[id];
+  for (const node of Object.values(nodes)) {
+    if (node.type === 'line' || node.type === 'action') {
+      if (node.next !== null && toDelete.has(node.next)) node.next = replacement;
+    } else if (node.type === 'branch') {
+      if (node.then !== null && toDelete.has(node.then)) node.then = replacement;
+      if (node.else !== null && toDelete.has(node.else)) node.else = replacement;
+    } else if (node.type === 'choice') {
+      for (const opt of node.options) {
+        if (opt.next !== null && toDelete.has(opt.next)) opt.next = replacement;
       }
     }
   }
@@ -352,23 +461,12 @@ export function buildConversationGraph(
     if (!colOf.has(card.id)) colOf.set(card.id, 0);
   }
 
-  // Estimate card height for non-overlapping vertical placement.
-  const estimateHeight = (card: { nodeIds: string[] }) => {
-    let h = 58;
-    for (const nid of card.nodeIds) {
-      const n = conv.nodes[nid]!;
-      if (n.type === 'line') h += 44;
-      else if (n.type === 'action') h += 38;
-      else if (n.type === 'branch') h += 88;
-      else if (n.type === 'choice') h += 38 + n.options.length * 42;
-    }
-    return h;
-  };
-
-  const COL_W = 430;
+  // Compact spacing tailored for collapsed-by-default cards (cards expand on demand).
+  const COL_W = 340;
   const PAD_X = 36;
   const PAD_Y = 36;
-  const GAP_Y = 28;
+  const GAP_Y = 24;
+  const COLLAPSED_H = 68;
   const byCol = new Map<number, typeof rawCards>();
   for (const card of rawCards) {
     const c = colOf.get(card.id) ?? 0;
@@ -390,7 +488,7 @@ export function buildConversationGraph(
         x: PAD_X + col * COL_W,
         y,
       });
-      y += estimateHeight(card) + GAP_Y;
+      y += COLLAPSED_H + GAP_Y;
     }
   }
 
