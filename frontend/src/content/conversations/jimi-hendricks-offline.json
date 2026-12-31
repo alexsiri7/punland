@@ -1,0 +1,954 @@
+{
+  "id": "jimi-hendricks-offline",
+  "character": "jimi-hendricks",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "flag": "jimi-plays-lead"
+          }
+        },
+        {
+          "not": {
+            "act": "4-online"
+          }
+        }
+      ],
+      "then": "act1-2-jimi-pawned-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-jimi-felix-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "jimi-plays-lead"
+        }
+      ],
+      "then": "act2-jimi-lead-open",
+      "else": "act3-jimi-cleared-open"
+    },
+    {
+      "id": "act1-2-jimi-pawned-open",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Groovy day, kid. Just eyeing my red beauty in the pawn window and counting coins.",
+      "next": "act1-2-jimi-pawned-hub"
+    },
+    {
+      "id": "act1-2-jimi-pawned-t1",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Had to pawn her when times got lean, kid. Borrowed gear just doesn't peck the sky the same way.",
+      "next": "act1-2-jimi-pawned-hub"
+    },
+    {
+      "id": "act1-2-jimi-pawned-t2",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "One-hen act for now, kid. Waiting for a band loud enough to shake the rafters.",
+      "next": "act1-2-jimi-pawned-hub"
+    },
+    {
+      "id": "act1-2-jimi-pawned-deal-join",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act1-2-jimi-pawned-deal-join-2"
+    },
+    {
+      "id": "act1-2-jimi-pawned-deal-join-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act1-2-jimi-pawned-hub"
+    },
+    {
+      "id": "act1-2-jimi-pawned-deal-join-3",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act1-2-jimi-pawned-deal-join-4"
+    },
+    {
+      "id": "act1-2-jimi-pawned-deal-join-4",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "vocals"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act1-2-jimi-pawned-hub"
+    },
+    {
+      "id": "act1-2-jimi-pawned-deal-swit",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
+      "next": "act1-2-jimi-pawned-deal-swit-2"
+    },
+    {
+      "id": "act1-2-jimi-pawned-deal-swit-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        }
+      ],
+      "next": "act1-2-jimi-pawned-hub"
+    },
+    {
+      "id": "act1-2-jimi-pawned-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Is that your guitar in the window?",
+          "next": "act1-2-jimi-pawned-t1"
+        },
+        {
+          "text": "How's the Eggsperience going?",
+          "next": "act1-2-jimi-pawned-t2"
+        },
+        {
+          "text": "Join my band on bass?",
+          "next": "act1-2-jimi-pawned-deal-join",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Join my band and sing?",
+          "next": "act1-2-jimi-pawned-deal-join-3",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "any": [
+                {
+                  "flag": "jimi-terms-heard"
+                },
+                {
+                  "stat": "score",
+                  "atLeast": 150
+                }
+              ]
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch to bass?",
+          "next": "act1-2-jimi-pawned-deal-swit",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-jimi-lead-open",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "My red baby's back in my wings, kid! Point me at an amp and stand clear.",
+      "next": "act2-jimi-lead-hub"
+    },
+    {
+      "id": "act2-jimi-lead-t1",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Born ready, kid. Excuse me while I peck the sky.",
+      "next": "act2-jimi-lead-hub"
+    },
+    {
+      "id": "act2-jimi-lead-deal-join-bas",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act2-jimi-lead-deal-join-bas-2"
+    },
+    {
+      "id": "act2-jimi-lead-deal-join-bas-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act2-jimi-lead-hub"
+    },
+    {
+      "id": "act2-jimi-lead-deal-join-voc",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act2-jimi-lead-deal-join-voc-2"
+    },
+    {
+      "id": "act2-jimi-lead-deal-join-voc-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "vocals"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act2-jimi-lead-hub"
+    },
+    {
+      "id": "act2-jimi-lead-deal-switch-t",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
+      "next": "act2-jimi-lead-deal-switch-t-2"
+    },
+    {
+      "id": "act2-jimi-lead-deal-switch-t-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        }
+      ],
+      "next": "act2-jimi-lead-hub"
+    },
+    {
+      "id": "act2-jimi-lead-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Ready for the next show, Jimi?",
+          "next": "act2-jimi-lead-t1"
+        },
+        {
+          "text": "Join my band on bass?",
+          "next": "act2-jimi-lead-deal-join-bas",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Join my band and sing?",
+          "next": "act2-jimi-lead-deal-join-voc",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "any": [
+                {
+                  "flag": "jimi-terms-heard"
+                },
+                {
+                  "stat": "score",
+                  "atLeast": 150
+                }
+              ]
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch to bass?",
+          "next": "act2-jimi-lead-deal-switch-t",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-jimi-felix-open",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Punland Echo? Groovy. Just don't print anything boring about my solos.",
+      "next": "act3-jimi-felix-hub"
+    },
+    {
+      "id": "act3-jimi-felix-t1",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Went from barking at postmen to deep ballads overnight. Nobody ever sees him touch a notebook, though.",
+      "next": "act3-jimi-felix-hub"
+    },
+    {
+      "id": "act3-jimi-felix-deal-join-ba",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act3-jimi-felix-deal-join-ba-2"
+    },
+    {
+      "id": "act3-jimi-felix-deal-join-ba-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act3-jimi-felix-hub"
+    },
+    {
+      "id": "act3-jimi-felix-deal-join-vo",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act3-jimi-felix-deal-join-vo-2"
+    },
+    {
+      "id": "act3-jimi-felix-deal-join-vo-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "vocals"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act3-jimi-felix-hub"
+    },
+    {
+      "id": "act3-jimi-felix-deal-switch-",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
+      "next": "act3-jimi-felix-deal-switch--2"
+    },
+    {
+      "id": "act3-jimi-felix-deal-switch--2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        }
+      ],
+      "next": "act3-jimi-felix-hub"
+    },
+    {
+      "id": "act3-jimi-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's your take on Bark Anthony's new songs?",
+          "next": "act3-jimi-felix-t1"
+        },
+        {
+          "text": "Join my band on bass?",
+          "next": "act3-jimi-felix-deal-join-ba",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Join my band and sing?",
+          "next": "act3-jimi-felix-deal-join-vo",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "any": [
+                {
+                  "flag": "jimi-terms-heard"
+                },
+                {
+                  "stat": "score",
+                  "atLeast": 150
+                }
+              ]
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch to bass?",
+          "next": "act3-jimi-felix-deal-switch-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-jimi-cleared-open",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "One wild solo of a story, kid! Those glasses had me completely fooled. Let's tear the basement down tonight.",
+      "next": "act3-jimi-cleared-hub"
+    },
+    {
+      "id": "act3-jimi-cleared-t1",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Always, kid. Plug in!",
+      "next": "act3-jimi-cleared-hub"
+    },
+    {
+      "id": "act3-jimi-cleared-deal-join-",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act3-jimi-cleared-deal-join--2"
+    },
+    {
+      "id": "act3-jimi-cleared-deal-join--2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act3-jimi-cleared-hub"
+    },
+    {
+      "id": "act3-jimi-cleared-deal-join--3",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
+      "next": "act3-jimi-cleared-deal-join--4"
+    },
+    {
+      "id": "act3-jimi-cleared-deal-join--4",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "vocals"
+        },
+        {
+          "changeStat": "musicians",
+          "by": 1
+        },
+        {
+          "endDay": true
+        }
+      ],
+      "next": "act3-jimi-cleared-hub"
+    },
+    {
+      "id": "act3-jimi-cleared-deal-switc",
+      "type": "line",
+      "speaker": "jimi-hendricks",
+      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
+      "next": "act3-jimi-cleared-deal-switc-2"
+    },
+    {
+      "id": "act3-jimi-cleared-deal-switc-2",
+      "type": "action",
+      "effects": [
+        {
+          "join": "jimi-hendricks",
+          "as": "bass"
+        }
+      ],
+      "next": "act3-jimi-cleared-hub"
+    },
+    {
+      "id": "act3-jimi-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Glad you're here, Jimi.",
+          "next": "act3-jimi-cleared-t1"
+        },
+        {
+          "text": "Join my band on bass?",
+          "next": "act3-jimi-cleared-deal-join-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Join my band and sing?",
+          "next": "act3-jimi-cleared-deal-join--3",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "any": [
+                {
+                  "flag": "jimi-terms-heard"
+                },
+                {
+                  "stat": "score",
+                  "atLeast": 150
+                }
+              ]
+            },
+            {
+              "stat": "score",
+              "atLeast": 150
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-jimi-hendricks"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-jimi-hendricks"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch to bass?",
+          "next": "act3-jimi-cleared-deal-switc",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

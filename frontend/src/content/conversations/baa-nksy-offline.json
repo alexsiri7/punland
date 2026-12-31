@@ -1,0 +1,203 @@
+{
+  "id": "baa-nksy-offline",
+  "character": "baa-nksy",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "shown": "get-pass"
+          }
+        },
+        {
+          "not": {
+            "flag": "pass-forged"
+          }
+        },
+        {
+          "not": {
+            "flag": "pass-photo"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "then": "act3-baanksy-early-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "get-pass"
+        },
+        {
+          "not": {
+            "flag": "pass-forged"
+          }
+        },
+        {
+          "not": {
+            "flag": "pass-photo"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "then": "act3-baanksy-forge-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "any": [
+            {
+              "flag": "pass-forged"
+            },
+            {
+              "flag": "pass-photo"
+            },
+            {
+              "goal": "clear-name"
+            }
+          ]
+        }
+      ],
+      "then": "act3-baanksy-done-open",
+      "else": "act2-baanksy-open"
+    },
+    {
+      "id": "act2-baanksy-open",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Shh. You didn't see me here, mate. Anonymous means anonymous.",
+      "next": "act2-baanksy-hub"
+    },
+    {
+      "id": "act2-baanksy-t1",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Cheers. Teal's hard to wash off. Don't ask for an autograph \u2014 ruins the mystique.",
+      "next": "act2-baanksy-hub"
+    },
+    {
+      "id": "act2-baanksy-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Love the mural on the brick wall.",
+          "next": "act2-baanksy-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-baanksy-early-open",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Nice glasses, mate. Respect a good disguise. Keeping my hood up and my stencils sharp.",
+      "next": "act3-baanksy-early-hub"
+    },
+    {
+      "id": "act3-baanksy-early-t1",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Stencils, paste-ups, razor work. The usual subversive craft. You didn't see me here.",
+      "next": "act3-baanksy-early-hub"
+    },
+    {
+      "id": "act3-baanksy-early-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Working on anything new in the alley?",
+          "next": "act3-baanksy-early-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-baanksy-forge-open",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Nice glasses, mate. Respect a good disguise. Fancy a bit of subversive printing?",
+      "next": "act3-baanksy-forge-hub"
+    },
+    {
+      "id": "act3-baanksy-forge-t1",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Bring me a real pass to copy and fresh mugshots to paste over it. I've got the stencils, the razor, and a very quiet laminator.",
+      "next": "act3-baanksy-forge-hub"
+    },
+    {
+      "id": "act3-baanksy-forge-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Could you copy a backstage pass for me?",
+          "next": "act3-baanksy-forge-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-baanksy-done-open",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Three authentic-ish Sound Crew passes, laminated and trimmed. You never saw me here, mate.",
+      "next": "act3-baanksy-done-hub"
+    },
+    {
+      "id": "act3-baanksy-done-t1",
+      "type": "line",
+      "speaker": "baa-nksy",
+      "text": "Go crash the gig. That's what guerrilla art is for.",
+      "next": "act3-baanksy-done-hub"
+    },
+    {
+      "id": "act3-baanksy-done-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Baa-nksy.",
+          "next": "act3-baanksy-done-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

@@ -80,6 +80,9 @@ export class GameSession {
    */
   bystanders: (except: string) => FloorPoint[] = () => [];
 
+  /** Whether Offline mode (conversation trees) is active when dispatching commands. */
+  offline: () => boolean = () => false;
+
   /** Whether the game is held still (dev mode's step back, app/rewind.ts): no frame's tick is sent meanwhile. */
   get paused(): boolean {
     return this.held;
@@ -137,7 +140,7 @@ export class GameSession {
       }
     }
     const before = this.current;
-    const { state, events } = apply(this.content, this.current, command);
+    const { state, events } = apply(this.content, this.current, command, { offline: this.offline() });
     this.current = state;
     for (const event of events) {
       if (event.type === 'saved' && state.cue === null) this.save();

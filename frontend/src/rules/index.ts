@@ -2,6 +2,8 @@ export {
   allHold,
   answers,
   apply,
+  type ApplyOptions,
+  offlineConversationId,
   CHAT_DISTANCE,
   canGive,
   canOverhear,

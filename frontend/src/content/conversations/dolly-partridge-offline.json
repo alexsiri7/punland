@@ -1,0 +1,164 @@
+{
+  "id": "dolly-partridge-offline",
+  "character": "dolly-partridge",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-dolly-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "clear-name"
+        }
+      ],
+      "then": "act3-dolly-cleared-open",
+      "else": "act1-2-dolly-open"
+    },
+    {
+      "id": "act1-2-dolly-open",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Watch the tray, sugar \u2014 three hot plates and a verse I haven't finished rhyming yet.",
+      "next": "act1-2-dolly-hub"
+    },
+    {
+      "id": "act1-2-dolly-t1",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Honey, I haven't stood still since half past five. Ask someone whose feet aren't barking.",
+      "next": "act1-2-dolly-hub"
+    },
+    {
+      "id": "act1-2-dolly-t2",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Working nine to five and table four still wants extra gravy. Practically writes itself, sugar.",
+      "next": "act1-2-dolly-hub"
+    },
+    {
+      "id": "act1-2-dolly-t3",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Lively as ever, honey. Everybody wants a drink and nobody wants to stack their own plates.",
+      "next": "act1-2-dolly-hub"
+    },
+    {
+      "id": "act1-2-dolly-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you a long-standing citizen?",
+          "next": "act1-2-dolly-t1",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-approval"
+            },
+            {
+              "not": {
+                "shown": "get-address"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-approval"
+              }
+            }
+          ]
+        },
+        {
+          "text": "What's that you're scribbling?",
+          "next": "act1-2-dolly-t2"
+        },
+        {
+          "text": "How's the pub tonight?",
+          "next": "act1-2-dolly-t3"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-dolly-felix-open",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Press, sugar? Pull up a stool and let me pour you something \u2014 just don't spill ink on my lyrics.",
+      "next": "act3-dolly-felix-hub"
+    },
+    {
+      "id": "act3-dolly-felix-t1",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Quiet since that sweet cat went missing, sugar. Bark Anthony throws money about, but it doesn't warm the room.",
+      "next": "act3-dolly-felix-hub"
+    },
+    {
+      "id": "act3-dolly-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's the mood in the pub lately?",
+          "next": "act3-dolly-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-dolly-cleared-open",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Cleared! Sugar, this whole night is going straight onto page four of my order pad!",
+      "next": "act3-dolly-cleared-hub"
+    },
+    {
+      "id": "act3-dolly-cleared-t1",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Already got the chorus, honey. Go play your heart out!",
+      "next": "act3-dolly-cleared-hub"
+    },
+    {
+      "id": "act3-dolly-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Save me a verse, Dolly.",
+          "next": "act3-dolly-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

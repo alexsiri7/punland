@@ -1,0 +1,150 @@
+{
+  "id": "henny-lennox-offline",
+  "character": "henny-lennox",
+  "entry": "act3-in-barks-band-open",
+  "nodes": [
+    {
+      "id": "act3-in-barks-band-open",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Welcome to the Co-op. I play piano for Bark Anthony now, so I can give you four minutes.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-t1",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "It's on the rota, between deliveries and mopping.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-t2",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "I did. He left without handing in his notice, so I took the next shift.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-k-eggs-le",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
+      "next": "act3-in-barks-band-k-eggs-le-2"
+    },
+    {
+      "id": "act3-in-barks-band-k-eggs-le-2",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "eggs-lead"
+        },
+        {
+          "learn": "eggy-hiccups"
+        }
+      ],
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-k-cheese-",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Cheese? Sold clean out, love. Every last crumb.",
+      "next": "act3-in-barks-band-k-cheese--2"
+    },
+    {
+      "id": "act3-in-barks-band-k-cheese--2",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "cheese-coop-lead"
+        },
+        {
+          "learn": "coop-out-of-cheese"
+        }
+      ],
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How do you fit a band in around the shop?",
+          "next": "act3-in-barks-band-t1"
+        },
+        {
+          "text": "Didn't you play with the cat off the posters?",
+          "next": "act3-in-barks-band-t2"
+        },
+        {
+          "text": "Where can I get a fresh egg?",
+          "next": "act3-in-barks-band-k-eggs-le",
+          "when": [
+            {
+              "not": {
+                "known": "eggs-lead"
+              }
+            },
+            {
+              "act": "1"
+            },
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "not": {
+                "known": "eggy-hiccups"
+              }
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "got-egg"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Where can I buy cheese in town?",
+          "next": "act3-in-barks-band-k-cheese-",
+          "when": [
+            {
+              "not": {
+                "known": "cheese-coop-lead"
+              }
+            },
+            {
+              "act": "1"
+            },
+            {
+              "shown": "bring-cheese"
+            },
+            {
+              "not": {
+                "known": "coop-out-of-cheese"
+              }
+            },
+            {
+              "not": {
+                "has": "cheese"
+              }
+            },
+            {
+              "not": {
+                "goal": "bring-cheese"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

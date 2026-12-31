@@ -1,0 +1,361 @@
+{
+  "id": "frank-sinatrout-offline",
+  "character": "frank-sinatrout",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-frank-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4-online"
+          }
+        }
+      ],
+      "then": "act1-2-frank-open",
+      "else": "act3-frank-cleared-open"
+    },
+    {
+      "id": "act1-2-frank-open",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Pull up a stool, kid. Just nursing a glass of water and remembering the old rooms.",
+      "next": "act1-2-frank-hub"
+    },
+    {
+      "id": "act1-2-frank-t1",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Water, kid. Still, room temperature, no ice. Keeps the gills smooth and the phrasing smoother.",
+      "next": "act1-2-frank-hub"
+    },
+    {
+      "id": "act1-2-frank-t2",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Played it when the stage was three crates and a tablecloth, kid. Did it my way.",
+      "next": "act1-2-frank-hub"
+    },
+    {
+      "id": "act1-2-frank-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "frank-sinatrout"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-frank-deal-switch-ins",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "frank-sinatrout"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-frank-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What are you drinking?",
+          "next": "act1-2-frank-t1"
+        },
+        {
+          "text": "Have you played The Three Crows before?",
+          "next": "act1-2-frank-t2"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act1-2-frank-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 500
+            },
+            {
+              "not": {
+                "inBand": "frank-sinatrout"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-frank-sinatrout"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-frank-sinatrout"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act1-2-frank-deal-switch-ins",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-frank-felix-open",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Punland Echo, eh? Pull up a chair. Just keep the flash out of my eyes.",
+      "next": "act3-frank-felix-hub"
+    },
+    {
+      "id": "act3-frank-felix-t1",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Smooth lyrics for a dog who used to howl at the post. Funny how nobody's ever caught him holding a pen.",
+      "next": "act3-frank-felix-hub"
+    },
+    {
+      "id": "act3-frank-felix-deal-join-f",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "frank-sinatrout"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-frank-felix-deal-switch",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "frank-sinatrout"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-frank-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's your take on Bark Anthony's new material?",
+          "next": "act3-frank-felix-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-frank-felix-deal-join-f",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 500
+            },
+            {
+              "not": {
+                "inBand": "frank-sinatrout"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-frank-sinatrout"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-frank-sinatrout"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-frank-felix-deal-switch",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-frank-cleared-open",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Cheers, kid. Glass of water's raised. You did it your way.",
+      "next": "act3-frank-cleared-hub"
+    },
+    {
+      "id": "act3-frank-cleared-t1",
+      "type": "line",
+      "speaker": "frank-sinatrout",
+      "text": "Wouldn't miss it. Give 'em a smooth set.",
+      "next": "act3-frank-cleared-hub"
+    },
+    {
+      "id": "act3-frank-cleared-deal-join",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "frank-sinatrout"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-frank-cleared-deal-swit",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "frank-sinatrout"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-frank-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "See you downstairs, Frank?",
+          "next": "act3-frank-cleared-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-frank-cleared-deal-join",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 500
+            },
+            {
+              "not": {
+                "inBand": "frank-sinatrout"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-frank-sinatrout"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-frank-sinatrout"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-frank-cleared-deal-swit",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

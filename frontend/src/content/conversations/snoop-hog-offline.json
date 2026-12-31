@@ -1,0 +1,135 @@
+{
+  "id": "snoop-hog-offline",
+  "character": "snoop-hog",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-snoop-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "clear-name"
+        }
+      ],
+      "then": "act3-snoop-cleared-open",
+      "else": "act1-2-snoop-open"
+    },
+    {
+      "id": "act1-2-snoop-open",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Easy, little cuz. Bench is warm, coaches are late, and I ain't in a hurry.",
+      "next": "act1-2-snoop-hub"
+    },
+    {
+      "id": "act1-2-snoop-t1",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Missed three already. Fourth one's got a better vibe.",
+      "next": "act1-2-snoop-hub"
+    },
+    {
+      "id": "act1-2-snoop-t2",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Nah, little cuz, I just drop it like it's trough.",
+      "next": "act1-2-snoop-hub"
+    },
+    {
+      "id": "act1-2-snoop-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you waiting for a coach?",
+          "next": "act1-2-snoop-t1"
+        },
+        {
+          "text": "Do you play music?",
+          "next": "act1-2-snoop-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-snoop-felix-open",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Press, huh? Take a load off, man. News moves too fast anyway.",
+      "next": "act3-snoop-felix-hub"
+    },
+    {
+      "id": "act3-snoop-felix-t1",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Lot of barking, not much groove. Folks say his new tracks sound deep, though. Real mysterious.",
+      "next": "act3-snoop-felix-hub"
+    },
+    {
+      "id": "act3-snoop-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Heard anything about Bark Anthony?",
+          "next": "act3-snoop-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-snoop-cleared-open",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Knew it'd all work out, little cuz. No hurry, no worry. Go crush that set.",
+      "next": "act3-snoop-cleared-hub"
+    },
+    {
+      "id": "act3-snoop-cleared-t1",
+      "type": "line",
+      "speaker": "snoop-hog",
+      "text": "Stay smooth, cuz.",
+      "next": "act3-snoop-cleared-hub"
+    },
+    {
+      "id": "act3-snoop-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Snoop.",
+          "next": "act3-snoop-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

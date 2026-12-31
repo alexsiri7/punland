@@ -1,7 +1,7 @@
 import { picturesOf } from '../assets/pictures';
 import { keptHeard, writtenChats } from './writtenChats';
 import { safeLocalStorage } from '../services/storage';
-import { type AnnieRef, chatEditing } from './chatEdits';
+import { type AnnieRef, chatEditing, saveConversationToAnnie } from './chatEdits';
 import { reportButton } from './report';
 import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
@@ -11,6 +11,7 @@ import {
   bandPageEmptied,
   type CharacterId,
   type Content,
+  type Conversation,
   DOOR_MS,
   type GameState,
   type Hotspot,
@@ -20,6 +21,7 @@ import {
   memoryGlow,
   isVisitingHotspot,
   type ModelId,
+  nameOf,
   orderedStagePerformers,
   pageLikes,
   type Pose,
@@ -37,11 +39,11 @@ import {
   groundLength,
   NPC_PACE,
 } from '../domain';
-import { hiddenOnBegin } from '../rules';
+import { hiddenOnBegin, offlineConversationId } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { feelingGlow, SCENE_WIDTH } from '../presentation/theme';
-import { type CharacterAiStore, type DevStore, type DialogueBackend, type ChatLine, type FeedbackSender, mountUi, openChatEditor, type PlayLog, warningList } from '../presentation/ui';
+import { type CharacterAiStore, type DevStore, type DialogueBackend, type ChatLine, type FeedbackSender, mountUi, openChatEditor, openConversationGraphEditor, type PlayLog, warningList } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
@@ -529,13 +531,15 @@ export async function playGame(
     animation.conversationLeft();
     shots.conversationLeft();
   };
-  // Settings > Character AI "Offline": the characters' written chats instead of the AI.
+  // Settings > Character AI "Offline" (the default): characters play their conversation trees instead of the AI.
+  session.offline = () => characterAi?.selected() === OFFLINE_CHATS;
   // Dev mode's step back undoes chats too, on the backend as well (app/chatUndo.ts).
   const undo = devStore ? undoable(dialogue) : null;
   const heard = keptHeard(safeLocalStorage(), session.state.weekSeed);
   const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
-  // The dev site, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat, a cutscene's lines as stored lines.
-  const editChat =
+  // The dev site, playing from Annie: "Edit chat" opens the Graph Conversation Tree Editor for
+  // conversation trees (all offline chats and scripted trees), falling back to the line editor for cutscenes/legacy chats.
+  const legacyEditChat =
     annie && devStore
       ? chatEditing(
           () => ({ content: session.content, state: session.state, chats: chats.current }),
@@ -554,6 +558,43 @@ export async function playGame(
       chats.forget();
     },
   } : undefined) : null;
+  const editChat =
+    annie && devStore
+      ? async (
+          character: string,
+          chatLines: readonly ChatLine[],
+          host: HTMLElement,
+          cutscene = false,
+          past?: Parameters<NonNullable<typeof legacyEditChat>>[4],
+          conversationId?: string,
+        ) => {
+          const convId = conversationId ?? (!cutscene ? (offlineConversationId(session.content, character) ?? undefined) : undefined);
+          const conv = convId && Object.hasOwn(session.content.conversations, convId) ? session.content.conversations[convId] : undefined;
+          const isTree = conv && !Object.values(conv.nodes).some((n) => n.type === 'improv');
+          if (isTree) {
+            const atState = past?.state ?? session.state;
+            const chatStep = rewind?.chat() ?? null;
+            openConversationGraphEditor(host.ownerDocument, host, {
+              title: nameOf(session.content, atState, character),
+              content: session.content,
+              state: atState,
+              conversation: conv,
+              playedLines: chatLines.map((l) => l.text),
+              name: (by) => (by === 'player' ? session.content.protagonist.name : nameOf(session.content, atState, by)),
+              save: async (updated: Conversation) => {
+                const problem = await saveConversationToAnnie(annie, updated);
+                if (problem === null) {
+                  (session.content.conversations as Record<string, Conversation>)[updated.id] = updated;
+                }
+                return problem;
+              },
+              ...(rewind && chatStep !== null && { replay: () => void rewind.rechat(chatStep) }),
+            });
+            return;
+          }
+          await legacyEditChat?.(character, chatLines, host, cutscene, past);
+        }
+      : undefined;
   // The dev column logs the lines said and the chats had, each one there to go to and, playing from Annie, to fix.
   const lines = rewind ? lineLog(container.ownerDocument, session, rewind, annie, editChat) : undefined;
   const ui = mountUi(
@@ -578,7 +619,8 @@ export async function playGame(
       },
       ...(lines && { chatOver: lines.chatOver }),
       ...(editChat && {
-        editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean) => void editChat(character, lines, host, cutscene),
+        editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean, conversationId?: string) =>
+          void editChat(character, lines, host, cutscene, undefined, conversationId),
       }),
     },
     chats,

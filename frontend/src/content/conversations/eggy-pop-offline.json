@@ -1,0 +1,287 @@
+{
+  "id": "eggy-pop-offline",
+  "character": "eggy-pop",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "flag": "bark-took-eggy-pop"
+        }
+      ],
+      "then": "act3-in-barks-band-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-eggy-felix-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ],
+      "then": "act1-hiccups-open",
+      "else": "stage-if-4"
+    },
+    {
+      "id": "stage-if-4",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "egg-laid"
+        }
+      ],
+      "then": "act1-after-egg-open",
+      "else": "stage-if-5"
+    },
+    {
+      "id": "stage-if-5",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "clear-name"
+        }
+      ],
+      "then": "act3-eggy-cleared-open",
+      "else": "act2-eggy-open"
+    },
+    {
+      "id": "act1-hiccups-open",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Co-op security. Move a\u2014 HIC! \u2014long. Nothing to see here.",
+      "next": "act1-hiccups-hub"
+    },
+    {
+      "id": "act1-hiccups-t1",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Since breakfast \u2014 HIC! Tried water, tried holding my breath, tried standing on my head by the beans. Won't budge.",
+      "next": "act1-hiccups-hub"
+    },
+    {
+      "id": "act1-hiccups-t2",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "I'm Co-op security \u2014 HIC! Nothing scares me. Literally can't think of a single thing.",
+      "next": "act1-hiccups-hub"
+    },
+    {
+      "id": "act1-hiccups-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you okay? Those sound like bad hiccups.",
+          "next": "act1-hiccups-t1"
+        },
+        {
+          "text": "Isn't a sudden fright supposed to cure hiccups?",
+          "next": "act1-hiccups-t2",
+          "when": [
+            {
+              "known": "hiccups-cure"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act1-after-egg-open",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "I was STARTLED, not scared. There's a sign on the door for a reason. Move along.",
+      "next": "act1-after-egg-hub"
+    },
+    {
+      "id": "act1-after-egg-t1",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Tactical recovery. And I'm upgrading that sign to titanium before tea.",
+      "next": "act1-after-egg-hub"
+    },
+    {
+      "id": "act1-after-egg-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "At least your hiccups are gone!",
+          "next": "act1-after-egg-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-eggy-open",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Keep your paws where I can see 'em. Co-op security never blinks.",
+      "next": "act2-eggy-hub"
+    },
+    {
+      "id": "act2-eggy-t1",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Nearly caught a radish eating a grape in aisle three. Turned out he paid for it. Suspicious, though.",
+      "next": "act2-eggy-hub"
+    },
+    {
+      "id": "act2-eggy-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Caught any shoplifters yet?",
+          "next": "act2-eggy-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-eggy-felix-open",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Press? Keep the notebook out of the aisles. I'm watching every door for that wanted cat.",
+      "next": "act3-eggy-felix-hub"
+    },
+    {
+      "id": "act3-eggy-felix-t1",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Not a whisker. Nobody slips past Eggy Pop.",
+      "next": "act3-eggy-felix-hub"
+    },
+    {
+      "id": "act3-eggy-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Seen any sign of that cat on the posters?",
+          "next": "act3-eggy-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-eggy-cleared-open",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Walked right past me in thick glasses, and the real crook bolted out the back. Unbelievable.",
+      "next": "act3-eggy-cleared-hub"
+    },
+    {
+      "id": "act3-eggy-cleared-t1",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Next time I'm checking everyone's prescription. Move along.",
+      "next": "act3-eggy-cleared-hub"
+    },
+    {
+      "id": "act3-eggy-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "No hard feelings, Eggy?",
+          "next": "act3-eggy-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-in-barks-band-open",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Press? I drum for Bark Anthony now. Bag open anyway.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-t1",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "The cat I drummed for turned out to be wanted. And I'd been carrying his amp.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-t2",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Twice. Eleven tennis balls, and he growled when I counted them.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How did you end up in Bark's band?",
+          "next": "act3-in-barks-band-t1"
+        },
+        {
+          "text": "Have you ever searched Bark?",
+          "next": "act3-in-barks-band-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

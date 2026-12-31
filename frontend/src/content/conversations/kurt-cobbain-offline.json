@@ -1,0 +1,376 @@
+{
+  "id": "kurt-cobbain-offline",
+  "character": "kurt-cobbain",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-kurt-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4-online"
+          }
+        }
+      ],
+      "then": "act1-2-kurt-open",
+      "else": "act3-kurt-cleared-open"
+    },
+    {
+      "id": "act1-2-kurt-open",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "Whatever. Never mind. Unless you actually mean it.",
+      "next": "act1-2-kurt-hub"
+    },
+    {
+      "id": "act1-2-kurt-t1",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "I like watching coaches leave. Doesn't matter where they're going. Not that I care.",
+      "next": "act1-2-kurt-hub"
+    },
+    {
+      "id": "act1-2-kurt-t2",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "Anything that wasn't written for a yoghurt advert. Which rules out half this town.",
+      "next": "act1-2-kurt-hub"
+    },
+    {
+      "id": "act1-2-kurt-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "kurt-cobbain"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-kurt-deal-switch-inst",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "kurt-cobbain"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act1-2-kurt-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Why do you hang out at the coach station?",
+          "next": "act1-2-kurt-t1"
+        },
+        {
+          "text": "What kind of music do you like?",
+          "next": "act1-2-kurt-t2"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act1-2-kurt-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 450
+            },
+            {
+              "not": {
+                "inBand": "kurt-cobbain"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "sold-out"
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-kurt-cobbain"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-kurt-cobbain"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act1-2-kurt-deal-switch-inst",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-kurt-felix-open",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "A reporter. Whatever. If you're writing about Bark Anthony, don't quote me.",
+      "next": "act3-kurt-felix-hub"
+    },
+    {
+      "id": "act3-kurt-felix-t1",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "Over-produced feelings. Totally fake. Nobody ever sees him write a word \u2014 whatever.",
+      "next": "act3-kurt-felix-hub"
+    },
+    {
+      "id": "act3-kurt-felix-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "kurt-cobbain"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-kurt-felix-deal-switch-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "kurt-cobbain"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-kurt-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What do you think of Bark's new songs?",
+          "next": "act3-kurt-felix-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-kurt-felix-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 450
+            },
+            {
+              "not": {
+                "inBand": "kurt-cobbain"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "sold-out"
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-kurt-cobbain"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-kurt-cobbain"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-kurt-felix-deal-switch-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-kurt-cleared-open",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "Never bought Bark's feelings songs anyway. Whatever. Go play your set.",
+      "next": "act3-kurt-cleared-hub"
+    },
+    {
+      "id": "act3-kurt-cleared-t1",
+      "type": "line",
+      "speaker": "kurt-cobbain",
+      "text": "I'm just standing near the stage. Not that I care.",
+      "next": "act3-kurt-cleared-hub"
+    },
+    {
+      "id": "act3-kurt-cleared-deal-join-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "kurt-cobbain"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-kurt-cleared-deal-switc",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "kurt-cobbain"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-kurt-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Glad you're here, Kurt.",
+          "next": "act3-kurt-cleared-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-kurt-cleared-deal-join-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "stat": "score",
+              "atLeast": 450
+            },
+            {
+              "not": {
+                "inBand": "kurt-cobbain"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "sold-out"
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-kurt-cobbain"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-kurt-cobbain"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-kurt-cleared-deal-switc",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

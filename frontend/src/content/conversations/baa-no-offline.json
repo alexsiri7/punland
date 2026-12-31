@@ -1,0 +1,146 @@
+{
+  "id": "baa-no-offline",
+  "character": "baa-no",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-baano-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
+        }
+      ],
+      "then": "act1-2-baano-open",
+      "else": "act3-baano-cleared-open"
+    },
+    {
+      "id": "act1-2-baano-open",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "Take a leaflet, friend. The world can't wait, but ewe can.",
+      "next": "act1-2-baano-hub"
+    },
+    {
+      "id": "act1-2-baano-t1",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "Raising awareness for underappreciated sheep on the High Street. Sign the back if you've got a pen.",
+      "next": "act1-2-baano-hub"
+    },
+    {
+      "id": "act1-2-baano-t2",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "Every night they let me near a microphone. Somebody has to herd the crowd.",
+      "next": "act1-2-baano-hub"
+    },
+    {
+      "id": "act1-2-baano-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's the leaflet for?",
+          "next": "act1-2-baano-t1"
+        },
+        {
+          "text": "Do you host the Holding Pen open mic?",
+          "next": "act1-2-baano-t2",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-agreed"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-baano-felix-open",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "Punland Echo? Take a leaflet anyway, friend \u2014 big launch night for Bark Anthony tonight.",
+      "next": "act3-baano-felix-hub"
+    },
+    {
+      "id": "act3-baano-felix-t1",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "Booked to introduce him, yes. Though I've got a whole folder of opening lines I'm not even sure he deserves.",
+      "next": "act3-baano-felix-hub"
+    },
+    {
+      "id": "act3-baano-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Hosting Bark Anthony's launch tonight?",
+          "next": "act3-baano-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-baano-cleared-open",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "What a night! Ewe-nited Punland is about to lose its wool when I bring you on!",
+      "next": "act3-baano-cleared-hub"
+    },
+    {
+      "id": "act3-baano-cleared-t1",
+      "type": "line",
+      "speaker": "baa-no",
+      "text": "Born ready. Go grab your guitar!",
+      "next": "act3-baano-cleared-hub"
+    },
+    {
+      "id": "act3-baano-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Ready to introduce me, Baa-no?",
+          "next": "act3-baano-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}
