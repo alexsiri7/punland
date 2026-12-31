@@ -72,9 +72,9 @@ async function say(page: Page, text: string): Promise<void> {
   await conversation(page).getByRole('textbox').press('Enter');
 }
 
-test('Sheryl turns the broken guitar down', async ({ page }) => {
-  // Requirement: Act 1 conversations. Asked what it takes to get her yes, Sheryl turns the
-  // broken guitar down, and "Fix the guitar" appears. It is a written chat: no turn is the AI's.
+test('Sheryl asks for a guitar that works', async ({ page }) => {
+  // Requirement: Act 1 conversations. Asked what it takes to get the crows' yes, Sheryl
+  // wants a guitar that works, not the broken one, and "Fix the guitar" appears. It is a written chat: no turn is the AI's.
   test.setTimeout(90_000);
   let turns = 0;
   await stubDialogue(page, () => {
@@ -85,12 +85,11 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await expect(goal(page, goalNamed('fix-guitar'))).toHaveCount(0);
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
-  await pickNext(page, 'sheryl-caw-act1', 'ask-sheryl-branch', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'ask-sheryl-3'), { timeout: 30_000 });
+  await pickNext(page, 'sheryl-caw-act1', 'reqs-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'reqs-1'));
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
   // The chat goes on until the cat leaves her to it.
-  await pickNext(page, 'sheryl-caw-act1', 'start', 'ask-sheryl-c3');
-  await pickNext(page, 'sheryl-caw-act1', null, 'start');
+  await pickNext(page, 'sheryl-caw-act1', null, 'reqs-choice');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   expect(turns).toBe(0);
 });
@@ -108,15 +107,15 @@ test('Without the AI, the broken guitar shown to Sheryl', async ({ page }) => {
 
 const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text }));
 test('Edgar asks for a song of his own once the cat asks for his yes', async ({ page }) => {
-  // Requirement: Act 1 conversations. Edgar Allan Caw tells his condition only when asked for his
-  // yes, and "Bring Edgar Allan Caw a song of my own" appears.
+  // Requirement: Act 1 conversations. Edgar Allan Caw tells his condition only when the crows are
+  // asked for their yes, and "Bring Edgar Allan Caw a song of my own" appears.
   test.setTimeout(90_000);
   await inThePub(page);
   await talkTo(page, content.secondCrow);
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
   await expect(goal(page, goalNamed('own-song'))).toHaveCount(0);
-  await pickNext(page, 'second-crow-act1', 'ask-edgar-branch', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ask-edgar-3'), { timeout: 30_000 });
+  await pickNext(page, 'second-crow-act1', 'reqs-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'reqs-2'), { timeout: 30_000 });
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -130,7 +129,7 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )own-song( |$)/);
   await pickNext(page, 'second-crow-act1', 'ret-song-1', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ret-song-3'), { timeout: 30_000 });
+  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ret-song-5'), { timeout: 30_000 });
   await expectReached(page, 'convince-edgar');
 });
 
@@ -146,7 +145,7 @@ test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ pag
   await expect(conversation(page)).toHaveAccessibleName(content.thirdCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
   await pickNext(page, 'third-crow-act1', 'ret-seal-1', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ret-seal-3'), { timeout: 30_000 });
+  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ret-seal-5'), { timeout: 30_000 });
   await expectReached(page, 'convince-russell');
 });
 

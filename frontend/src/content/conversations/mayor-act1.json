@@ -134,7 +134,7 @@
       "id": "m-stand-1",
       "type": "line",
       "speaker": "mayor",
-      "text": "Well, I have been standing here for a while. Since breakfast.",
+      "text": "Well, I have been standing here for a while. Since I finished running for Mayor.",
       "next": "m-stand-c1"
     },
     {

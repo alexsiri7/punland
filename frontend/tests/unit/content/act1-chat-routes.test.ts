@@ -61,10 +61,10 @@ describe("Gordon's chat", () => {
     expect(state.choosing).toBeFalsy();
   });
 
-  it('takes the plated omelette once the whole chat is said, and does not open again after the cutscene', () => {
+  it.each(['g-plate-5a', 'g-plate-5b'])('takes the plated omelette once the whole chat is said (by %s), and does not open again after the cutscene', (reply) => {
     const { state, events } = play(cooking(['herb-omelette']), [
       activate('gordon-ram-sey'),
-      ...picks(['g-plate-1']),
+      ...picks(['g-plate-1', reply]),
     ]);
     expect(state.goals).toContain('cook-for-chef');
     expect(state.inventory.carried).not.toContain('herb-omelette');
@@ -81,18 +81,19 @@ describe("the crows' chat", () => {
     const { state } = play(inRoom('pub', {}), [activate(crow), ...picks(ACT1_REPLIES.crowsRules)]);
     expect(state.flags['crows-explained']).toBe(true);
     expect(state.goals).toContain('meet-crows');
-    expect(nextsNow(content, state)).toEqual(expect.arrayContaining(['ask-sheryl-branch', 'ask-edgar-branch', 'ask-russell-branch']));
+    expect(nextsNow(content, state)).toEqual(expect.arrayContaining(['reqs-1']));
   });
 
-  it.each(['sheryl-caw', 'second-crow', 'third-crow'])('asks about the guitar only while the cat holds it, from %s', (crow) => {
-    const asked = (carried: string[]) =>
-      play(
-        inRoom('pub', { flags: { ...newGame(content).flags, 'crows-explained': true }, inventory: { carried, pickedUp: [] } }),
-        [activate(crow), ...picks(['ask-sheryl-branch'])],
-      ).events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(asked(['broken-guitar'])).toContain("I'd love to. Is that your guitar?");
-    // In for repair with Mr P. Ano, there is no guitar to point at.
-    expect(asked(['repair-ticket'])).not.toContain("I'd love to. Is that your guitar?");
-    expect(asked(['repair-ticket'])).toContain('I need a guitar that works, darling.');
+  it.each(['sheryl-caw', 'second-crow', 'third-crow'])("tells all three crows' conditions from %s, then only repeats them, until all three are met", (crow) => {
+    const explained = inRoom('pub', { flags: { ...newGame(content).flags, 'crows-explained': true } });
+    const { state } = play(explained, [activate(crow), ...picks(ACT1_REPLIES.crowsNeeds)]);
+    expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
+    expect(nextsNow(content, state)).toContain('recap-1');
+    expect(nextsNow(content, state)).not.toContain('reqs-1');
+    const recapped = play(state, picks(['recap-1'])).state;
+    expect(recapped.choosing).toEqual(state.choosing);
+    // All three met: nothing left to ask them again.
+    const met = play({ ...recapped, goals: [...recapped.goals, 'working-guitar', 'own-song', 'lives-here'] }, picks([null])).state;
+    expect(nextsNow(content, play(met, [activate(crow)]).state)).not.toContain('recap-1');
   });
 });

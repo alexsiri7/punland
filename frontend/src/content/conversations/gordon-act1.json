@@ -158,7 +158,7 @@
       "id": "g-brief-2",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Anyone who wants this job makes me an omelette. A proper omelette.",
+      "text": "That won't do. I need to know you can work around the kitchen. Do something simple... An omelette. A proper omelette.",
       "next": "g-brief-c2"
     },
     {
@@ -273,113 +273,99 @@
       "id": "g-plate-1",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Hm. You wiped the edge.",
-      "next": "g-plate-c1"
-    },
-    {
-      "id": "g-plate-c1",
-      "type": "line",
-      "speaker": "player",
-      "text": "With my cleanest paw.",
+      "text": "Quiet. I'm tasting.",
       "next": "g-plate-2"
     },
     {
       "id": "g-plate-2",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Quiet. I'm tasting.",
+      "text": "It's light. There's air in it — and something rich and savoury underneath.",
       "next": "g-plate-3"
     },
     {
       "id": "g-plate-3",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Oh.",
-      "next": "g-plate-c2"
-    },
-    {
-      "id": "g-plate-c2",
-      "type": "line",
-      "speaker": "player",
-      "text": "Is that a bad oh?",
+      "text": "And these herbs... I'm a lamb again. The kitchen window's open. My mother's humming.",
       "next": "g-plate-4"
     },
     {
       "id": "g-plate-4",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "It's light. There's air in it. And something rich and savoury underneath.",
-      "next": "g-plate-c3"
+      "text": "Nothing has burnt yet. Nobody's left.",
+      "next": "g-plate-choice"
     },
     {
-      "id": "g-plate-c3",
-      "type": "line",
-      "speaker": "player",
-      "text": "I didn't put air in.",
-      "next": "g-plate-5"
+      "id": "g-plate-choice",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you all right?",
+          "next": "g-plate-5a"
+        },
+        {
+          "text": "So... did I get the job?",
+          "next": "g-plate-5b"
+        }
+      ]
     },
     {
-      "id": "g-plate-5",
+      "id": "g-plate-5a",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "And the herbs. Fresh herbs... I'm a lamb again.",
-      "next": "g-plate-6"
+      "text": "It's the steam.",
+      "next": "g-plate-6a"
     },
     {
-      "id": "g-plate-6",
+      "id": "g-plate-6a",
       "type": "line",
       "speaker": "player",
-      "text": "You look about the same.",
+      "text": "It's gone a bit cold, actually.",
+      "next": "g-plate-7"
+    },
+    {
+      "id": "g-plate-5b",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Quiet, I'm having a moment!",
       "next": "g-plate-7"
     },
     {
       "id": "g-plate-7",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "The kitchen window's open. My mother's humming. Nothing has burnt yet. Nobody's left.",
-      "next": "g-plate-c4"
-    },
-    {
-      "id": "g-plate-c4",
-      "type": "line",
-      "speaker": "player",
-      "text": "Are you all right?",
+      "text": "HOW DID YOU DO THIS?",
       "next": "g-plate-8"
     },
     {
       "id": "g-plate-8",
       "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "It's the steam.",
-      "next": "g-plate-c5"
-    },
-    {
-      "id": "g-plate-c5",
-      "type": "line",
       "speaker": "player",
-      "text": "It's gone a bit cold, actually.",
+      "text": "Mostly in order.",
       "next": "g-plate-9"
     },
     {
       "id": "g-plate-9",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Then it's the cold! HOW DID YOU DO THIS?",
-      "next": "g-plate-c6"
-    },
-    {
-      "id": "g-plate-c6",
-      "type": "line",
-      "speaker": "player",
-      "text": "Mostly in order.",
+      "text": "You're hired. Go tell the boss I said so. And go apologise to that saucepan.",
       "next": "g-plate-10"
     },
     {
       "id": "g-plate-10",
       "type": "line",
+      "speaker": "player",
+      "text": "What did I do to it?",
+      "next": "g-plate-11"
+    },
+    {
+      "id": "g-plate-11",
+      "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "You're hired. Go tell the boss I said so. And go apologise to that saucepan.",
-      "next": "g-plate-c7"
+      "text": "Nothing. I can't face it yet.",
+      "next": "g-plate-action"
     },
     {
       "id": "g-plate-action",
@@ -393,20 +379,6 @@
         }
       ],
       "next": null
-    },
-    {
-      "id": "g-plate-c7",
-      "type": "line",
-      "speaker": "player",
-      "text": "What did I do to it?",
-      "next": "g-plate-11"
-    },
-    {
-      "id": "g-plate-11",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "Nothing. I can't face it yet.",
-      "next": "g-plate-action"
     },
     {
       "id": "g-ing",

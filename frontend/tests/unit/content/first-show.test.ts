@@ -92,7 +92,7 @@ function ready(): GameState {
 describe('the first show and the three crows', () => {
   const start = ready();
 
-  it('Edgar and Russell still state their conditions after the broken guitar is left at the shop', () => {
+  it('the crows still state their conditions after the broken guitar is left at the shop', () => {
     const at = startState(content, { act: '1', room: 'pub' });
     if ('problem' in at) throw new Error(at.problem);
     const when: Condition[] = [
@@ -107,11 +107,10 @@ describe('the first show and the three crows', () => {
     expect(droppedOff.addedGoals).not.toContain('own-song');
     expect(droppedOff.addedGoals).not.toContain('lives-here');
 
-    const afterEdgar = play(droppedOff, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
-    expect(afterEdgar.addedGoals).toContain('own-song');
-
-    const afterRussell = play(afterEdgar, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
-    expect(afterRussell.addedGoals).toContain('lives-here');
+    for (const crow of ['second-crow', 'third-crow']) {
+      const told = play(droppedOff, [activate(crow), ...replies('crowsNeeds'), pick(null)]).state;
+      expect(told.addedGoals).toEqual(expect.arrayContaining(['own-song', 'lives-here']));
+    }
   });
 
   const yes: Record<string, Command[]> = {

@@ -25,6 +25,7 @@ import {
   newGame,
   nodeLine,
   pickNext,
+  choiceText,
   playerPosition,
   type Save,
   seedSave,
@@ -46,7 +47,6 @@ import {
   triggerLine,
   useItemOn,
   worlds,
-  pickEach,
 } from './play';
 
 // Acceptance tests for openspec/specs/progress/spec.md.
@@ -211,13 +211,12 @@ test("Act 1's goals", async ({ page }) => {
   // Sheryl Caw tells him all three must agree, once he asks how playing here works.
   await pickNext(page, 'sheryl-caw-act1', 'fm-1', 'start');
   await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'fm-1'), { timeout: 15_000 });
-  await expect(async () => {
-    await page.keyboard.press('.');
-    await expect(game(page)).toHaveAttribute('data-goals', /(^| )meet-crows( |$)/, { timeout: 500 });
-  }).toPass({ timeout: 30_000 });
-  // The three crows' goals show. Sheryl Caw's own condition shows once she has seen the broken
-  // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
-  // her once the guitar is fixed, and the other crows' conditions once each asks.
+  // Reached once they have said it all: the next replies are up.
+  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'reqs-1', 'fm-choice') })).toBeVisible({ timeout: 30_000 });
+  await expectReached(page, 'meet-crows');
+  // The three crows' goals show. Their conditions show once the cat asks what they want
+  // (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), and bringing the
+  // guitar to Sheryl Caw once it is fixed.
   for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell']) {
     await expect(goal(page, goalNamed(id))).not.toBeChecked({ timeout: 20_000 });
   }
@@ -384,13 +383,13 @@ test('Someone who lives here', async ({ page }) => {
   await seedSave(page, settled);
   await continueGame(page);
   await talkTo(page, content.thirdCrow);
-  // He asks for his condition only once the cat asks for his yes.
+  // He asks for his condition only once the cat asks what the crows want.
   await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
-  await pickNext(page, 'third-crow-act1', 'ask-russell-branch', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ask-russell-6'), { timeout: 30_000 });
+  await pickNext(page, 'third-crow-act1', 'reqs-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'reqs-3'), { timeout: 30_000 });
   // Added once he has said it all.
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
-  await pickNext(page, 'third-crow-act1', null, 'start');
+  await pickNext(page, 'third-crow-act1', null, 'reqs-choice');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await seedSave(page, {

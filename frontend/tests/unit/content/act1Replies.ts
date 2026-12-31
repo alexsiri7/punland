@@ -4,14 +4,12 @@
  * replies, but MAP_MARKED, which starts as the map is handed to the cop.
  */
 export const ACT1_REPLIES = {
-  /** The cop draws The Three Crows on the map: marked, and the chat over. */
-  mapMarked: [] as readonly (string | null)[],
-  /** Any crow: how playing downstairs works, back at the first replies. */
-  crowsRules: ['fm-1', 'fm-10'],
-  /** What each crow wants for its yes, back at the first replies. */
-  askSheryl: ['ask-sheryl-branch', 'start'],
-  askEdgar: ['ask-edgar-branch'],
-  askRussell: ['ask-russell-branch'],
+  /** The cop draws The Three Crows on the map: marked, and the chat over, with nothing for the player to pick. */
+  mapMarked: [] as readonly string[],
+  /** Any crow: how playing downstairs works, and why it is up to them, back at the first replies. */
+  crowsRules: ['fm-1', 'fm-why-1'],
+  /** Any crow: what each of the three wants for its yes, back at the first replies. */
+  crowsNeeds: ['reqs-1', 'reqs-sheryl-1'],
   /** Bob Marrow marks City Hall on the map, the cat without a guitar that plays; back at the first replies. */
   buskPermit: ['busk-ask', 'busk-permit-5', 'start'],
   /** The Mayor only vouches for residents, back at the first replies. */

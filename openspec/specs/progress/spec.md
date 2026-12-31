@@ -768,7 +768,7 @@ Act 1 SHALL end with the cat's first show, which he gets to play once the three 
 - AND playing the first show is not shown until getting a slot to play is reached
 - AND WHEN a crow first tells him that all three must agree
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
-- AND each crow's condition shows only once that crow asks for it, in a conversation once the cat asks to play, or when shown his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
+- AND each crow's condition shows only once it is asked for, all three together in a conversation with any of them once the cat asks what they want, or a crow's own when he shows it his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
 - AND fixing the guitar shows getting it mended at the music shop under it only once the cat has talked to the shopkeeper, and finding a new string once the cat knows he needs one
 - AND proving he lives here shows getting the approval of a long-standing Punlander with it, renting a room once the Mayor asks for his key, and getting a job once he learns he needs one or the bartender offers him her trial, with the trial's chores under it once she has offered it
 - AND bringing Sheryl Caw the working guitar shows once the guitar is fixed

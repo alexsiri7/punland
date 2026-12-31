@@ -261,18 +261,18 @@
       "next": "has-map-2"
     },
     {
-      "id": "has-map-c2",
-      "type": "line",
-      "speaker": "player",
-      "text": "The middle one looks like a pigeon.",
-      "next": "has-map-3"
-    },
-    {
       "id": "has-map-2",
       "type": "line",
       "speaker": "cop",
       "text": "It's not called The X. Three crows. There.",
       "next": "has-map-c2"
+    },
+    {
+      "id": "has-map-c2",
+      "type": "line",
+      "speaker": "player",
+      "text": "The middle one looks like a pigeon.",
+      "next": "has-map-3"
     },
     {
       "id": "has-map-3",

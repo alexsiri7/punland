@@ -297,7 +297,7 @@ describe('the map', () => {
   });
 });
 
-// Act 1's crows, on the real content: each crow's condition shows only once that crow asks for it,
+// Act 1's crows, on the real content: their conditions show only once the cat asks what they want,
 // and bringing Sheryl Caw the working guitar only once the guitar is fixed (its goal opens it).
 describe("the crows' conditions", () => {
   const inPub: GameState = {
@@ -312,16 +312,16 @@ describe("the crows' conditions", () => {
   };
   const shown = (state: GameState) => state.addedGoals;
 
-  it('shows "Fix the guitar" once Sheryl Caw has seen the broken guitar, and "Bring the working guitar" once it is fixed', () => {
+  it('shows "Fix the guitar" once the crows have said what they want, and "Bring the working guitar" once it is fixed', () => {
     // Each talk opens a conversation, which takes the player's other input until it ends (#249).
     const met = play(inPub, [activate('sheryl-caw'), ...replies('crowsRules')]).state;
     expect(shown(met)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell']));
     for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here']) expect(shown(met)).not.toContain(id);
-    // Asked what she wants, she sees the broken guitar.
-    const talked = play(met, [...replies('askSheryl'), pick(null)]).state;
+    // Asked what they want, Sheryl asks for a guitar that works.
+    const talked = play(met, [...replies('crowsNeeds'), pick(null)]).state;
     expect(shown(talked)).toContain('fix-guitar');
     // The music shop is not named before the cat has talked to its owner.
-    for (const id of ['shop-mend', 'working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
+    for (const id of ['shop-mend', 'working-guitar']) expect(shown(talked)).not.toContain(id);
 
     // The cat can't string it himself: the music shop's owner mends it, with the Mayor's hair.
     const holding = { ...talked, inventory: { carried: ['broken-guitar', 'mane-string'], pickedUp: [] } };
@@ -341,18 +341,15 @@ describe("the crows' conditions", () => {
   });
 
   // Dialogue spec, "Objectives and triggers": Edgar Allan Caw and Russell Caw ask for their
-  // conditions in the conversation, once the cat asks what it takes.
-  it("adds Edgar's and Russell's conditions only once each has asked for it", () => {
+  // conditions in the conversation, once the cat asks any of the three what it takes.
+  it.each(['second-crow', 'third-crow'])("adds Edgar's and Russell's conditions only once the cat asks what they want, here %s", (crow) => {
     const met = play(inPub, [activate('sheryl-caw'), ...replies('crowsRules'), pick(null)]).state;
     const talked = play(met, [activate('second-crow'), pick(null), activate('third-crow'), pick(null)]).state;
     expect(shown(talked)).not.toContain('own-song');
     expect(shown(talked)).not.toContain('lives-here');
-    const edgar = play(talked, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
-    expect(shown(edgar)).toContain('own-song');
-    expect(shown(edgar)).not.toContain('lives-here');
-    const russell = play(edgar, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
-    // Russell asks for the approval of a long-standing Punlander.
-    expect(shown(russell)).toEqual(expect.arrayContaining(['lives-here', 'get-approval']));
+    const told = play(talked, [activate(crow), ...replies('crowsNeeds'), pick(null)]).state;
+    // Edgar asks for a song, Russell for the approval of a long-standing Punlander.
+    expect(shown(told)).toEqual(expect.arrayContaining(['own-song', 'lives-here', 'get-approval']));
   });
 
   // Dialogue spec, "Objectives and triggers": shown the working guitar in a conversation, Sheryl
