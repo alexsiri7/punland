@@ -81,6 +81,7 @@ def refuse_unknown(unknown: dict[str, list[str]]) -> None:
     """400 for a plan that names parts this backend's content doesn't have, naming them: the game
     drops them and asks again (frontend services/dialogue.ts `postFacts`)."""
     if unknown:
+        log.warning("the game's plan names ids this backend's content lacks: %s", unknown)
         raise HTTPException(
             status_code=400, detail={"message": "unknown plan ids", "unknown": unknown}
         )

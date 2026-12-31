@@ -22,6 +22,7 @@ from punland_api.characters import (
     says_from,
 )
 from punland_api.dialogue_store import TurnAllowance
+from punland_api.facts import PromptPlan
 
 PLAYER = signed_in("5a1f6c1e-1f0b-4a5e-8a53-3d5e7f0b1c94", site="dev")
 RAINING = [{"flag": "raining"}]
@@ -148,33 +149,37 @@ def test_every_part_the_plan_names_is_told(client: TestClient, model: Model) -> 
         assert told in prompt, told
 
 
+UNKNOWN: list[tuple[str, Any, str]] = [
+    *(
+        (field, [ELSEWHERE], ELSEWHERE)
+        for field in (
+            "situation",
+            "knows",
+            "must_not_reveal",
+            "must_say",
+            "briefs",
+            "goals",
+            "says",
+        )
+    ),
+    ("triggers", ["sang"], "sang"),
+    ("not_yet", {"sang": None}, "sang"),
+    ("not_yet", {"opened-gate": ELSEWHERE}, ELSEWHERE),
+    ("deal_not_yet", {"loan": ELSEWHERE}, "loan"),
+    ("deal_not_yet", {"lift": ELSEWHERE}, ELSEWHERE),
+    ("answers", ["weather"], "weather"),
+    ("known", ["weather"], "weather"),
+    ("hints", [{"id": "stay", "step": 0}], "stay"),
+    ("hints", [{"id": "leave", "step": 1}], "leave"),
+]
+
+
+def test_every_field_of_the_plan_is_checked() -> None:
+    assert {field for field, _, _ in UNKNOWN} == set(PromptPlan.model_fields)
+
+
 # Scenario: Ids the sheet doesn't have
-@pytest.mark.parametrize(
-    ("field", "sent", "named"),
-    [
-        *(
-            (field, [ELSEWHERE], ELSEWHERE)
-            for field in (
-                "situation",
-                "knows",
-                "must_not_reveal",
-                "must_say",
-                "briefs",
-                "goals",
-                "says",
-            )
-        ),
-        ("triggers", ["sang"], "sang"),
-        ("not_yet", {"sang": None}, "sang"),
-        ("not_yet", {"opened-gate": ELSEWHERE}, ELSEWHERE),
-        ("deal_not_yet", {"loan": ELSEWHERE}, "loan"),
-        ("deal_not_yet", {"lift": ELSEWHERE}, ELSEWHERE),
-        ("answers", ["weather"], "weather"),
-        ("known", ["weather"], "weather"),
-        ("hints", [{"id": "stay", "step": 0}], "stay"),
-        ("hints", [{"id": "leave", "step": 1}], "leave"),
-    ],
-)
+@pytest.mark.parametrize(("field", "sent", "named"), UNKNOWN)
 def test_ids_the_sheet_does_not_have_are_refused(
     client: TestClient, model: Model, field: str, sent: Any, named: str
 ) -> None:

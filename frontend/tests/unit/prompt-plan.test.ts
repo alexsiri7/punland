@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildLabFacts } from '../../src/app/aiLab';
+import { GameSession } from '../../src/app/session';
 import { readContent } from '../../src/content';
 import {
   type CharacterId,
@@ -13,6 +14,7 @@ import {
   type PromptPlan,
   saysInForce,
 } from '../../src/domain';
+import { createDialoguePanel } from '../../src/presentation/ui/dialogue';
 import { AiLabApi } from '../../src/services/aiLabApi';
 import { BackendDialogue } from '../../src/services/dialogue';
 import { files } from './fixtures/content';
@@ -122,6 +124,20 @@ describe('the prompt plan', () => {
     // `gossip` is of the second act only.
     const known = ['cellar' as never, 'gossip' as never];
     expect(planOf(content, { ...asked, known })).toMatchObject({ answers: [], known: ['cellar'] });
+  });
+
+  it('goes with a turn from the chat panel, the knowledge the character can give included', async () => {
+    const content = pub();
+    const session = new GameSession(content, { ...newGame(content), asked: ['what-below' as never] }, { save: async () => {} });
+    const sent: (GameFacts | undefined)[] = [];
+    const turn = async (_character: string, _reply: string | null, _carrying: readonly string[], facts?: GameFacts) => {
+      sent.push(facts);
+      return null;
+    };
+    createDialoguePanel(document, session, { turn }, { left: () => {} });
+    session.dispatch({ type: 'begin', talk: 'bartender' as CharacterId });
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.plan).toMatchObject({ answers: ['cellar'], triggers: ['poured'] });
   });
 
   it("names a hint-giver's hint of a goal, also of one the player is not offered to ask about", () => {
