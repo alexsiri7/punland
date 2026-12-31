@@ -5,7 +5,6 @@
 //
 // Usage:
 //   ANNIE_API_TOKEN=... ANNIE_PROJECT_ID=... node scripts/story-sync.mjs [--repo <dir>]
-//   node scripts/story-sync.mjs --sheets [--repo <dir>]
 //
 // Optional environment variables:
 //   ANNIE_URL   Base URL for Annie (default: https://annie.interstellarai.net)
@@ -173,45 +172,6 @@ export function extractSheetConditions(sheetsById) {
     if (Object.keys(conds).length > 0) out[id] = conds;
   }
   return `${JSON.stringify(out, null, 2)}\n`;
-}
-
-/**
- * Rebuilds `frontend/src/content/sheets.json` from the repository's packaged character sheets
- * (`backend/src/punland_api/content/characters/*.json`) without contacting Annie.
- */
-export function writeSheets(repoDir, options = {}) {
-  const log = options.log ?? (() => {});
-  const realRepo = realpathSync(repoDir);
-  const pairs = options.pairs ?? loadBundleMap(realRepo);
-  const charsMapping = pairs.find((p) => p.prefix === 'characters/');
-  if (!charsMapping) throw new Error('.annie-bundle: missing characters/ mapping');
-  const charsDir = resolveInside(realRepo, charsMapping.dest);
-  if (charsDir === null || !existsSync(charsDir)) {
-    throw new Error(`packaged sheets directory not found: ${charsMapping.dest}`);
-  }
-  const sheetsById = {};
-  for (const entry of readdirSync(charsDir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
-    const id = entry.name.slice(0, -5);
-    sheetsById[id] = JSON.parse(readFileSync(path.join(charsDir, entry.name), 'utf8'));
-  }
-  const content = extractSheetConditions(sheetsById);
-  const targets = matchTargets(pairs, SHEETS_BUNDLE_PATH);
-  if (targets.length === 0) throw new Error('.annie-bundle: no mapping for content/sheets.json');
-  const written = [];
-  for (const matched of targets) {
-    const destAbs = resolveInside(realRepo, matched.rel);
-    if (destAbs === null) throw new Error(`bundle path escapes the repo: ${SHEETS_BUNDLE_PATH}`);
-    if (isExistingSymlink(path.resolve(realRepo, matched.rel)) || isExistingSymlink(destAbs)) {
-      throw new Error(`bundle path targets a symlink: ${SHEETS_BUNDLE_PATH}`);
-    }
-    mkdirSync(path.dirname(destAbs), { recursive: true });
-    writeFileSync(destAbs, content, 'utf8');
-    const rel = toPosix(path.relative(realRepo, destAbs));
-    written.push(rel);
-    log(rel);
-  }
-  return written;
 }
 
 /**
@@ -433,28 +393,21 @@ export async function fetchBundle({
 
 function parseCliArgs(argv) {
   let repoDir = process.cwd();
-  let sheets = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--repo') {
       const next = argv[i + 1];
       if (!next) throw new Error('--repo requires a directory path');
       repoDir = next;
       i++;
-    } else if (argv[i] === '--sheets') {
-      sheets = true;
     } else {
       throw new Error(`Unknown argument: ${argv[i]}`);
     }
   }
-  return { repoDir, sheets };
+  return { repoDir };
 }
 
 async function main() {
-  const { repoDir, sheets } = parseCliArgs(process.argv.slice(2));
-  if (sheets) {
-    writeSheets(repoDir, { log: (line) => console.log(line) });
-    return;
-  }
+  const { repoDir } = parseCliArgs(process.argv.slice(2));
   const annieUrl = process.env.ANNIE_URL || DEFAULT_ANNIE_URL;
   const projectId = process.env.ANNIE_PROJECT_ID;
   const token = process.env.ANNIE_API_TOKEN;

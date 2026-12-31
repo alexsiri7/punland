@@ -197,6 +197,7 @@ describe('BackendDialogue', () => {
         hints: [
           { id: 'goal-a', step: 0 },
           { id: 'goal-b', step: 3 },
+          { id: 'get-vouch', step: 0, deal: 'host/vouch' },
         ],
       },
     };
@@ -212,7 +213,7 @@ describe('BackendDialogue', () => {
       told: ['bad-told'],
       triggers: ['old-trig'],
       trigger_not_yet: ['stale-ny:cafebabe'],
-      hints: ['goal-b:3'],
+      hints: ['goal-b:3', 'host/vouch:0'],
       deals: ['gone-deal'],
       deal_not_yet: ['vouch:deadbeef'],
     };

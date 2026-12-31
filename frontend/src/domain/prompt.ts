@@ -97,11 +97,7 @@ export function promptPlan(
   const plan: PromptPlan = { says };
 
   for (const list of SHEET_CONDITION_LISTS) {
-    const raw =
-      sheet?.[list] ??
-      (list === 'brief' && content.sheets === undefined
-        ? char?.briefs?.map((entry) => entry.when)
-        : undefined);
+    const raw = sheet?.[list];
     if (!raw?.length) continue;
     const ids = holdingIds(content, state, world, raw);
     if (ids.length > 0) plan[list] = ids;

@@ -625,6 +625,7 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       };
     },
   );
+  const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   let sheets: Record<string, SheetConditions> | undefined =
     files[SHEETS_FILE] !== undefined
       ? readSheetConditions(
@@ -637,7 +638,15 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
     const character = Object.hasOwn(characters, id)
       ? characters[id]
       : undefined;
-    const parsed = readSheet(field, id, character, known, conditions, readHints);
+    const parsed = readSheet(
+      field,
+      id,
+      character,
+      knowledge,
+      known,
+      conditions,
+      readHints,
+    );
     sheets ??= {};
     const conds = sheetConditions(parsed);
     if (conds !== undefined) sheets[id] = conds;
@@ -654,7 +663,6 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
   );
   const stats = readStats(statsFile, known);
   const acts = readActs(actsFile, known);
-  const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   const instruments = readInstruments(instrumentsFile);
   const rankings = readRankings(rankingsFile, known);
   const watches = readWatches(watchesFile, known);

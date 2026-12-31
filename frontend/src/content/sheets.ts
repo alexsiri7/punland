@@ -3,13 +3,16 @@ import {
   type Brief,
   type Character,
   type CharacterId,
+  commonActs,
   type Condition,
   type DealGives,
   type DealReveal,
   type GoalId,
   type HintStep,
   type InstrumentId,
+  isCommonKnowledge,
   type ItemId,
+  type Knowledge,
   type KnowledgeId,
   type QuestionId,
   SHEET_CONDITION_LISTS,
@@ -212,6 +215,7 @@ export function readSheet(
   file: Field,
   id: string,
   character: Character | undefined,
+  knowledgeById: Readonly<Record<string, Knowledge>>,
   known: Known,
   readConditions: ReadConditions,
   readHints: ReadHints,
@@ -309,13 +313,22 @@ export function readSheet(
     }),
   );
 
-  const knowledge = file.get('knowledge').optional((list) => {
+  let knowledgeIdsValid = true;
+  const knowledgeActsValid: boolean[] = [];
+  const knowledgeField = file.get('knowledge');
+  const knowledge = knowledgeField.optional((list) => {
     const seen = new Set<string>();
     return list.list((entry): SheetKnowledge => {
-      if (!objectOf(entry, KNOWLEDGE_KEYS)) return { id: '' as KnowledgeId, answers: [], fact: '', line: '' };
+      if (!objectOf(entry, KNOWLEDGE_KEYS)) {
+        knowledgeIdsValid = false;
+        knowledgeActsValid.push(false);
+        return { id: '' as KnowledgeId, answers: [], fact: '', line: '' };
+      }
       const idField = entry.get('id');
       const knowledgeId = idField.id('knowledge', known.knowledge);
-      if (typeof idField.value === 'string' && knowledgeId && !SHEET_ID.test(knowledgeId)) {
+      if (typeof idField.value !== 'string' || !known.knowledge.has(knowledgeId)) {
+        knowledgeIdsValid = false;
+      } else if (!SHEET_ID.test(knowledgeId)) {
         idField.problem('must be letters, digits, - or _ (at most 64)');
       } else if (seen.has(knowledgeId)) {
         idField.problem('is used by another knowledge item of this sheet');
@@ -331,7 +344,16 @@ export function readSheet(
       const fact = entry.get('fact').text();
       const line = entry.get('line').text();
       const own = entry.get('own').optional((f) => f.boolean());
-      const acts = entry.get('acts').optional((f) => f.list((a) => a.id('act', known.act)));
+      let actsOk = true;
+      const acts = entry.get('acts').optional((f) => {
+        const parsed = f.checked((l) => l.list((a) => a.id('act', known.act)));
+        if (parsed === undefined) {
+          actsOk = false;
+          return [];
+        }
+        return parsed;
+      });
+      knowledgeActsValid.push(actsOk);
       const spread = entry.get('spread').optional((f) => f.boolean());
       return {
         id: knowledgeId,
@@ -413,6 +435,17 @@ export function readSheet(
   }
   if (character && Array.isArray(dealsField.value)) {
     checkDealsMatch(file, id, deals ?? [], dealNotYetValid, character);
+  }
+  if (character && Array.isArray(knowledgeField.value)) {
+    checkKnowledgeMatch(
+      file,
+      id,
+      knowledge ?? [],
+      knowledgeIdsValid,
+      knowledgeActsValid,
+      character,
+      knowledgeById,
+    );
   }
 
   return {
@@ -566,6 +599,68 @@ function checkDealsMatch(
     const expectedChoices = expected.choose?.from === 'plays' ? (character.plays ?? []).map((p) => p.instrument) : [];
     if (!sameValue(deal.choices ?? [], expectedChoices)) {
       file.get('deals').get(i).get('choices').problem(`does not match deal "${deal.id}" in content/characters.json`);
+    }
+  }
+}
+
+/**
+ * Checks that a sheet's `knowledge` entries stay in sync with `content/knowledge.json` and
+ * `content/characters.json`: the engine picks `plan.answers` / `plan.told` and applies
+ * common-knowledge act limits from those files, so the sheet's knowledge ids and optional `acts`
+ * must agree with them.
+ */
+function checkKnowledgeMatch(
+  file: Field,
+  characterId: string,
+  sheetKnowledge: readonly SheetKnowledge[],
+  knowledgeIdsValid: boolean,
+  knowledgeActsValid: readonly boolean[],
+  character: Character,
+  knowledgeById: Readonly<Record<string, Knowledge>>,
+): void {
+  const own = new Set<string>(character.knows ?? []);
+  const doesNotKnow = new Set<string>(character.doesNotKnow ?? []);
+  const expected = new Map<string, readonly string[]>();
+  for (const k of Object.values(knowledgeById)) {
+    if (k.answers.length === 0) continue;
+    const isOwn = own.has(k.id);
+    const isSpread = (k.spread?.among ?? []).includes(character.id);
+    const isCommon = isCommonKnowledge(k) && !doesNotKnow.has(k.id);
+    if (!isOwn && !isSpread && !isCommon) continue;
+    const acts = isOwn ? [] : isCommon ? [...(commonActs(k) ?? [])].sort() : [];
+    expected.set(k.id, acts);
+  }
+
+  const sheetById = new Set<string>();
+  for (const [i, entry] of sheetKnowledge.entries()) {
+    if (!entry.id || !Object.hasOwn(knowledgeById, entry.id)) continue;
+    sheetById.add(entry.id);
+    const expectedActs = expected.get(entry.id);
+    if (expectedActs === undefined) {
+      file
+        .get('knowledge')
+        .get(i)
+        .get('id')
+        .problem(`"${entry.id}" is not knowledge "${characterId}" can give in content/knowledge.json and content/characters.json`);
+      continue;
+    }
+    if (knowledgeActsValid[i]) {
+      const actualActs = [...new Set(entry.acts ?? [])].sort();
+      if (!sameValue(actualActs, expectedActs)) {
+        file
+          .get('knowledge')
+          .get(i)
+          .get('acts')
+          .problem(`does not match common-knowledge acts for "${entry.id}" in content/knowledge.json`);
+      }
+    }
+  }
+
+  if (knowledgeIdsValid) {
+    for (const expectedId of expected.keys()) {
+      if (!sheetById.has(expectedId)) {
+        file.get('knowledge').problem(`is missing knowledge "${expectedId}" from content/knowledge.json`);
+      }
     }
   }
 }

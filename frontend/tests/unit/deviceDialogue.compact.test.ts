@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AiLabApi, LabEvaluateRequest, LabPromptRequest } from '../../src/services/aiLabApi';
+import { AiLabApi, type LabEvaluateRequest, type LabPromptRequest } from '../../src/services/aiLabApi';
 import { type DialogueModelProvider, type ToolDefinition, parseDeviceOutput } from '../../src/services/aiProvider';
 import { DeviceDialogue } from '../../src/services/deviceDialogue';
 import type { BackendDialogue } from '../../src/services/dialogue';
@@ -116,5 +116,75 @@ describe('DeviceDialogue compact prompt mode & structured device output', () => 
       { text: 'Look at this.', kind: 'show', item: 'Guitar' },
       { text: 'See ya.', kind: 'leave' },
     ]);
+  });
+
+  it('AiLabApi prompt and evaluate strip unknown prompt plan ids and retry once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bodies: Record<string, unknown>[] = [];
+    let attempt = 0;
+    const api = new AiLabApi({
+      base: '',
+      headers: () => ({ Authorization: 'Bearer dev' }),
+      fetch: async (url, init) => {
+        bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        attempt += 1;
+        if (attempt === 1 || attempt === 3) {
+          return new Response(
+            JSON.stringify({
+              detail: { message: 'unknown ids', unknown: { situation: ['22222222'] } },
+            }),
+            { status: 400 },
+          );
+        }
+        if (String(url).endsWith('/dialogue/prompt')) {
+          return new Response(
+            JSON.stringify({ messages: [], tools: [], offered: [], opening: false, done: false }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            parsed: true,
+            outcome: { line: 'Hi.', options: [], ended: false },
+            fired: [],
+            rejected_tool_calls: [],
+            offered: [],
+            opening: false,
+            history: [],
+          }),
+          { status: 200 },
+        );
+      },
+    });
+    const req: LabPromptRequest = {
+      character: 'bartender',
+      reply: 'Hi.',
+      carrying: [],
+      history: [],
+      state: {
+        act: '1',
+        carrying: [],
+        picked_up: [],
+        gathered: [],
+        visited: [],
+        flags: {},
+        goals: [],
+        stats: {},
+        world: 'street',
+        shown: [],
+        fired: [],
+        spent: [],
+        pending: [],
+        story: { active: [], reached: [], carrying: [] },
+        plan: { says: [], situation: ['11111111', '22222222'] },
+      },
+    };
+    await api.prompt(req);
+    await api.evaluate({ ...req, raw_text: '{"line":"Hi.","options":[]}', tool_calls: [] });
+    expect(bodies).toHaveLength(4);
+    expect((bodies[1]?.state as { plan?: { situation?: string[] } }).plan?.situation).toEqual(['11111111']);
+    expect((bodies[3]?.state as { plan?: { situation?: string[] } }).plan?.situation).toEqual(['11111111']);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
   });
 });

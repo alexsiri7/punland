@@ -6,7 +6,7 @@
 import type { DialogueTurn, GameFacts } from '../domain';
 import { apiBase } from './api';
 import { authHeaders } from './auth';
-import { BackendDialogue } from './dialogue';
+import { BackendDialogue, postWithUnknownRetry } from './dialogue';
 import type { ChatMessage, RawToolCall, ToolDefinition } from './aiProvider';
 
 export interface HistoryEntry {
@@ -90,10 +90,13 @@ export class AiLabApi {
   }
 
   async prompt(req: LabPromptRequest): Promise<LabPromptResponse> {
-    const res = await this.fetchFn(`${this.base}/dialogue/prompt`, {
-      method: 'POST',
+    const res = await postWithUnknownRetry({
+      fetch: this.fetchFn,
+      url: `${this.base}/dialogue/prompt`,
       headers: { 'Content-Type': 'application/json', ...this.headers() },
-      body: JSON.stringify(req),
+      makeBody: (current) => (current ? { ...req, state: current } : req),
+      facts: req.state,
+      character: req.character,
     });
     if (!res.ok) {
       throw new Error(await readErrorDetail(res, 'Failed to build prompt'));
@@ -102,10 +105,13 @@ export class AiLabApi {
   }
 
   async evaluate(req: LabEvaluateRequest): Promise<LabEvaluateResponse> {
-    const res = await this.fetchFn(`${this.base}/dialogue/evaluate`, {
-      method: 'POST',
+    const res = await postWithUnknownRetry({
+      fetch: this.fetchFn,
+      url: `${this.base}/dialogue/evaluate`,
       headers: { 'Content-Type': 'application/json', ...this.headers() },
-      body: JSON.stringify(req),
+      makeBody: (current) => (current ? { ...req, state: current } : req),
+      facts: req.state,
+      character: req.character,
     });
     if (!res.ok) {
       throw new Error(await readErrorDetail(res, 'Failed to evaluate device reply'));

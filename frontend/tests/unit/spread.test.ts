@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameEvent, type GameState, gameFacts, type Knowledge, newGame, spreadOf } from '../../src/domain';
-import { apply, canGive, type Command, offers, openQuestions, referrals, referredTo, whereIs } from '../../src/rules';
+import { apply, canGive, type Command, offers, openQuestions, referrals, referredTo, toldKnowledge, whereIs } from '../../src/rules';
 import { files } from './fixtures/content';
 
 // Knowledge spread around town (schema 1.58, docs/CONVERSATIONS.md "Knowledge spread around town"):
@@ -141,6 +141,15 @@ describe('knowledge spread around town', () => {
     expect(gameFacts(c, state, [], [], { character: 'busker' })).toMatchObject({ holds: ['mayor-office'] });
     expect(gameFacts(c, state, [], [], { character: 'bartender' })).toMatchObject({ refers: [{ knowledge: 'mayor-office', to: 'busker' }] });
     expect(gameFacts(c, state)).not.toHaveProperty('holds');
+  });
+
+  it('still tells a non-holder in spread.among that the cat already knows the item', () => {
+    const c = given();
+    const state = { ...townWhere(c, 'busker'), known: ['mayor-office' as never] };
+    expect(canGive(c, 'bartender', item(c), state.act, state)).toBe(false);
+    expect(toldKnowledge(c, state, 'bartender')).toEqual(['mayor-office']);
+    expect(toldKnowledge(c, state, 'busker')).toEqual(['mayor-office']);
+    expect(toldKnowledge(c, state, 'outsider')).toEqual([]);
   });
 
   it('refuses a spread that is common, counts out of range, a refer without {name}, or a stranger', () => {

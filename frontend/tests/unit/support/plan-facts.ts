@@ -1,3 +1,4 @@
+import { sheetConditions } from '../../../src/content/sheets';
 import {
   type Act,
   type ActId,
@@ -24,8 +25,6 @@ import {
   type RankingId,
   type RoomId,
   type Says,
-  SHEET_CONDITION_LISTS,
-  type SheetConditionList,
   type SheetConditions,
   type Stamp,
   type StatId,
@@ -181,7 +180,7 @@ function loadStory(storyDir: string): LoadedStory {
   for (const c of charsData.characters ?? []) characters[c.id] = c;
 
   const sheets: Record<string, RawSheet> = {};
-  const sheetConditions: Record<string, SheetConditions> = {};
+  const sheetConds: Record<string, SheetConditions> = {};
   const charsDir = path.join(storyDir, 'characters');
   if (fs.existsSync(charsDir)) {
     for (const file of fs.readdirSync(charsDir).sort()) {
@@ -189,18 +188,8 @@ function loadStory(storyDir: string): LoadedStory {
       const id = file.slice(0, -5);
       const sheet = readJson<RawSheet>(path.join(charsDir, file));
       sheets[id] = sheet;
-      const conds: Partial<Record<SheetConditionList, readonly (readonly Condition[])[]>> = {};
-      let any = false;
-      for (const list of SHEET_CONDITION_LISTS) {
-        const whens = (sheet[list] ?? [])
-          .map((e) => e.when ?? [])
-          .filter((w) => w.length > 0);
-        if (whens.length > 0) {
-          conds[list] = whens;
-          any = true;
-        }
-      }
-      if (any) sheetConditions[id] = conds;
+      const conds = sheetConditions(sheet as never);
+      if (conds) sheetConds[id] = conds;
     }
   }
 
@@ -209,7 +198,7 @@ function loadStory(storyDir: string): LoadedStory {
     characters,
     says: saysData.says ?? [],
     sheets,
-    sheetConditions,
+    sheetConditions: sheetConds,
   };
   storyCache.set(storyDir, loaded);
   return loaded;

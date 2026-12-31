@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type ContentFiles, loadContent, readContent, SHEETS_FILE, SUPPORTED_SCHEMA, validateContent } from '../../../src/content';
-import { sameConditions } from '../../../src/content/sheets';
-import { SHEET_CONDITION_LISTS } from '../../../src/domain';
+import { sameConditions, sheetConditions } from '../../../src/content/sheets';
+import { commonActs, isCommonKnowledge } from '../../../src/domain';
 import { contentFiles } from './files';
 
 // Character sheet validation (#524): every packaged backend sheet's `when`s are parsed by
@@ -87,23 +87,42 @@ describe('packaged character sheets', () => {
     }
   });
 
-  it('matches frontend/src/content/sheets.json (regenerate with node scripts/story-sync.mjs --sheets)', () => {
-    const expected: Record<string, Record<string, unknown[]>> = {};
+  it('matches frontend/src/content/sheets.json (regenerate with npx vitest run tests/unit/content/sheets.test.ts -u)', async () => {
+    const expected: Record<string, unknown> = {};
     for (const path of Object.keys(packagedSheets).sort()) {
       const id = path.replace(/^characters\/(.+)\.json$/, '$1');
-      const sheet = packagedSheets[path] as Json;
-      const conds: Record<string, unknown[]> = {};
-      for (const list of SHEET_CONDITION_LISTS) {
-        const entries = (sheet[list] ?? []) as { when?: unknown[] }[];
-        const whens = entries.map((e) => e.when ?? []).filter((w) => w.length > 0);
-        if (whens.length > 0) conds[list] = whens;
-      }
-      if (Object.keys(conds).length > 0) expected[id] = conds;
+      const conds = sheetConditions(packagedSheets[path] as never);
+      if (conds) expected[id] = conds;
     }
-    expect(
-      contentFiles[SHEETS_FILE],
-      'frontend/src/content/sheets.json is out of date; run `node scripts/story-sync.mjs --sheets`',
-    ).toEqual(expected);
+    await expect(`${JSON.stringify(expected, null, 2)}\n`).toMatchFileSnapshot('../../../src/content/sheets.json');
+  });
+
+  it('have the knowledge ids and acts of knowledge.json and characters.json', () => {
+    const content = loadContent(contentFiles);
+    for (const [path, raw] of Object.entries(packagedSheets)) {
+      const id = path.replace(/^characters\/(.+)\.json$/, '$1');
+      const character = content.characters[id]!;
+      const own = new Set<string>(character.knows ?? []);
+      const doesNotKnow = new Set<string>(character.doesNotKnow ?? []);
+      const expected = Object.values(content.knowledge)
+        .filter(
+          (k) =>
+            k.answers.length > 0 &&
+            (own.has(k.id) ||
+              (k.spread?.among ?? []).includes(character.id) ||
+              (isCommonKnowledge(k) && !doesNotKnow.has(k.id))),
+        )
+        .map((k) => ({
+          id: k.id,
+          acts: own.has(k.id) ? [] : isCommonKnowledge(k) && !doesNotKnow.has(k.id) ? [...(commonActs(k) ?? [])].sort() : [],
+        }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const sheet = raw as { knowledge?: { id: string; acts?: string[] }[] };
+      const actual = (sheet.knowledge ?? [])
+        .map((k) => ({ id: k.id, acts: [...new Set(k.acts ?? [])].sort() }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+      expect(actual, `${id} knowledge`).toEqual(expected);
+    }
   });
 
   it('validates content/sheets.json and lets characters/<id>.json override it', () => {
@@ -542,6 +561,47 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       { file: 'characters/cop.json', field: 'knowsText[0].text', message: 'is empty' },
       { file: 'characters/cop.json', field: 'mustNotReveal[0].text', message: 'is missing' },
       { file: 'characters/cop.json', field: 'knowledge[0].acts[0]', message: '"99" is not a known act' },
+    ]);
+  });
+
+  it('refuses sheet knowledge ids or acts that disagree with knowledge.json and characters.json', () => {
+    const wrongActs = withEdit('characters/cop.json', (sheet) => {
+      sheet.knowledge[0].acts = ['2'];
+    });
+    expect(validateContent(wrongActs)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge[0].acts',
+        message: 'does not match common-knowledge acts for "shop-strings" in content/knowledge.json',
+      },
+    ]);
+
+    const missingKnowledge = withEdit('characters/cop.json', (sheet) => {
+      sheet.knowledge.shift();
+    });
+    expect(validateContent(missingKnowledge)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge',
+        message: 'is missing knowledge "shop-strings" from content/knowledge.json',
+      },
+    ]);
+
+    const extraKnowledge = withEdit('characters/bartender.json', (sheet) => {
+      sheet.knowledge.push({
+        id: 'crows-pub',
+        answers: ['where-musicians'],
+        fact: 'Not hers.',
+        line: 'Not hers.',
+        own: true,
+      });
+    });
+    expect(validateContent(extraKnowledge)).toEqual([
+      {
+        file: 'characters/bartender.json',
+        field: `knowledge[${(allFiles['characters/bartender.json'] as { knowledge: unknown[] }).knowledge.length}].id`,
+        message: '"crows-pub" is not knowledge "bartender" can give in content/knowledge.json and content/characters.json',
+      },
     ]);
   });
 

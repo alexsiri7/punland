@@ -32,7 +32,8 @@ export interface DialogueOptions {
   game: string | null;
   /**
    * A game played straight from Annie (the dev site): the backend reads its character sheets from
-   * Annie's export with this token, so a conversation plays the author's latest saved sheet.
+   * Annie's export with this token, so a conversation plays the author's latest saved sheet text
+   * (changed, added or removed conditions need a reload).
    */
   annie?: { project: string; token: string };
   base: string;
@@ -262,10 +263,7 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
           triggersChanged = true;
           continue;
         }
-        if (
-          trigger.not_yet !== undefined &&
-          (badNotYet.has(trigger.not_yet) || badNotYet.has(`${trigger.id}:${trigger.not_yet}`))
-        ) {
+        if (trigger.not_yet !== undefined && badNotYet.has(`${trigger.id}:${trigger.not_yet}`)) {
           const { not_yet: _, ...rest } = trigger;
           updated.push(rest);
           triggersChanged = true;
@@ -280,12 +278,7 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
     }
     if (copy.hints?.length && unknown.hints?.length) {
       const badHints = new Set(unknown.hints);
-      const filtered = copy.hints.filter(
-        (h) =>
-          !badHints.has(h.id) &&
-          !(h.deal !== undefined && badHints.has(h.deal)) &&
-          !badHints.has(`${h.deal ?? h.id}:${h.step}`),
-      );
+      const filtered = copy.hints.filter((h) => !badHints.has(`${h.deal ?? h.id}:${h.step}`));
       if (filtered.length !== copy.hints.length) {
         copy.hints = filtered;
         changed = true;
@@ -311,10 +304,7 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
         dealsChanged = true;
         continue;
       }
-      if (
-        deal.not_yet !== undefined &&
-        (badDealNotYet.has(deal.not_yet) || badDealNotYet.has(`${deal.id}:${deal.not_yet}`))
-      ) {
+      if (deal.not_yet !== undefined && badDealNotYet.has(`${deal.id}:${deal.not_yet}`)) {
         const { not_yet: _, ...rest } = deal;
         updated.push(rest);
         dealsChanged = true;
@@ -336,6 +326,36 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
   };
 }
 
+/**
+ * Posts a JSON request carrying `facts` and retries once after stripping any ids reported in an
+ * HTTP 400 `detail.unknown` response, so a deploy or live-sheet skew degrades gracefully.
+ */
+export async function postWithUnknownRetry(options: {
+  fetch: typeof globalThis.fetch;
+  url: string;
+  headers: Record<string, string>;
+  makeBody: (facts: GameFacts | undefined) => unknown;
+  facts: GameFacts | undefined;
+  character?: string;
+  signal?: AbortSignal;
+}): Promise<Response> {
+  const send = (current: GameFacts | undefined) =>
+    options.fetch(options.url, {
+      method: 'POST',
+      headers: options.headers,
+      body: JSON.stringify(options.makeBody(current)),
+      ...(options.signal !== undefined && { signal: options.signal }),
+    });
+  const res = await send(options.facts);
+  if (res.status !== 400 || !options.facts) return res;
+  const unknown = await readUnknownIds(res);
+  if (!unknown) return res;
+  const stripped = stripUnknownIds(options.facts, unknown, options.character);
+  if (!stripped) return res;
+  console.warn('Retrying request after stripping unknown prompt plan ids:', unknown);
+  return send(stripped);
+}
+
 export class BackendDialogue {
   private readonly options: DialogueOptions;
 
@@ -349,7 +369,7 @@ export class BackendDialogue {
     };
   }
 
-  private async postWithUnknownRetry(
+  private postWithUnknownRetry(
     url: string,
     headers: Record<string, string>,
     makeBody: (facts: GameFacts | undefined) => Record<string, unknown>,
@@ -357,21 +377,15 @@ export class BackendDialogue {
     character?: string,
     signal?: AbortSignal,
   ): Promise<Response> {
-    const send = (current: GameFacts | undefined) =>
-      this.options.fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(makeBody(current)),
-        ...(signal !== undefined && { signal }),
-      });
-    const res = await send(facts);
-    if (res.status !== 400 || !facts) return res;
-    const unknown = await readUnknownIds(res);
-    if (!unknown) return res;
-    const stripped = stripUnknownIds(facts, unknown, character);
-    if (!stripped) return res;
-    console.warn('Retrying request after stripping unknown prompt plan ids:', unknown);
-    return send(stripped);
+    return postWithUnknownRetry({
+      fetch: this.options.fetch,
+      url,
+      headers,
+      makeBody,
+      facts,
+      ...(character !== undefined && { character }),
+      ...(signal !== undefined && { signal }),
+    });
   }
 
   /**
