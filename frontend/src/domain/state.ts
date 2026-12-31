@@ -271,6 +271,12 @@ export interface GameState {
    */
   choosing?: { conversation: string; node: string; effects: Effect[]; hotspot: string | null; play?: PlayMode };
   /**
+   * Normalized lines and choice keys the player has already spoken or picked in the current
+   * `converse` chat (including a leading `{ say, to }` line): non-leaving choice options matching
+   * one are hidden until the chat ends so the player is never offered a line they just said. Not saved.
+   */
+  saidInChat?: readonly string[];
+  /**
    * A ranking's chart, open (`showRanking`, a board's look): its places as they were when it opened,
    * and the effects that wait for it to close. Nothing else takes input meanwhile. Not saved.
    */

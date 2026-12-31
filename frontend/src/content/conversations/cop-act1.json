@@ -38,17 +38,6 @@
           "next": "mark-map-branch"
         },
         {
-          "text": "I'm Paws Anka, and I want to be a star!",
-          "when": [
-            {
-              "not": {
-                "flag": "crows-marked"
-              }
-            }
-          ],
-          "next": "star-reply"
-        },
-        {
           "text": "Are you a long-standing citizen?",
           "when": [
             {
@@ -231,13 +220,10 @@
     },
     {
       "id": "no-map-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Which one?",
-          "next": "no-map-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Which one?",
+      "next": "no-map-2"
     },
     {
       "id": "no-map-2",
@@ -248,13 +234,10 @@
     },
     {
       "id": "no-map-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "But you're a police officer.",
-          "next": "no-map-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "But you're a police officer.",
+      "next": "no-map-3"
     },
     {
       "id": "no-map-3",
@@ -272,23 +255,17 @@
     },
     {
       "id": "has-map-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "You could just put an X.",
-          "next": "has-map-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "You could just put an X.",
+      "next": "has-map-2"
     },
     {
       "id": "has-map-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "The middle one looks like a pigeon.",
-          "next": "has-map-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "The middle one looks like a pigeon.",
+      "next": "has-map-3"
     },
     {
       "id": "has-map-2",
@@ -361,13 +338,10 @@
     },
     {
       "id": "long-standing-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "What happened to it?",
-          "next": "long-standing-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "What happened to it?",
+      "next": "long-standing-3"
     },
     {
       "id": "long-standing-3",

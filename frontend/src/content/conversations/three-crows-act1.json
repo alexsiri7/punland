@@ -155,13 +155,10 @@
     },
     {
       "id": "fm-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Can I play downstairs?",
-          "next": "fm-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Can I play downstairs?",
+      "next": "fm-2"
     },
     {
       "id": "fm-2",
@@ -179,13 +176,10 @@
     },
     {
       "id": "fm-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Who are the three of you?",
-          "next": "fm-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Who are the three of you?",
+      "next": "fm-4"
     },
     {
       "id": "fm-4",
@@ -288,13 +282,10 @@
     },
     {
       "id": "fm-c4",
-      "type": "choice",
-      "options": [
-        {
-          "text": "So I need three yeses.",
-          "next": "fm-10"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "So I need three yeses.",
+      "next": "fm-10"
     },
     {
       "id": "fm-10",
@@ -305,13 +296,10 @@
     },
     {
       "id": "fm-c5",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Is that one of them?",
-          "next": "fm-11"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Is that one of them?",
+      "next": "fm-11"
     },
     {
       "id": "fm-11",
@@ -345,13 +333,10 @@
     },
     {
       "id": "ask-sheryl-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Yes. It's broken.",
-          "next": "ask-sheryl-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Yes. It's broken.",
+      "next": "ask-sheryl-2"
     },
     {
       "id": "ask-sheryl-2",
@@ -362,13 +347,10 @@
     },
     {
       "id": "ask-sheryl-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I can hold it.",
-          "next": "ask-sheryl-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I can hold it.",
+      "next": "ask-sheryl-3"
     },
     {
       "id": "ask-sheryl-3",
@@ -410,13 +392,10 @@
     },
     {
       "id": "ask-sheryl-c4",
-      "type": "choice",
-      "options": [
-        {
-          "text": "What were they like?",
-          "next": "ask-sheryl-5"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "What were they like?",
+      "next": "ask-sheryl-5"
     },
     {
       "id": "ask-sheryl-5",
@@ -454,13 +433,10 @@
     },
     {
       "id": "ask-edgar-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "A song from the radio. I know all of it.",
-          "next": "ask-edgar-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "A song from the radio. I know all of it.",
+      "next": "ask-edgar-2"
     },
     {
       "id": "ask-edgar-2",
@@ -471,13 +447,10 @@
     },
     {
       "id": "ask-edgar-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "What should I play instead?",
-          "next": "ask-edgar-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "What should I play instead?",
+      "next": "ask-edgar-3"
     },
     {
       "id": "ask-edgar-3",
@@ -498,13 +471,10 @@
     },
     {
       "id": "ask-edgar-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I don't have one yet.",
-          "next": "ask-edgar-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I don't have one yet.",
+      "next": "ask-edgar-4"
     },
     {
       "id": "ask-edgar-4",
@@ -542,13 +512,10 @@
     },
     {
       "id": "ask-russell-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I'm from Literal Village.",
-          "next": "ask-russell-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I'm from Literal Village.",
+      "next": "ask-russell-2"
     },
     {
       "id": "ask-russell-2",
@@ -559,13 +526,10 @@
     },
     {
       "id": "ask-russell-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Could Sheryl do it?",
-          "next": "ask-russell-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Could Sheryl do it?",
+      "next": "ask-russell-3"
     },
     {
       "id": "ask-russell-3",
@@ -590,13 +554,10 @@
     },
     {
       "id": "ask-russell-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Who should I ask, then?",
-          "next": "ask-russell-6"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Who should I ask, then?",
+      "next": "ask-russell-6"
     },
     {
       "id": "ask-russell-6",
@@ -661,13 +622,10 @@
     },
     {
       "id": "ret-guitar-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "No, thank you. There's a wall.",
-          "next": "ret-guitar-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "No, thank you. There's a wall.",
+      "next": "ret-guitar-4"
     },
     {
       "id": "ret-guitar-4",
@@ -685,13 +643,10 @@
     },
     {
       "id": "ret-song-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I did.",
-          "next": "ret-song-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I did.",
+      "next": "ret-song-2"
     },
     {
       "id": "ret-song-2",
@@ -702,13 +657,10 @@
     },
     {
       "id": "ret-song-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Where?",
-          "next": "ret-song-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Where?",
+      "next": "ret-song-3"
     },
     {
       "id": "ret-song-3",
@@ -732,13 +684,10 @@
     },
     {
       "id": "ret-song-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I had a sandwich.",
-          "next": "ret-song-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I had a sandwich.",
+      "next": "ret-song-4"
     },
     {
       "id": "ret-song-4",
@@ -756,13 +705,10 @@
     },
     {
       "id": "ret-seal-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "The Mayor. That's her seal.",
-          "next": "ret-seal-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "The Mayor. That's her seal.",
+      "next": "ret-seal-2"
     },
     {
       "id": "ret-seal-2",
@@ -773,13 +719,10 @@
     },
     {
       "id": "ret-seal-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "She asked me to spell your name.",
-          "next": "ret-seal-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "She asked me to spell your name.",
+      "next": "ret-seal-3"
     },
     {
       "id": "ret-seal-3",
@@ -803,13 +746,10 @@
     },
     {
       "id": "ret-seal-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "No, I'd like to stay.",
-          "next": "ret-seal-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "No, I'd like to stay.",
+      "next": "ret-seal-4"
     },
     {
       "id": "ret-seal-4",

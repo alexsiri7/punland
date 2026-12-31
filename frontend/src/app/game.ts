@@ -237,7 +237,7 @@ export async function playGame(
   begin: Begin = {},
   /** Dev mode's store, where there is a dev mode (app/dev.ts). */
   devStore?: DevStore,
-  /** The Settings menu's Character AI choice (app/characterAi.ts). */
+  /** The Character AI store (when set to OFFLINE_CHATS, all chats run deterministically without AI). */
   characterAi?: CharacterAiStore,
   /** Sends the player's feedback from the Settings menu (app/telemetry.ts); none in drafts. */
   feedback?: FeedbackSender,
@@ -529,8 +529,8 @@ export async function playGame(
     animation.conversationLeft();
     shots.conversationLeft();
   };
-  // Settings > Character AI "Offline": the characters' written chats instead of the AI.
-  // Dev mode's step back undoes chats too, on the backend as well (app/chatUndo.ts).
+  // All real-game chats run deterministically from written trees/chats (OFFLINE_CHATS);
+  // unit tests passing no characterAi still exercise mock DialogueBackends.
   const undo = devStore ? undoable(dialogue) : null;
   const heard = keptHeard(safeLocalStorage(), session.state.weekSeed);
   const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
@@ -585,7 +585,7 @@ export async function playGame(
     picturesOf,
     devStore,
     sound,
-    characterAi,
+    undefined,
     feedback,
     playLog,
   );

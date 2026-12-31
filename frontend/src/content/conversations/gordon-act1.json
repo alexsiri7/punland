@@ -149,13 +149,10 @@
     },
     {
       "id": "g-brief-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I've watched it happen.",
-          "next": "g-brief-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I've watched it happen.",
+      "next": "g-brief-2"
     },
     {
       "id": "g-brief-2",
@@ -166,13 +163,10 @@
     },
     {
       "id": "g-brief-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "How will I know if it's proper?",
-          "next": "g-brief-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "How will I know if it's proper?",
+      "next": "g-brief-3"
     },
     {
       "id": "g-brief-3",
@@ -183,13 +177,10 @@
     },
     {
       "id": "g-brief-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "It's already very greasy.",
-          "next": "g-brief-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "It's already very greasy.",
+      "next": "g-brief-4"
     },
     {
       "id": "g-brief-4",
@@ -227,13 +218,10 @@
     },
     {
       "id": "g-pan-return-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "The pan. That's where it happened.",
-          "next": "g-pan-return-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "The pan. That's where it happened.",
+      "next": "g-pan-return-2"
     },
     {
       "id": "g-pan-return-2",
@@ -244,13 +232,10 @@
     },
     {
       "id": "g-pan-return-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Yes.",
-          "next": "g-pan-return-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Yes.",
+      "next": "g-pan-return-3"
     },
     {
       "id": "g-pan-return-3",
@@ -261,13 +246,10 @@
     },
     {
       "id": "g-pan-return-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "No. I moved out quite early.",
-          "next": "g-pan-return-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "No. I moved out quite early.",
+      "next": "g-pan-return-4"
     },
     {
       "id": "g-pan-return-4",
@@ -296,13 +278,10 @@
     },
     {
       "id": "g-plate-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "With my cleanest paw.",
-          "next": "g-plate-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "With my cleanest paw.",
+      "next": "g-plate-2"
     },
     {
       "id": "g-plate-2",
@@ -320,13 +299,10 @@
     },
     {
       "id": "g-plate-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Is that a bad oh?",
-          "next": "g-plate-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Is that a bad oh?",
+      "next": "g-plate-4"
     },
     {
       "id": "g-plate-4",
@@ -337,13 +313,10 @@
     },
     {
       "id": "g-plate-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I didn't put air in.",
-          "next": "g-plate-5"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I didn't put air in.",
+      "next": "g-plate-5"
     },
     {
       "id": "g-plate-5",
@@ -368,13 +341,10 @@
     },
     {
       "id": "g-plate-c4",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Are you all right?",
-          "next": "g-plate-8"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Are you all right?",
+      "next": "g-plate-8"
     },
     {
       "id": "g-plate-8",
@@ -385,13 +355,10 @@
     },
     {
       "id": "g-plate-c5",
-      "type": "choice",
-      "options": [
-        {
-          "text": "It's gone a bit cold, actually.",
-          "next": "g-plate-9"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "It's gone a bit cold, actually.",
+      "next": "g-plate-9"
     },
     {
       "id": "g-plate-9",
@@ -402,13 +369,10 @@
     },
     {
       "id": "g-plate-c6",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Mostly in order.",
-          "next": "g-plate-10"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Mostly in order.",
+      "next": "g-plate-10"
     },
     {
       "id": "g-plate-10",
@@ -432,13 +396,10 @@
     },
     {
       "id": "g-plate-c7",
-      "type": "choice",
-      "options": [
-        {
-          "text": "What did I do to it?",
-          "next": "g-plate-11"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "What did I do to it?",
+      "next": "g-plate-11"
     },
     {
       "id": "g-plate-11",

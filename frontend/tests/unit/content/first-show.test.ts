@@ -222,8 +222,8 @@ describe('the first show and the three crows', () => {
       'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
       'Russell Caw, shown the approval': { first: ['sheryl', 'edgar'], last: yes.russell! },
       'Sheryl Caw, in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), pick('ret-guitar-1')] },
-      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), pick('ret-song-1'), pick('ret-song-2'), pick('ret-song-3')] },
-      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), pick('ret-seal-1'), pick('ret-seal-2'), pick('ret-seal-3')] },
+      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), pick('ret-song-1')] },
+      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), pick('ret-seal-1')] },
     };
     for (const [how, { first, last }] of Object.entries(lastYes)) {
       it(`by ${how}`, () => {

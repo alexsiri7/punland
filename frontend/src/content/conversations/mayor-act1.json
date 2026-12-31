@@ -118,13 +118,10 @@
     },
     {
       "id": "m-chairs-c4",
-      "type": "choice",
-      "options": [
-        {
-          "text": "What time do you finish?",
-          "next": "m-chairs-5"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "What time do you finish?",
+      "next": "m-chairs-5"
     },
     {
       "id": "m-chairs-5",
@@ -184,13 +181,10 @@
     },
     {
       "id": "m-stand-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I got here this week.",
-          "next": "m-stand-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I got here this week.",
+      "next": "m-stand-4"
     },
     {
       "id": "m-stand-4",
@@ -239,13 +233,10 @@
     },
     {
       "id": "m-key-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "No. There's only room for the bed.",
-          "next": "m-key-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "No. There's only room for the bed.",
+      "next": "m-key-2"
     },
     {
       "id": "m-key-2",
@@ -256,13 +247,10 @@
     },
     {
       "id": "m-key-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "How did you know my name?",
-          "next": "m-key-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "How did you know my name?",
+      "next": "m-key-3"
     },
     {
       "id": "m-key-3",
@@ -293,13 +281,10 @@
     },
     {
       "id": "m-key-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "There's a seal on it. He looks pleased.",
-          "next": "m-key-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "There's a seal on it. He looks pleased.",
+      "next": "m-key-4"
     },
     {
       "id": "m-key-4",

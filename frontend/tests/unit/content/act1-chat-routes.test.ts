@@ -43,7 +43,7 @@ describe("Gordon's chat", () => {
   it('sends the omelette in the pan back for a plate', () => {
     const { state } = play(cooking(['omelette-pan']), [
       activate('gordon-ram-sey'),
-      ...picks(['g-pan-return-1', 'g-pan-return-2', 'g-pan-return-3', 'g-pan-return-4']),
+      ...picks(['g-pan-return-1']),
     ]);
     expect(state.flags['gordon-demanded-plate']).toBe(true);
     expect(state.goals).not.toContain('cook-for-chef');
@@ -53,7 +53,7 @@ describe("Gordon's chat", () => {
   it('takes the plated omelette once the whole chat is said, and does not open again after the cutscene', () => {
     const { state, events } = play(cooking(['herb-omelette']), [
       activate('gordon-ram-sey'),
-      ...picks(['g-plate-1', 'g-plate-2', 'g-plate-4', 'g-plate-5', 'g-plate-8', 'g-plate-9', 'g-plate-10', 'g-plate-11']),
+      ...picks(['g-plate-1']),
     ]);
     expect(state.goals).toContain('cook-for-chef');
     expect(state.inventory.carried).not.toContain('herb-omelette');
