@@ -78,7 +78,7 @@ def test_postgres_connections_prepare_no_statements(monkeypatch: pytest.MonkeyPa
 
 def test_every_call_gives_its_connection_back(engine: sa.Engine) -> None:
     player = uuid.uuid4()
-    saves.store(engine, player, SAVE)
+    saves.upsert(engine, saves.saves, {"player_id": player, "game": SAVE})
     assert saves.load(engine, player) == SAVE
     assert saves.exists(engine, saves.saves, saves.saves.c.player_id == player)
     saves.usage(engine)

@@ -122,7 +122,7 @@ def test_deleting_my_data(client: TestClient, engine: sa.Engine) -> None:
 
 def test_a_game_from_before_sign_in(client: TestClient, engine: sa.Engine) -> None:
     # Requirement: Bringing a game from before sign-in ("Only the old id is left").
-    saves.store(engine, OLD, {"note": "old"})
+    saves.upsert(engine, saves.saves, {"player_id": OLD, "game": {"note": "old"}})
     talk(engine, OLD, "cop")
     me = signed_in(ME.sub)
     for body in ({"player": str(OLD)}, {"player": str(OLD), "game": {"note": "old"}}):

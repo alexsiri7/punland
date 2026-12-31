@@ -272,10 +272,6 @@ class StorageQuota:
                 self._usage = Usage(saves=self._usage.saves, bytes=self._usage.bytes + size)
 
 
-def store(engine: sa.Engine, player: uuid.UUID, game: dict[str, Any]) -> None:
-    upsert(engine, saves, {"player_id": player, "game": game})
-
-
 def clear(engine: sa.Engine, player: uuid.UUID) -> None:
     with engine.begin() as connection:
         connection.execute(sa.delete(saves).where(saves.c.player_id == player))
