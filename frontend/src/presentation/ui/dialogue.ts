@@ -621,7 +621,7 @@ export function createDialoguePanel(
       streamShown = 0;
     }
     const slot = mine ? said : line;
-    const other = !mine && by !== character && Object.hasOwn(session.content.characters, by);
+    const other = !mine && (groupParticipants !== null || by !== character) && Object.hasOwn(session.content.characters, by);
     slot.textContent = other ? `${nameOf(session.content, session.state, by)}: ${text}` : text;
     slot.dataset.by = by;
     slot.dataset.text = text;
@@ -647,6 +647,9 @@ export function createDialoguePanel(
   field.addEventListener('focus', keepInSight);
 
   let character = '';
+  // Multiple NPC speakers in a group conversation (shown together in the header & all labelled).
+  let groupParticipants: readonly string[] | null = null;
+  const groupTitle = (ids: readonly string[]) => ids.map((id) => nameOf(session.content, session.state, id)).join(' · ');
   // A cutscene's chat: its lines show here, with no replies to pick, until it ends.
   let scripted = false;
   // Whether the conversation has ended (only Leave remains).
@@ -1317,6 +1320,7 @@ export function createDialoguePanel(
         line.hidden = true;
       } else openingLine = undefined;
     } else close(true);
+    groupParticipants = null;
     character = id;
     const title = nameOf(session.content, session.state, id);
     name.textContent = title;
@@ -1335,19 +1339,20 @@ export function createDialoguePanel(
     if (mine !== undefined && item === undefined && openingLine === undefined) void reply(mine);
     else void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
-  const script = (id: string, started = false) => {
+  const script = (id: string, started = false, participants?: readonly string[]) => {
     const carried = carries(id);
     if (carried) carryOn();
     else close(started);
     scripted = true;
     editButton.hidden = !(on.editChat && on.canEditChat?.());
     character = id;
-    const title = nameOf(session.content, session.state, id);
+    groupParticipants = participants && participants.length > 1 ? participants : null;
+    const title = groupParticipants ? groupTitle(groupParticipants) : nameOf(session.content, session.state, id);
     name.textContent = title;
     panel.setAttribute('aria-label', title);
     // The character's colour for its name and lines, the player's for theirs.
     const colour = speakerColour(session.content, id);
-    name.style.color = colour;
+    name.style.color = groupParticipants ? PLAYER_COLOUR : colour;
     said.style.color = PLAYER_COLOUR;
     if (!carried) {
       line.style.color = colour;
@@ -1400,13 +1405,13 @@ export function createDialoguePanel(
       // which the cop answers): it opens the talk here, unless the drawer was up and has it already.
       const mine = lastMine?.character === event.character && !carries(event.character) ? lastMine.line : undefined;
       lastMine = null;
-      script(event.character, true);
+      script(event.character, true, event.participants);
       activeConversationId = session.state.choosing?.conversation;
       if (mine !== undefined) sayInDrawer(mine, 'player', true);
     }
     else if (event.type === 'named') {
-      if (event.character === character && !panel.hidden) {
-        const title = nameOf(session.content, session.state, event.character);
+      if (!panel.hidden && (event.character === character || groupParticipants?.includes(event.character))) {
+        const title = groupParticipants ? groupTitle(groupParticipants) : nameOf(session.content, session.state, event.character);
         name.textContent = title;
         panel.setAttribute('aria-label', title);
       }

@@ -728,19 +728,19 @@
       "target": {
         "entity": "sheryl-caw",
         "at": {
-          "x": 12.69,
-          "z": -1.91
+          "x": -0.722,
+          "z": -3.19
         },
         "pose": "sit",
-        "seat": "fireside_2",
+        "seat": "banquette-3",
         "orders": [
           "champagne-flute"
         ],
         "consumeMs": 90000
       },
       "walkTo": {
-        "x": 12.2,
-        "z": -1
+        "x": -0.72,
+        "z": -1.85
       },
       "interactions": [
         {
@@ -862,19 +862,19 @@
       "target": {
         "entity": "second-crow",
         "at": {
-          "x": -10.84,
-          "z": -3.14
+          "x": 0.013,
+          "z": -3.19
         },
         "pose": "sit",
-        "seat": "booth_4",
+        "seat": "banquette-4",
         "orders": [
           "pint"
         ],
         "consumeMs": 80000
       },
       "walkTo": {
-        "x": -10.7,
-        "z": -1.5
+        "x": 0.01,
+        "z": -1.85
       },
       "interactions": [
         {
@@ -1003,33 +1003,19 @@
       "target": {
         "entity": "third-crow",
         "at": {
-          "x": 1.92,
-          "z": -1.78
+          "x": -0.623,
+          "z": -2.527
         },
-        "patrol": {
-          "path": [
-            {
-              "x": 1.2,
-              "z": -0.6
-            },
-            {
-              "x": 0.6,
-              "z": -1.2
-            },
-            {
-              "at": {
-                "x": -0.05,
-                "z": -0.55
-              },
-              "seat": "stool-2"
-            }
-          ],
-          "pauseMs": 4200
-        }
+        "pose": "sit",
+        "seat": "stool-5",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 80000
       },
       "walkTo": {
-        "x": 1.75,
-        "z": -0.91
+        "x": -0.35,
+        "z": -1.85
       },
       "interactions": [
         {
@@ -6292,5 +6278,6 @@
       "minX": -9,
       "maxX": 9
     }
-  }
+  },
+  "description": "Warm, loud, and three crows sit together at a banquette table deciding who plays."
 }

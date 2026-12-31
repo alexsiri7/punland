@@ -197,8 +197,13 @@ describe('the model registry', () => {
     {
       point: "a stop on a character's rounds",
       edit: (rooms) => {
-        const crow = hotspotIn(rooms, 'pub', 'third-crow').target as { patrol: { path: unknown[] } };
-        crow.patrol.path[1] = { at: off(rooms, 'pub', 1010, 100), clip: 'use' };
+        const crow = hotspotIn(rooms, 'pub', 'third-crow').target as Record<string, unknown>;
+        delete crow.seat;
+        delete crow.pose;
+        crow.patrol = {
+          path: [{ x: 1.2, y: -0.6 }, { at: off(rooms, 'pub', 1010, 100), clip: 'use' }],
+          pauseMs: 4200,
+        };
       },
       file: 'pub',
       field: 'hotspots[id=third-crow].target.patrol.path[1].at',
