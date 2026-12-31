@@ -156,6 +156,12 @@ export function toggleLineSpeaker(conv: Conversation, nodeId: string): void {
   }
 }
 
+/** Sets a `line` node's speaker to `'player'` or any character id (for multi-character conversations). */
+export function setLineSpeaker(conv: Conversation, nodeId: string, speaker: CharacterId | 'player'): void {
+  const node = mutableNodes(conv)[nodeId];
+  if (node?.type === 'line') node.speaker = speaker;
+}
+
 /** Inserts a new `line` node immediately after `afterNodeId`, preserving its outgoing `next`. */
 export function addLineAfter(
   conv: Conversation,
@@ -170,6 +176,69 @@ export function addLineAfter(
   nodes[id] = { id, type: 'line', speaker, text, next: prev.next };
   prev.next = id;
   return id;
+}
+
+/**
+ * Reorders a linear `line`/`action` node within a Beat-Card by moving `fromNodeId` before or after `toNodeId`.
+ * Re-links `next` pointers cleanly and updates `conv.entry` + incoming references if the card's head node changes.
+ * Returns the card's (possibly new) head node ID, or null if no change was made.
+ */
+export function reorderCardLine(
+  conv: Conversation,
+  cardNodeIds: readonly string[],
+  fromNodeId: string,
+  toNodeId: string,
+  position: 'before' | 'after' = 'before',
+): string | null {
+  if (fromNodeId === toNodeId) return null;
+  const nodes = mutableNodes(conv);
+  const chain: string[] = [];
+  for (const nid of cardNodeIds) {
+    const n = nodes[nid];
+    if (!n || (n.type !== 'line' && n.type !== 'action')) break;
+    chain.push(nid);
+  }
+  const fromIdx = chain.indexOf(fromNodeId);
+  const toIdx = chain.indexOf(toNodeId);
+  if (fromIdx < 0 || toIdx < 0) return null;
+
+  const oldHead = chain[0]!;
+  const tailNode = nodes[chain.at(-1)!] as Extract<DialogueNode, { type: 'line' | 'action' }>;
+  const tailNext = tailNode.next;
+
+  const reordered = [...chain];
+  const [moved] = reordered.splice(fromIdx, 1);
+  let insertAt = reordered.indexOf(toNodeId);
+  if (position === 'after') insertAt += 1;
+  reordered.splice(insertAt, 0, moved!);
+
+  if (reordered.every((id, i) => id === chain[i])) return null;
+
+  const newHead = reordered[0]!;
+  const inChain = new Set(reordered);
+
+  for (let i = 0; i < reordered.length; i++) {
+    const n = nodes[reordered[i]!] as Extract<DialogueNode, { type: 'line' | 'action' }>;
+    n.next = i + 1 < reordered.length ? reordered[i + 1]! : tailNext === oldHead ? newHead : tailNext;
+  }
+
+  if (newHead !== oldHead) {
+    if (conv.entry === oldHead) conv.entry = newHead;
+    for (const node of Object.values(nodes)) {
+      if (inChain.has(node.id)) continue;
+      if (node.type === 'line' || node.type === 'action') {
+        if (node.next === oldHead) node.next = newHead;
+      } else if (node.type === 'branch') {
+        if (node.then === oldHead) node.then = newHead;
+        if (node.else === oldHead) node.else = newHead;
+      } else if (node.type === 'choice') {
+        for (const opt of node.options) {
+          if (opt.next === oldHead) opt.next = newHead;
+        }
+      }
+    }
+  }
+  return newHead;
 }
 
 /** Deletes a node and re-links references to its `next` (or `null` for `choice`/`branch`). */

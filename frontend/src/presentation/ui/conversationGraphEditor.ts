@@ -1,5 +1,6 @@
 import {
   allHold,
+  type CharacterId,
   type Condition,
   type Content,
   type Conversation,
@@ -22,8 +23,9 @@ import {
   getNodeEffects,
   type GraphEdge,
   renameNodeId,
+  reorderCardLine,
+  setLineSpeaker,
   setNodeEffects,
-  toggleLineSpeaker,
   updateChoiceOption,
   updateLineText,
 } from './conversationGraph';
@@ -445,6 +447,47 @@ export function openConversationGraphEditor(
   );
 
   // Target selector helper (used ONLY in the bottom inspector, never cluttering cards)
+  function makeSpeakerSelect(current: CharacterId | 'player', compact = false): HTMLSelectElement {
+    const sel = doc.createElement('select');
+    const spClass = current === 'player' ? 'paws' : current === draft.character ? 'cop' : 'other';
+    sel.className = compact ? `conv-sp-select ${spClass}` : 'conv-insp-select';
+    sel.setAttribute('aria-label', 'Line speaker');
+
+    // Speakers already participating in this conversation go first for fast picking.
+    const inConv: (CharacterId | 'player')[] = ['player', draft.character];
+    for (const node of Object.values(draft.nodes)) {
+      if (node.type === 'line' && !inConv.includes(node.speaker)) inConv.push(node.speaker);
+    }
+    if (!inConv.includes(current)) inConv.push(current);
+
+    const primaryGroup = doc.createElement('optgroup');
+    primaryGroup.label = 'In this conversation';
+    for (const id of inConv) {
+      const o = doc.createElement('option');
+      o.value = id;
+      o.textContent = options.name(id);
+      primaryGroup.append(o);
+    }
+    sel.append(primaryGroup);
+
+    const others = Object.values(options.content.characters)
+      .filter((c) => !inConv.includes(c.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (others.length > 0) {
+      const allGroup = doc.createElement('optgroup');
+      allGroup.label = 'Other characters';
+      for (const c of others) {
+        const o = doc.createElement('option');
+        o.value = c.id;
+        o.textContent = options.name(c.id);
+        allGroup.append(o);
+      }
+      sel.append(allGroup);
+    }
+    sel.value = current;
+    return sel;
+  }
+
   function makeTargetSelect(current: NodeNext, allowNew = false): HTMLSelectElement {
     const sel = doc.createElement('select');
     sel.className = 'conv-insp-select';
@@ -1163,15 +1206,14 @@ export function openConversationGraphEditor(
       const tLbl = doc.createElement('label');
       tLbl.className = 'conv-insp-label';
       tLbl.textContent = 'Spoken line';
-      const spBtn = doc.createElement('button');
-      spBtn.type = 'button';
-      spBtn.className = `conv-sp ${lineNode.speaker === 'player' ? 'paws' : 'cop'}`;
-      spBtn.textContent = `Speaker: ${options.name(lineNode.speaker)} (click to switch)`;
-      spBtn.addEventListener('click', () => {
-        toggleLineSpeaker(draft, nodeId);
+      const spSel = makeSpeakerSelect(lineNode.speaker, false);
+      spSel.style.width = 'auto';
+      spSel.style.maxWidth = '220px';
+      spSel.addEventListener('change', () => {
+        setLineSpeaker(draft, nodeId, spSel.value as CharacterId | 'player');
         render();
       });
-      tHead.append(tLbl, spBtn);
+      tHead.append(tLbl, spSel);
 
       const ta = doc.createElement('textarea');
       ta.className = 'conv-insp-textarea';
@@ -1543,6 +1585,80 @@ export function openConversationGraphEditor(
     const bodyEl = doc.createElement('div');
     bodyEl.className = 'conv-card-body';
 
+    const linearCount = card.nodeIds.filter((id) => {
+      const n = draft.nodes[id];
+      return n?.type === 'line' || n?.type === 'action';
+    }).length;
+
+    /** Starts pointer-based drag-to-reorder for a chat line inside this card. */
+    const beginLineReorder = (e: PointerEvent, fromNodeId: string, sourceRow: HTMLElement) => {
+      e.stopPropagation();
+      e.preventDefault();
+      sourceRow.classList.add('dragging');
+      let targetRow: HTMLElement | null = null;
+      let targetPos: 'before' | 'after' = 'before';
+
+      const clearTarget = () => {
+        targetRow?.classList.remove('drag-over-above', 'drag-over-below');
+        targetRow = null;
+      };
+
+      const onMove = (ev: PointerEvent) => {
+        const rows = [...bodyEl.querySelectorAll<HTMLElement>('.conv-line-row[data-line-id]')];
+        let hit: HTMLElement | null = null;
+        let pos: 'before' | 'after' = 'before';
+        for (const r of rows) {
+          const rect = r.getBoundingClientRect();
+          if (ev.clientY >= rect.top - 4 && ev.clientY <= rect.bottom + 4) {
+            hit = r;
+            pos = ev.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+            break;
+          }
+        }
+        clearTarget();
+        if (hit && hit.dataset.lineId !== fromNodeId) {
+          targetRow = hit;
+          targetPos = pos;
+          targetRow.classList.add(pos === 'before' ? 'drag-over-above' : 'drag-over-below');
+        }
+      };
+
+      const onUp = () => {
+        doc.removeEventListener('pointermove', onMove);
+        doc.removeEventListener('pointerup', onUp);
+        sourceRow.classList.remove('dragging');
+        const toId = targetRow?.dataset.lineId;
+        const pos = targetPos;
+        clearTarget();
+        if (!toId || toId === fromNodeId) return;
+        const oldHead = card.id;
+        const newHead = reorderCardLine(draft, card.nodeIds, fromNodeId, toId, pos);
+        if (!newHead) return;
+        if (newHead !== oldHead) {
+          if (expandedCards.has(oldHead)) {
+            expandedCards.delete(oldHead);
+            expandedCards.add(newHead);
+          }
+          const savedPos = customPos.get(oldHead);
+          if (savedPos) {
+            customPos.delete(oldHead);
+            customPos.set(newHead, savedPos);
+          }
+          if (pinnedNodes.has(oldHead)) {
+            pinnedNodes.delete(oldHead);
+            pinnedNodes.add(newHead);
+          }
+          if (selection && selection.cardId === oldHead) {
+            selection = { ...selection, cardId: newHead };
+          }
+        }
+        render();
+      };
+
+      doc.addEventListener('pointermove', onMove);
+      doc.addEventListener('pointerup', onUp);
+    };
+
     for (const nid of card.nodeIds) {
       const node = draft.nodes[nid];
       if (!node) continue;
@@ -1557,14 +1673,23 @@ export function openConversationGraphEditor(
           render();
         });
 
-        const spBtn = doc.createElement('button');
-        spBtn.type = 'button';
-        spBtn.className = `conv-sp ${node.speaker === 'player' ? 'paws' : 'cop'}`;
-        spBtn.textContent = options.name(node.speaker);
-        spBtn.title = 'Click to toggle speaker';
-        spBtn.addEventListener('click', (e) => {
+        if (linearCount > 1) {
+          const dragHandle = doc.createElement('span');
+          dragHandle.className = 'conv-line-drag';
+          dragHandle.textContent = '⋮⋮';
+          dragHandle.title = 'Drag to reorder line';
+          dragHandle.setAttribute('aria-label', `Reorder line ${nid}`);
+          dragHandle.addEventListener('pointerdown', (e) => beginLineReorder(e, nid, row));
+          row.append(dragHandle);
+        }
+
+        const spSel = makeSpeakerSelect(node.speaker, true);
+        spSel.title = 'Choose who speaks this line';
+        spSel.addEventListener('pointerdown', (e) => e.stopPropagation());
+        spSel.addEventListener('click', (e) => e.stopPropagation());
+        spSel.addEventListener('change', (e) => {
           e.stopPropagation();
-          toggleLineSpeaker(draft, nid);
+          setLineSpeaker(draft, nid, spSel.value as CharacterId | 'player');
           render();
         });
 
@@ -1597,7 +1722,7 @@ export function openConversationGraphEditor(
           if (deleteNode(draft, nid)) render();
         });
 
-        row.append(spBtn, textSpan, addBelow, delLine);
+        row.append(spSel, textSpan, addBelow, delLine);
         bodyEl.append(row);
       } else if (node.type === 'action') {
         const fxRow = doc.createElement('div');
