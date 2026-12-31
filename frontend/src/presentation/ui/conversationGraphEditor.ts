@@ -22,6 +22,7 @@ import {
   getNodeEffects,
   type GraphEdge,
   renameNodeId,
+  reorderCardLine,
   setNodeEffects,
   toggleLineSpeaker,
   updateChoiceOption,
@@ -1543,6 +1544,80 @@ export function openConversationGraphEditor(
     const bodyEl = doc.createElement('div');
     bodyEl.className = 'conv-card-body';
 
+    const linearCount = card.nodeIds.filter((id) => {
+      const n = draft.nodes[id];
+      return n?.type === 'line' || n?.type === 'action';
+    }).length;
+
+    /** Starts pointer-based drag-to-reorder for a chat line inside this card. */
+    const beginLineReorder = (e: PointerEvent, fromNodeId: string, sourceRow: HTMLElement) => {
+      e.stopPropagation();
+      e.preventDefault();
+      sourceRow.classList.add('dragging');
+      let targetRow: HTMLElement | null = null;
+      let targetPos: 'before' | 'after' = 'before';
+
+      const clearTarget = () => {
+        targetRow?.classList.remove('drag-over-above', 'drag-over-below');
+        targetRow = null;
+      };
+
+      const onMove = (ev: PointerEvent) => {
+        const rows = [...bodyEl.querySelectorAll<HTMLElement>('.conv-line-row[data-line-id]')];
+        let hit: HTMLElement | null = null;
+        let pos: 'before' | 'after' = 'before';
+        for (const r of rows) {
+          const rect = r.getBoundingClientRect();
+          if (ev.clientY >= rect.top - 4 && ev.clientY <= rect.bottom + 4) {
+            hit = r;
+            pos = ev.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+            break;
+          }
+        }
+        clearTarget();
+        if (hit && hit.dataset.lineId !== fromNodeId) {
+          targetRow = hit;
+          targetPos = pos;
+          targetRow.classList.add(pos === 'before' ? 'drag-over-above' : 'drag-over-below');
+        }
+      };
+
+      const onUp = () => {
+        doc.removeEventListener('pointermove', onMove);
+        doc.removeEventListener('pointerup', onUp);
+        sourceRow.classList.remove('dragging');
+        const toId = targetRow?.dataset.lineId;
+        const pos = targetPos;
+        clearTarget();
+        if (!toId || toId === fromNodeId) return;
+        const oldHead = card.id;
+        const newHead = reorderCardLine(draft, card.nodeIds, fromNodeId, toId, pos);
+        if (!newHead) return;
+        if (newHead !== oldHead) {
+          if (expandedCards.has(oldHead)) {
+            expandedCards.delete(oldHead);
+            expandedCards.add(newHead);
+          }
+          const savedPos = customPos.get(oldHead);
+          if (savedPos) {
+            customPos.delete(oldHead);
+            customPos.set(newHead, savedPos);
+          }
+          if (pinnedNodes.has(oldHead)) {
+            pinnedNodes.delete(oldHead);
+            pinnedNodes.add(newHead);
+          }
+          if (selection && selection.cardId === oldHead) {
+            selection = { ...selection, cardId: newHead };
+          }
+        }
+        render();
+      };
+
+      doc.addEventListener('pointermove', onMove);
+      doc.addEventListener('pointerup', onUp);
+    };
+
     for (const nid of card.nodeIds) {
       const node = draft.nodes[nid];
       if (!node) continue;
@@ -1556,6 +1631,16 @@ export function openConversationGraphEditor(
           selection = { kind: 'line', cardId: card.id, nodeId: nid };
           render();
         });
+
+        if (linearCount > 1) {
+          const dragHandle = doc.createElement('span');
+          dragHandle.className = 'conv-line-drag';
+          dragHandle.textContent = '⋮⋮';
+          dragHandle.title = 'Drag to reorder line';
+          dragHandle.setAttribute('aria-label', `Reorder line ${nid}`);
+          dragHandle.addEventListener('pointerdown', (e) => beginLineReorder(e, nid, row));
+          row.append(dragHandle);
+        }
 
         const spBtn = doc.createElement('button');
         spBtn.type = 'button';

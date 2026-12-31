@@ -9778,3 +9778,31 @@ body {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+.conv-line-drag {
+  color: #5d6475;
+  font-size: 12px;
+  letter-spacing: -1px;
+  padding: 2px 3px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.conv-line-drag:hover {
+  color: #dcb458;
+}
+
+.conv-line-row.dragging {
+  opacity: 0.45;
+  border-color: #dcb458;
+}
+
+.conv-line-row.drag-over-above {
+  box-shadow: inset 0 2px 0 0 #dcb458;
+}
+
+.conv-line-row.drag-over-below {
+  box-shadow: inset 0 -2px 0 0 #dcb458;
+}

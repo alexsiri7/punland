@@ -11,6 +11,7 @@ import {
   deleteChoiceOption,
   deleteNode,
   renameNodeId,
+  reorderCardLine,
   serializeConversationForAnnie,
   toggleLineSpeaker,
 } from '../../../src/presentation/ui/conversationGraph';
@@ -76,6 +77,15 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
     if (startNode?.type === 'choice') {
       expect(startNode.options.some((o) => o.next === 'pub-directions')).toBe(true);
     }
+
+    // Reordering lines inside a Beat-Card (no-map-1 -> no-map-c1 -> no-map-2 -> no-map-c2 -> no-map-3)
+    const noMapChain = ['no-map-1', 'no-map-c1', 'no-map-2', 'no-map-c2', 'no-map-3'];
+    const newHead = reorderCardLine(draft, noMapChain, 'no-map-c1', 'no-map-1', 'before');
+    expect(newHead).toBe('no-map-c1');
+    expect((draft.nodes['no-map-c1'] as { next?: string | null }).next).toBe('no-map-1');
+    expect((draft.nodes['no-map-1'] as { next?: string | null }).next).toBe('no-map-2');
+    // Incoming branch arm (`mark-map-branch.else`) now points to the new head `no-map-c1`
+    expect((draft.nodes['mark-map-branch'] as { else?: string | null }).else).toBe('no-map-c1');
   });
 });
 
