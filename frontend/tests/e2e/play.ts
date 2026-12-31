@@ -266,6 +266,26 @@ export async function pickNext(page: Page, conversationId: string, next: string 
   await pick(page, choiceText(conversationId, next, nodeId));
 }
 
+/** Picks replies of a written conversation one after the other, by their target node ids. */
+export async function pickEach(page: Page, conversationId: string, nexts: readonly string[]): Promise<void> {
+  for (const next of nexts) await pickNext(page, conversationId, next);
+}
+
+/** The map handed to the cop: he draws The Three Crows on it as they talk it over in his written chat. */
+export async function haveMapMarked(page: Page): Promise<void> {
+  await useItemOn(page, content.mapItem, content.cop);
+  await finishMarking(page);
+}
+
+/** The cat's replies while the cop draws on the map, up to his thanks for it, said as the chat closes. */
+export async function finishMarking(page: Page): Promise<void> {
+  await pickEach(page, 'cop-act1', ['has-map-2', 'has-map-3']);
+  await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
+  // Up a moment after the chat has closed: before it, nothing is being said, and there is nothing to skip.
+  const thanks = lineAt(nodeIn('cop-act1', 'has-map-effects'), 0);
+  await expect(game(page)).toHaveAttribute('data-say', thanks, { timeout: 10_000 });
+}
+
 /**
  * The public interface the acceptance tests for spec change #1 play the game through
  * (CLAUDE.md, "Acceptance tests"). Rooms are drawn on a canvas, so what the canvas
@@ -616,9 +636,10 @@ export async function toOutsidePub(page: Page): Promise<void> {
   // names The Three Crows (`crows-named`). Then the cat moves along.
   // Only while finding out where musicians play is open.
   if (await goal(page, goalNamed('ask-around')).count()) {
-    await pickNext(page, 'cop-act1', 'crows-where');
+    await pickNext(page, 'cop-act1', 'crows-where', 'star-c1');
     await expect(goal(page, goalNamed('reach-crows'))).toBeAttached({ timeout: 20_000 });
-    await pickNext(page, 'cop-act1', null);
+    await pickNext(page, 'cop-act1', 'start', 'crows-c1');
+    await pickNext(page, 'cop-act1', null, 'start');
     await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
     await skipLines(page);
   }
@@ -626,8 +647,7 @@ export async function toOutsidePub(page: Page): Promise<void> {
     await clickHotspot(page, content.mapStand);
     await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   }
-  await useItemOn(page, content.mapItem, content.cop);
-  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  await haveMapMarked(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 20_000 });
   await clickHotspot(page, content.places.pub);

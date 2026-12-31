@@ -9,8 +9,50 @@
       "type": "choice",
       "options": [
         {
+          "text": "One omelette. On a clean plate.",
+          "when": [
+            {
+              "has": "herb-omelette"
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "next": "g-plate-1"
+        },
+        {
+          "text": "I made your omelette. Careful, the handle's warm.",
+          "when": [
+            {
+              "has": "omelette-pan"
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "next": "g-pan-return-1"
+        },
+        {
+          "text": "Is there a job going?",
+          "when": [
+            {
+              "shown": "cook-for-chef"
+            },
+            {
+              "not": {
+                "flag": "chef-briefed"
+              }
+            }
+          ],
+          "next": "g-brief-1"
+        },
+        {
           "text": "Why are you shouting at a saucepan?",
-          "next": "g-pan"
+          "next": "g-pan-1"
         },
         {
           "text": "Where do I get the ingredients?",
@@ -47,11 +89,363 @@
       ]
     },
     {
-      "id": "g-pan",
+      "id": "g-pan-1",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Because the last apprentice quit, and somebody has to listen to me.",
+      "text": "The last apprentice quit. Somebody has to listen to me.",
+      "next": "g-pan-c1"
+    },
+    {
+      "id": "g-pan-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Is it listening?",
+          "next": "g-pan-2"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "g-pan-2",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "It caught on the bottom. So, no.",
+      "next": "g-pan-c2"
+    },
+    {
+      "id": "g-pan-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I could listen. Is there a job?",
+          "when": [
+            {
+              "shown": "cook-for-chef"
+            },
+            {
+              "not": {
+                "flag": "chef-briefed"
+              }
+            }
+          ],
+          "next": "g-brief-1"
+        },
+        {
+          "text": "I'll let you two talk.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "g-brief-1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Can you cook?",
+      "next": "g-brief-c1"
+    },
+    {
+      "id": "g-brief-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I've watched it happen.",
+          "next": "g-brief-2"
+        }
+      ]
+    },
+    {
+      "id": "g-brief-2",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Anyone who wants this job makes me an omelette. A proper omelette.",
+      "next": "g-brief-c2"
+    },
+    {
+      "id": "g-brief-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How will I know if it's proper?",
+          "next": "g-brief-3"
+        }
+      ]
+    },
+    {
+      "id": "g-brief-3",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "I'll be quiet. Here. Recipe. Don't get it greasy.",
+      "next": "g-brief-c3"
+    },
+    {
+      "id": "g-brief-c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "It's already very greasy.",
+          "next": "g-brief-4"
+        }
+      ]
+    },
+    {
+      "id": "g-brief-4",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "That's mine. I'm allowed. And twenty Punds for the shopping. I want the change.",
+      "next": "g-brief-action"
+    },
+    {
+      "id": "g-brief-action",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "gordon-wants-omelette"
+        },
+        {
+          "give": "ingredient-money"
+        },
+        {
+          "give": "recipe-card"
+        },
+        {
+          "set": "chef-briefed",
+          "to": true
+        }
+      ],
       "next": "start"
+    },
+    {
+      "id": "g-pan-return-1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "What is it in?",
+      "next": "g-pan-return-c1"
+    },
+    {
+      "id": "g-pan-return-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "The pan. That's where it happened.",
+          "next": "g-pan-return-2"
+        }
+      ]
+    },
+    {
+      "id": "g-pan-return-2",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Were you born in a hospital?",
+      "next": "g-pan-return-c2"
+    },
+    {
+      "id": "g-pan-return-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Yes.",
+          "next": "g-pan-return-3"
+        }
+      ]
+    },
+    {
+      "id": "g-pan-return-3",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "And do you still live there?",
+      "next": "g-pan-return-c3"
+    },
+    {
+      "id": "g-pan-return-c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "No. I moved out quite early.",
+          "next": "g-pan-return-4"
+        }
+      ]
+    },
+    {
+      "id": "g-pan-return-4",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Then move the omelette out. Onto a plate. A clean one!",
+      "next": "g-pan-return-action"
+    },
+    {
+      "id": "g-pan-return-action",
+      "type": "action",
+      "effects": [
+        {
+          "set": "gordon-demanded-plate",
+          "to": true
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "g-plate-1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Hm. You wiped the edge.",
+      "next": "g-plate-c1"
+    },
+    {
+      "id": "g-plate-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "With my cleanest paw.",
+          "next": "g-plate-2"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-2",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Quiet. I'm tasting.",
+      "next": "g-plate-3"
+    },
+    {
+      "id": "g-plate-3",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Oh.",
+      "next": "g-plate-c2"
+    },
+    {
+      "id": "g-plate-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Is that a bad oh?",
+          "next": "g-plate-4"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-4",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "It's light. There's air in it. And something rich and savoury underneath.",
+      "next": "g-plate-c3"
+    },
+    {
+      "id": "g-plate-c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I didn't put air in.",
+          "next": "g-plate-5"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-5",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "And the herbs. Fresh herbs... I'm a lamb again.",
+      "next": "g-plate-6"
+    },
+    {
+      "id": "g-plate-6",
+      "type": "line",
+      "speaker": "player",
+      "text": "You look about the same.",
+      "next": "g-plate-7"
+    },
+    {
+      "id": "g-plate-7",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "The kitchen window's open. My mother's humming. Nothing has burnt yet. Nobody's left.",
+      "next": "g-plate-c4"
+    },
+    {
+      "id": "g-plate-c4",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you all right?",
+          "next": "g-plate-8"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-8",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "It's the steam.",
+      "next": "g-plate-c5"
+    },
+    {
+      "id": "g-plate-c5",
+      "type": "choice",
+      "options": [
+        {
+          "text": "It's gone a bit cold, actually.",
+          "next": "g-plate-9"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-9",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Then it's the cold! HOW DID YOU DO THIS?",
+      "next": "g-plate-c6"
+    },
+    {
+      "id": "g-plate-c6",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Mostly in order.",
+          "next": "g-plate-10"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-10",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "You're hired. Go tell the boss I said so. And go apologise to that saucepan.",
+      "next": "g-plate-c7"
+    },
+    {
+      "id": "g-plate-action",
+      "type": "action",
+      "effects": [
+        {
+          "take": "herb-omelette"
+        },
+        {
+          "reachGoal": "cook-for-chef"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "g-plate-c7",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What did I do to it?",
+          "next": "g-plate-11"
+        }
+      ]
+    },
+    {
+      "id": "g-plate-11",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Nothing. I can't face it yet.",
+      "next": "g-plate-action"
     },
     {
       "id": "g-ing",

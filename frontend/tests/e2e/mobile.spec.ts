@@ -26,6 +26,7 @@ import {
   bag,
   tuneStoryBundle,
   worlds,
+  finishMarking,
 } from './play';
 
 // Acceptance tests for "Playing on a phone" in openspec/specs/scenes/spec.md (#231), and the touch
@@ -291,6 +292,7 @@ test('Opening the map with a tap', async ({ page }) => {
   await expect(page.locator('.inventory-held')).toBeVisible();
   await tapHotspot(page, content.cop);
   await expect(game(page)).toHaveAttribute('data-say', nodeLine('cop-act1', 'has-map-mark'), { timeout: 15_000 });
+  await finishMarking(page);
   await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
   // Something else held: a tap on the map still opens it.

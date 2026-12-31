@@ -51,6 +51,7 @@ import {
   tuneStoryBundle,
   mirrored,
   sceneNodePoint,
+  haveMapMarked,
 } from './play';
 
 /** Moves the mouse over the room at scene pixels, whatever size the canvas is drawn at. */
@@ -216,8 +217,7 @@ test('The map', async ({ page }) => {
   await arrive(page);
   await clickHotspot(page, content.mapStand);
   // The map handed to the cop: he marks The Three Crows on it.
-  await useItemOn(page, content.mapItem, content.cop);
-  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  await haveMapMarked(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(hotspot(page, content.places.coachStation)).toBeAttached();

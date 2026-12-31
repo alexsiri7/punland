@@ -27,6 +27,7 @@ import {
   toNoticeboard,
   useItemOn,
   useItemOnItem,
+  haveMapMarked,
 } from './play';
 
 // Acceptance tests for openspec/specs/inventory/spec.md.
@@ -105,8 +106,7 @@ test('Using the map', async ({ page }) => {
   // The Map opens once the cop has marked The Three Crows on it.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await useItemOn(page, content.mapItem, content.cop);
-  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 10_000 });
+  await haveMapMarked(page);
   // His lines are a cutscene, which holds the input until they are over.
   await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
@@ -248,7 +248,7 @@ test('News of what the cat got', async ({ page }) => {
   await clickHotspot(page, content.mapStand);
   await expect(news).toContainText(`Got: ${itemText('map')}`);
   await expect(bag(page)).toHaveClass(/inventory-new/);
-  await useItemOn(page, content.mapItem, content.cop);
+  await haveMapMarked(page);
   await expect(news).toContainText(`New on the map: ${hotspotText('map', 'pub')}`, { timeout: 60_000 });
   await page.screenshot({ path: test.info().outputPath('news-map.png') });
   await expect(inventoryItem(page, content.mapItem)).toHaveClass(/inventory-fresh/);

@@ -14,6 +14,7 @@ import {
 } from '../../../src/domain';
 import { allHold, apply, meeting } from '../../../src/rules';
 import { type Step, chooseNext, commandOf } from '../support/chat';
+import { ACT1_REPLIES } from './act1Replies';
 import { goalIn, having, linesOf } from './files';
 
 // Act 1's climax and dream sequences: camera zooms on the Holding Pen stage and bathroom mirror,
@@ -24,6 +25,8 @@ const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 const use = (item: string, hotspot: string): Command[] => [{ type: 'select', item }, activate(hotspot)];
 const pick = (...targets: readonly (string | null)[]): Step => chooseNext(content, ...targets);
+/** Picks each reply of one of Act 1's written chats in turn. */
+const replies = (chat: keyof typeof ACT1_REPLIES): Step[] => ACT1_REPLIES[chat].map((next) => pick(next));
 const item = (id: string) => id as ItemId;
 const goal = (id: string) => id as GoalId;
 const known = (id: string) => id as KnowledgeId;
@@ -104,10 +107,10 @@ describe('the first show and the three crows', () => {
     expect(droppedOff.addedGoals).not.toContain('own-song');
     expect(droppedOff.addedGoals).not.toContain('lives-here');
 
-    const afterEdgar = play(droppedOff, [activate('second-crow'), pick('ask-vote-branch'), pick(null)]).state;
+    const afterEdgar = play(droppedOff, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
     expect(afterEdgar.addedGoals).toContain('own-song');
 
-    const afterRussell = play(afterEdgar, [activate('third-crow'), pick('ask-vote-branch'), pick(null)]).state;
+    const afterRussell = play(afterEdgar, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
     expect(afterRussell.addedGoals).toContain('lives-here');
   });
 
@@ -218,9 +221,9 @@ describe('the first show and the three crows', () => {
       'Sheryl Caw, shown the guitar': { first: ['edgar', 'russell'], last: yes.sheryl! },
       'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
       'Russell Caw, shown the approval': { first: ['sheryl', 'edgar'], last: yes.russell! },
-      'Sheryl Caw, in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), pick('show-working')] },
-      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), pick('play-song-1')] },
-      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), pick('show-approval-1')] },
+      'Sheryl Caw, in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), pick('ret-guitar-1')] },
+      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), pick('ret-song-1'), pick('ret-song-2'), pick('ret-song-3')] },
+      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), pick('ret-seal-1'), pick('ret-seal-2'), pick('ret-seal-3')] },
     };
     for (const [how, { first, last }] of Object.entries(lastYes)) {
       it(`by ${how}`, () => {

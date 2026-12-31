@@ -4,6 +4,7 @@ import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, gameFacts, newGame, settled } from '../../../src/domain';
 import { allHold, apply } from '../../../src/rules';
 import { type Step, chooseNext, commandOf } from '../support/chat';
+import { ACT1_REPLIES } from './act1Replies';
 
 // Dialogue spec, "What is settled stays settled": the game tells the backend which of the
 // characters' triggers are spent (fired, their goals reached another way, or their act over) and
@@ -17,6 +18,8 @@ const BOWL_UP: Command[] = ['egg', 'herbs', 'butter', 'glass-of-milk'].map((item
 const use = (item: string, hotspot: string): Command[] => [{ type: 'select', item }, activate(hotspot)];
 /** Picks a reply of the written conversation going on by its target node id (null leaves). */
 const pick = (...targets: readonly (string | null)[]): Step => chooseNext(content, ...targets);
+/** Picks each reply of one of Act 1's written chats in turn. */
+const replies = (chat: keyof typeof ACT1_REPLIES): Step[] => ACT1_REPLIES[chat].map((next) => pick(next));
 /** Lionel talked down from his fifty-Pund flat to the room on Gutter Lane, the monitoring box ticked. */
 const HAGGLE: Step[] = [
   pick('r-haggle-2'),
@@ -78,6 +81,7 @@ function ready(): GameState {
     activate('map-stand'),
     // The map handed to the cop: he marks it.
     ...use('map', 'cop'),
+    ...replies('mapMarked'),
     activate('road'),
     activate('pub'),
     activate('door'),
@@ -85,9 +89,9 @@ function ready(): GameState {
   expect(state.room).toBe('pub');
 
   // The crows: Sheryl explains the rules, and each asks for its condition.
-  state = play(state, [activate('sheryl-caw'), pick('rules-1'), pick('start'), pick('ask-vote-branch'), pick(null)]).state;
-  state = play(state, [activate('second-crow'), pick('ask-vote-branch'), pick(null)]).state;
-  state = play(state, [activate('third-crow'), pick('ask-vote-branch'), pick(null)]).state;
+  state = play(state, [activate('sheryl-caw'), ...replies('crowsRules'), ...replies('askSheryl'), pick(null)]).state;
+  state = play(state, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
+  state = play(state, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
   expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
   // The bartender's answer: the music shop. Nobody names the Mayor.
@@ -98,15 +102,14 @@ function ready(): GameState {
   // is on its counter, and the Mayor's office through its grand door: she explains you need a flat key
   // (opening get-address), and Paws plucks a golden hair straight from her hairbrush.
   // Then Lionel in the Co-op explains he only rents to folk with a job (opening get-job).
-  state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), pick('busk-ask'), pick(null)]).state;
+  state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), ...replies('buskPermit'), pick(null)]).state;
   expect(state.flags['mayor-lead']).toBe(true);
   state = play(state, [
     ...travel('mayors-office'),
     activate('permits-counter'),
     activate('mayors-door'),
     activate('mayor'),
-    pick('m-stand'),
-    pick('m-key-branch'),
+    ...replies('mayorNeedsKey'),
     pick(null),
     activate('hairbrush'),
     // Her door leads to City Hall, whose own opens the map.
@@ -144,7 +147,7 @@ function ready(): GameState {
   expect(state.flags['string-sold-out']).toBe(true);
 
   // The shop strings the guitar with the hair and mends it for Gordon's 20, and busking by Bob earns the herbs.
-  state = play(state, [activate('shop'), activate('shop-owner'), pick('p-string-branch'), pick('p-pay-branch'), activate('door'), activate('busking-pitch')]).state;
+  state = play(state, [activate('shop'), activate('shop-owner'), ...replies('stringGuitar'), ...replies('payChef'), activate('door'), activate('busking-pitch')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['guitar', 'herbs']));
   expect(state.inventory.carried).not.toContain('broken-guitar');
   expect(state.addedGoals).toContain('working-guitar');
@@ -184,7 +187,7 @@ function ready(): GameState {
   expect(state.flags['room-rented']).toBe(true);
 
   // Back to the Mayor's office: showing her the flat key earns her official seal of approval.
-  state = play(state, [...travel('mayors-office'), activate('mayors-door'), activate('mayor'), pick('m-give-seal'), activate('door'), activate('door')]).state;
+  state = play(state, [...travel('mayors-office'), activate('mayors-door'), activate('mayor'), ...replies('mayorSeal'), activate('door'), activate('door')]).state;
   expect(state.inventory.carried).toContain('mayors-approval');
   expect(state.goals).toContain('get-approval');
 

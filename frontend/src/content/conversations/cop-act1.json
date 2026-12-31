@@ -8,7 +8,7 @@
       "type": "choice",
       "options": [
         {
-          "text": "Where do the musicians play around here?",
+          "text": "Excuse me, officer. Where do musicians play?",
           "when": [
             {
               "not": {
@@ -24,7 +24,7 @@
           "next": "crows-where"
         },
         {
-          "text": "Can you show me how to get to The Three Crows?",
+          "text": "How do I get to The Three Crows?",
           "when": [
             {
               "known": "crows-named"
@@ -49,7 +49,7 @@
           "next": "star-reply"
         },
         {
-          "text": "Excuse me, are you a long-standing citizen?",
+          "text": "Are you a long-standing citizen?",
           "when": [
             {
               "shown": "lives-here"
@@ -94,11 +94,11 @@
       "type": "choice",
       "options": [
         {
-          "text": "I slept fine on the coach.",
-          "next": "star-literal"
+          "text": "I've been on a coach all night.",
+          "next": "star-2"
         },
         {
-          "text": "Where do the musicians play around here?",
+          "text": "Where do musicians play around here?",
           "when": [
             {
               "not": {
@@ -115,17 +115,38 @@
       ]
     },
     {
-      "id": "star-literal",
+      "id": "star-2",
       "type": "line",
       "speaker": "cop",
-      "text": "Not what I meant, kid. Keep your paws off the yellow line.",
+      "text": "That'll be it.",
+      "next": "star-c2"
+    },
+    {
+      "id": "star-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Should I come back when I'm brighter?",
+          "next": "star-3"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "star-3",
+      "type": "line",
+      "speaker": "cop",
+      "text": "I'm here till six.",
       "next": "start"
     },
     {
       "id": "crows-where",
       "type": "line",
       "speaker": "cop",
-      "text": "The music lot all go to The Three Crows. Pub up the road.",
+      "text": "The Three Crows. Pub up the road.",
       "next": "crows-learn"
     },
     {
@@ -142,6 +163,52 @@
           "addGoal": "go-crows"
         }
       ],
+      "next": "crows-c1"
+    },
+    {
+      "id": "crows-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "All of them?",
+          "next": "crows-2"
+        },
+        {
+          "text": "How do I get to The Three Crows?",
+          "next": "mark-map-branch"
+        },
+        {
+          "text": "Thanks.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "crows-2",
+      "type": "line",
+      "speaker": "cop",
+      "text": "Every one. Keeps the noise in one place.",
+      "next": "crows-c2"
+    },
+    {
+      "id": "crows-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Do they let new people play?",
+          "next": "crows-3"
+        },
+        {
+          "text": "Got it.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "crows-3",
+      "type": "line",
+      "speaker": "cop",
+      "text": "They let anyone play. That's most of my paperwork.",
       "next": "start"
     },
     {
@@ -159,14 +226,82 @@
       "id": "no-map-1",
       "type": "line",
       "speaker": "cop",
-      "text": "I'm hopeless with left and right, kid. Grab a free map from the stand by the exit and I'll mark it.",
+      "text": "Out the doors, then left. Or right.",
+      "next": "no-map-c1"
+    },
+    {
+      "id": "no-map-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Which one?",
+          "next": "no-map-2"
+        }
+      ]
+    },
+    {
+      "id": "no-map-2",
+      "type": "line",
+      "speaker": "cop",
+      "text": "I'm terrible with left and right.",
+      "next": "no-map-c2"
+    },
+    {
+      "id": "no-map-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "But you're a police officer.",
+          "next": "no-map-3"
+        }
+      ]
+    },
+    {
+      "id": "no-map-3",
+      "type": "line",
+      "speaker": "cop",
+      "text": "They took me off traffic. Free maps on the stand by the exit — bring me one and I'll mark it.",
       "next": "start"
     },
     {
       "id": "has-map-mark",
       "type": "line",
       "speaker": "cop",
-      "text": "Hand it here. Coach station's here, pub's there — I drew three little crows on it.",
+      "text": "Hold it flat. One crow. Two crows.",
+      "next": "has-map-c1"
+    },
+    {
+      "id": "has-map-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "You could just put an X.",
+          "next": "has-map-2"
+        }
+      ]
+    },
+    {
+      "id": "has-map-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "The middle one looks like a pigeon.",
+          "next": "has-map-3"
+        }
+      ]
+    },
+    {
+      "id": "has-map-2",
+      "type": "line",
+      "speaker": "cop",
+      "text": "It's not called The X. Three crows. There.",
+      "next": "has-map-c2"
+    },
+    {
+      "id": "has-map-3",
+      "type": "line",
+      "speaker": "cop",
+      "text": "It's a crow.",
       "next": "has-map-effects"
     },
     {
@@ -187,7 +322,7 @@
           "closeChat": true
         },
         {
-          "say": "Thanks! Now I can't get lost."
+          "say": "Thank you, officer. Now I can't get lost!"
         },
         {
           "say": "Sure you can, kid. Beet it!",
@@ -200,7 +335,45 @@
       "id": "long-standing-1",
       "type": "line",
       "speaker": "cop",
-      "text": "Twenty years on these roots, kid. Never wilted once.",
+      "text": "Twenty years on these roots. Same spot.",
+      "next": "long-standing-c1"
+    },
+    {
+      "id": "long-standing-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Don't you ever sit down?",
+          "next": "long-standing-2"
+        },
+        {
+          "text": "Impressive.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "long-standing-2",
+      "type": "line",
+      "speaker": "cop",
+      "text": "There was a chair.",
+      "next": "long-standing-c2"
+    },
+    {
+      "id": "long-standing-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What happened to it?",
+          "next": "long-standing-3"
+        }
+      ]
+    },
+    {
+      "id": "long-standing-3",
+      "type": "line",
+      "speaker": "cop",
+      "text": "Sergeant's got it.",
       "next": "start"
     },
     {

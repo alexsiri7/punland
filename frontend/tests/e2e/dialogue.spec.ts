@@ -23,6 +23,7 @@ import {
   talkTo,
   stubDialogue,
   type DialogueTurn,
+  pickEach,
 } from './play';
 
 // Acceptance tests for openspec/specs/dialogue/spec.md, from the player's side. The backend
@@ -174,8 +175,9 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
   await pickNext(page, 'cop-act1', 'crows-where', 'start');
   await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'crows-where'));
-  await pickNext(page, 'cop-act1', 'mark-map-branch', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-1'));
+  await pickNext(page, 'cop-act1', 'mark-map-branch', 'crows-c1');
+  await pickEach(page, 'cop-act1', ['no-map-2', 'no-map-3']);
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-3'));
   await pickNext(page, 'cop-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   expect(turns).toBe(0);
@@ -241,18 +243,17 @@ test('Talking to a crow', async ({ page }) => {
   test.setTimeout(300_000);
   await startOutsidePub(page);
   await enterPub(page);
-  for (const [crow, conv, next, answerNode] of [
-    [content.sherylCaw, 'sheryl-caw-act1', 'rules-1', 'rules-1'],
-    [content.secondCrow, 'second-crow-act1', 'ask-vote-branch', 'ask-vote-1'],
-    [content.thirdCrow, 'third-crow-act1', 'ask-vote-branch', 'ask-vote-1'],
+  for (const [crow, conv, nexts, answerNode] of [
+    [content.sherylCaw, 'sheryl-caw-act1', ['fm-1', 'fm-2', 'fm-4', 'fm-10', 'fm-11'], 'fm-3'],
+    [content.secondCrow, 'second-crow-act1', ['ask-edgar-branch', 'ask-edgar-2', 'ask-edgar-3', 'ask-edgar-4'], 'ask-edgar-3'],
+    [content.thirdCrow, 'third-crow-act1', ['ask-russell-branch', 'ask-russell-2', 'ask-russell-3', 'ask-russell-6'], 'ask-russell-6'],
   ] as const) {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
-    await pickNext(page, conv, next, 'start');
+    // Each answer ends back at the first replies.
+    await pickEach(page, conv, nexts);
     await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 15_000 });
-    // Sheryl's rules leave the cat with replies of their own; the others' answers go back to the first ones.
-    if (crow === content.sherylCaw) await pickNext(page, conv, 'start', 'rules-c1');
     await pickNext(page, conv, null, 'start');
     await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   }
