@@ -52,8 +52,7 @@ async function talkToBartender(page: Page): Promise<void> {
   await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
 }
 
-test.skip('Starting a conversation', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats (see ai-toggle.spec.ts).
+test('Starting a conversation', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Improvised conversations. Talking to a character shows an AI-written line.
@@ -70,8 +69,7 @@ test.skip('Starting a conversation', async ({ page }) => {
   ]);
 });
 
-test.skip('Picking an option', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats (see ai-toggle.spec.ts).
+test('Picking an option', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Three options or your own. Each turn offers three suggested replies.
@@ -89,8 +87,7 @@ test.skip('Picking an option', async ({ page }) => {
   expect(replies).toEqual([null, OPTIONS[0]]);
 });
 
-test.skip('Picking an option that shows an item', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats (see ai-toggle.spec.ts).
+test('Picking an option that shows an item', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Options that leave or show. An option may hold up an item the cat carries as he
@@ -110,8 +107,7 @@ test.skip('Picking an option that shows an item', async ({ page }) => {
   expect(turns).toEqual([{ reply: null }, { reply: "Here's my broken guitar", showing: brokenGuitar }]);
 });
 
-test.skip('Picking an option that leaves', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats (see ai-toggle.spec.ts).
+test('Picking an option that leaves', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Options that leave or show. An option may say goodbye: the cat says it as he
@@ -136,18 +132,17 @@ test('Listening while the player chooses', async ({ page }) => {
   // Requirement: Listening and varied talk (#499). While the player's options are shown, the
   // bartender listens (or stands idle, as drawn: the #game mirror's data-clips), not talking;
   // she talks for her answer's line, then listens again.
+  await stubDialogue(page, (body) => reply(body.reply ? 'Work? Maybe.' : ''));
   await talkToBartender(page);
   const listening = /(^| )bartender:(listen|idle)(\+[^ ]*)?( |$)/;
-  const firstOption = conversation(page).locator('.dialogue-options button').first();
-  await expect(firstOption).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: OPTIONS[0] })).toBeVisible();
   await expect(game(page)).toHaveAttribute('data-clips', listening, { timeout: 15_000 });
-  await firstOption.click();
-  await expect(conversation(page).locator('.dialogue-line')).toBeVisible({ timeout: 15_000 });
+  await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
+  await expect(conversation(page)).toContainText('Work? Maybe.');
   await expect(game(page)).toHaveAttribute('data-clips', listening, { timeout: 15_000 });
 });
 
-test.skip('Typing a reply', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats with no free-text reply box.
+test('Typing a reply', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Three options or your own. Each turn offers a field to type your own reply.
@@ -189,8 +184,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   expect(turns).toBe(0);
 });
 
-test.skip('What a turn tells of the game', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats without calling /dialogue/turn.
+test('What a turn tells of the game', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: The game in words. The game tells the backend what the cat carries, the goals
@@ -320,11 +314,11 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await vivienne.focus();
   await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(characterPattern('pub-patron-grey-fox'));
-  await expect(conversation(page).locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
+  await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
+  expect(asked).toEqual(['pub-patron-grey-fox']);
 });
 
-test.skip('The bartender with the AI unavailable', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats.
+test('The bartender with the AI unavailable', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Leaving and failure, scenario "The bartender with the AI unavailable". She is too
@@ -335,8 +329,7 @@ test.skip('The bartender with the AI unavailable', async ({ page }) => {
   await expect(conversation(page)).toContainText(canned);
 });
 
-test.skip('AI unavailable', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats.
+test('AI unavailable', async ({ page }) => {
   // Requirement: Leaving and failure. If the AI is unavailable the character says so in
   // character and the player keeps playing.
   // The backend answers with its canned line when it cannot reach the model (#6). A failed
@@ -354,8 +347,7 @@ test.skip('AI unavailable', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('pub', 'fame'))[0]!);
 });
 
-test.skip('Limit reached', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats.
+test('Limit reached', async ({ page }) => {
   // Requirement: Spending limits. At the turn limit the character ends the conversation in character.
   test.slow();
   await stubDialogue(page, () => reply("That's enough chat for tonight, kid.", { options: [], ended: true }));

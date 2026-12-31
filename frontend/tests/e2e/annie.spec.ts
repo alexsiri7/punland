@@ -55,8 +55,7 @@ test('Playing from Annie', async ({ page }) => {
   await expect(page.getByText('Edited in Annie a moment ago.')).toBeAttached();
 });
 
-test.skip('Playing a conversation from Annie with its sheet', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats without calling /dialogue/turn.
+test('Playing a conversation from Annie with its sheet', async ({ page }) => {
   // Requirement: Playing from Annie. A conversation's turns carry the Annie project and token,
   // so the backend plays the character's sheet from Annie.
   await annie(page);
@@ -148,8 +147,7 @@ test('A link that would replace the connection', async ({ page }) => {
   expect(await kept()).toEqual(['p1', TOKEN]);
 });
 
-test.skip('Fixing a chat in dev mode', async ({ page }) => {
-  // Character AI removed: this test drove the chat editor via stubbed /dialogue/turn responses.
+test('Fixing a chat in dev mode', async ({ page }) => {
   // Requirement: Fixing a chat (scenes spec, "Dev mode"). Playing from Annie on the dev site, the
   // chat drawer's "Edit chat" lists the chat's lines to fix; "Save to Annie" keeps them as the
   // character's written chat, the lines Character AI "Offline" plays.
@@ -352,8 +350,7 @@ test('Fixing a line said on picking something up', async ({ page }) => {
   expect(fixed).toEqual([{ was, text: 'Free map? In Punland, everything costs something.' }]);
 });
 
-test.skip('Fixing a chat that is over', async ({ page }) => {
-  // Character AI removed: this test drove the chat editor via stubbed /dialogue/turn responses.
+test('Fixing a chat that is over', async ({ page }) => {
   // Requirement: Fixing a finished chat (scenes spec, "Dev mode"). The dev column lists a chat once
   // it is over; its "Edit chat" opens the same editor, which keeps it in Annie.
   await annie(page);

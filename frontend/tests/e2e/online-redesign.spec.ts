@@ -42,7 +42,7 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await expect(game(page)).toHaveAttribute('data-scene', 'cookie-bridge', { timeout: 15_000 });
   const chat = page.locator('.dialogue');
   await expect(chat).toBeVisible({ timeout: 15_000 });
-  await expect(chat.getByRole('button', { name: 'Leave', exact: true })).toBeHidden();
+  await expect(chat.getByRole('button', { name: 'Leave' })).toBeHidden();
   const reject1 = choiceText('cookie-badger-talk', 'round-2a', 'choice-1');
   const accept2 = choiceText('cookie-badger-talk', 'accepted', 'choice-2');
   await expect(chat.getByRole('button', { name: reject1 })).toBeVisible({ timeout: 20_000 });
@@ -56,10 +56,10 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   const leaveBilly = async () => {
     await expect(async () => {
       await skipLines(page);
-      await expect(chat.getByRole('button', { name: 'Leave', exact: true })).toBeVisible({ timeout: 1_000 });
+      await expect(chat.getByRole('button', { name: 'Leave' })).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 40_000 });
     await expect(chat).toHaveAccessibleName(characterPattern('pub-regular-goat'));
-    await chat.getByRole('button', { name: 'Leave', exact: true }).click();
+    await chat.getByRole('button', { name: 'Leave' }).click();
     await expect(chat).toBeHidden();
   };
   await leaveBilly();

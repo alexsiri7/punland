@@ -430,8 +430,7 @@ async function talkToBartender(page: Page): Promise<void> {
   await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
 }
 
-test.skip('The bartender when the AI is out for the day', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats.
+test('The bartender when the AI is out for the day', async ({ page }) => {
   // Requirement: Never silent while a character holds what you need. The day's budget is spent:
   // she gives her canned line, the panel says why and offers what she still holds, and picked, it plays.
   test.setTimeout(120_000);
@@ -450,8 +449,7 @@ test.skip('The bartender when the AI is out for the day', async ({ page }) => {
   await expect(conversation(page)).toContainText(serveMilkLine);
 });
 
-test.skip('The backend out of reach', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats.
+test('The backend out of reach', async ({ page }) => {
   // Requirement: Never silent while a character holds what you need, and The end of a
   // conversation is clear. No turn at all, and she has already poured the milk and offered the
   // job (so she holds no remaining offline offers): the bartender is lost in thought, the panel
@@ -471,8 +469,7 @@ test.skip('The backend out of reach', async ({ page }) => {
   await expect(conversation(page)).toBeHidden();
 });
 
-test.skip('The character ends it', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats.
+test('The character ends it', async ({ page }) => {
   // Requirement: The end of a conversation is clear.
   test.setTimeout(90_000);
   await stubDialogue(page, (body) =>
@@ -489,8 +486,7 @@ test.skip('The character ends it', async ({ page }) => {
   await expect(conversation(page).getByRole('button', { name: 'Leave' })).toBeVisible();
 });
 
-test.skip('Ordering milk', async ({ page }) => {
-  // Character AI removed: ordering milk deterministically is tested in "Milk without the AI" below.
+test('Ordering milk', async ({ page }) => {
   // Requirement: Milk at the bar. Asked for one, the bartender pours a Milktini (her trigger); the
   // cat drinks it by using it, and it is gone.
   test.setTimeout(90_000);
@@ -533,12 +529,14 @@ test('Milk without the AI', async ({ page }) => {
   await stubDialogue(page, withoutTheModel('The bartender flicks her tail: busy night, kid.', 'turns'));
   await inThePub(page, []);
   await talkToBartender(page);
+  await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
   await conversation(page).getByRole('button', { name: serveMilkAsk }).click();
   await expect(game(page)).toHaveAttribute('data-say', serveMilkLine, { timeout: 15_000 });
   await expect(inventoryItem(page, milktini)).toBeAttached();
   // A repeat order: no second glass. (She may still have the job to offer, so the talk can go on.)
   await skipLines(page);
   await talkToBartender(page);
+  await expect(conversation(page)).toContainText(/busy night, kid/i);
   await expect(conversation(page).getByRole('button', { name: serveMilkAsk })).toHaveCount(0);
   await expect(inventoryItem(page, milktini)).toHaveCount(1);
 });
@@ -549,8 +547,7 @@ const PLATE = itemText('dirty-plate');
 const MAP = itemText('map');
 const LICKED_PLATE = triggerLine('pub-regular-goat', 'licked-plate');
 
-test.skip('Show mid-chat fires a trigger without the AI judging it', async ({ page }) => {
-  // Character AI removed: showing items mid-chat deterministically is tested below.
+test('Show mid-chat fires a trigger without the AI judging it', async ({ page }) => {
   // Requirement: Showing a character an item. In the middle of a chat with Billy Gruff, whom the AI
   // improvises in Act 1, Show -> Map gets an in-character reaction and no fire; Show -> Plate
   // fires licked-plate even with the model stubbed never to fire, and he voices his reaction.
@@ -597,6 +594,7 @@ test('Show mid-chat works with the AI off', async ({ page }) => {
   await inThePub(page, ['dirty-plate', 'map']);
   await talkTo(page, BILLY);
   await expect(conversation(page)).toHaveAccessibleName(BILLY, { timeout: 30_000 });
+  await expect(conversation(page)).toContainText('show me what you have got');
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: PLATE }).click();
   await expect(conversation(page)).toContainText(LICKED_PLATE);
@@ -607,9 +605,11 @@ test('Show unrelated item mid-chat with the AI off says its noUse line and keeps
   // Requirement: Showing a character an item (without the AI). Showing an unrelated item mid-chat
   // plays its noUse line in the panel and keeps the conversation open.
   test.setTimeout(120_000);
+  await stubDialogue(page, withoutTheModel('Billy Gruff chews on nothing: show me what you have got.', 'turns'));
   await inThePub(page, ['dirty-plate', 'map']);
   await talkTo(page, BILLY);
   await expect(conversation(page)).toHaveAccessibleName(BILLY, { timeout: 30_000 });
+  await expect(conversation(page)).toContainText('show me what you have got');
 
   // Show an unrelated item: Map's noUse line appears, nothing fires, and the chat stays open.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();

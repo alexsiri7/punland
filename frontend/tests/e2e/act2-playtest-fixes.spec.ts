@@ -110,7 +110,7 @@ test('Offline scripted talk shows the line just said with Leave instead of lost 
   await expect(panel.getByRole('textbox')).toBeHidden();
   await page.screenshot({ path: '/tmp/punland-issue606-scripted-talk.png' });
 
-  await panel.getByRole('button', { name: 'Leave', exact: true }).click();
+  await panel.getByRole('button', { name: 'Leave' }).click();
   await expect(panel).toBeHidden();
 });
 

@@ -27,7 +27,7 @@ test('Settings has no Character AI toggle and chats run deterministically withou
   await expect(panel).toBeVisible({ timeout: 30_000 });
   // Offline mode plays the character's conversation tree with numbered choices and a Leave option (no AI calls).
   await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
-  await expect(panel.getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /Leave/ })).toBeVisible();
   const firstChoice = panel.locator('.dialogue-options button').first();
   await firstChoice.click();
   await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });

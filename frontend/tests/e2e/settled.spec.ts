@@ -83,8 +83,7 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   expect(sent).toEqual([]);
 });
 
-test.skip("In Act 2, Sheryl's yes is still spent", async ({ page }) => {
-  // Character AI removed: real-game chats run deterministically without calling /dialogue/turn.
+test("In Act 2, Sheryl's yes is still spent", async ({ page }) => {
   // Requirement: What is settled stays settled. A new act starts with no goals reached, but what
   // the crows agreed to in Act 1 stays spent.
   test.setTimeout(90_000);

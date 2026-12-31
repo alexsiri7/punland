@@ -101,7 +101,7 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await expect(
     conversation(page).getByRole('button', { name: /Any idea how to fix the guitar\?/i }),
   ).toHaveCount(0);
-  await conversation(page).getByRole('button', { name: 'Leave', exact: true }).click();
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
 
   // After 5 story steps: step 1 is unlocked -> bartender offers "Any idea how to fix the guitar?".
   await openPubHints(page, 5);
@@ -127,7 +127,7 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
     /Take it to Mr P\. Ano at the music shop with a new string\./i,
     { timeout: 15_000 },
   );
-  await conversation(page).getByRole('button', { name: 'Leave', exact: true }).click();
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await skipLines(page);
 
   // Non-hint-giver (Sheryl Caw) never offers the hint button.

@@ -5,6 +5,7 @@ import type { AnnieRef } from './chatEdits';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { authHeaders } from '../services/auth';
+import { AiLabApi } from '../services/aiLabApi';
 import { accountSaves, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, readAnnieGame, rememberedAnnieLink, takeAnnieLink, TOKEN_KEY } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
@@ -17,7 +18,7 @@ import { type Player, signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
 import { playUpdate } from '../services/appUpdate';
 import { offerUpdate } from './update';
-import { OFFLINE_CHATS } from './characterAi';
+import { createCharacterAi } from './characterAi';
 import { devStore } from './dev';
 import { presetState, presetsOf } from './presets';
 import { trackPlay } from './telemetry';
@@ -30,15 +31,10 @@ let player: Player | null = null;
 const playerHeaders = () => (player?.held() ? authHeaders() : {});
 
 /** Which model answers the characters: the Settings menu's Character AI choice. */
-/** All character chats run deterministically from written trees/chats (no Character AI toggle in Settings). */
-const deterministicChats = {
-  selected: () => OFFLINE_CHATS,
-  select: () => undefined,
-  options: async () => [],
-};
+const characterAi = createCharacterAi(undefined, { api: new AiLabApi({ headers: playerHeaders }) });
 
 function createDialogue(options: { game: string | null; annie?: { project: string; token: string } }): DialogueBackend {
-  return new BackendDialogue({ ...options, headers: playerHeaders });
+  return characterAi.wrap(new BackendDialogue({ ...options, headers: playerHeaders }), options);
 }
 
 const createTelemetry = (game: string) => new Telemetry(game, { headers: playerHeaders });
@@ -122,7 +118,7 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   const session = new GameSession(game.content, state.state, NO_SAVES);
   // Track Annie / draft playtests on dev too so the playtest log is recorded and exportable.
   const tracker = trackPlay(session, createTelemetry(game.id), 'draft');
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), deterministicChats, undefined, tracker.log, annie, game.warnings);
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log, annie, game.warnings);
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
@@ -149,7 +145,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       // What the player does, for finding where players get stuck, and Settings' Send feedback.
       const tracker = trackPlay(session, createTelemetry(game.id), save ? 'continue' : 'new');
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), deterministicChats, tracker, tracker.log, annie, game.warnings);
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log, annie, game.warnings);
     },
     ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue, annie) }),
   });
@@ -173,7 +169,7 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
         document.title = `${game.name} (preset)`;
         const session = new GameSession(game.content, result.state, NO_SAVES);
         const tracker = trackPlay(session, createTelemetry(game.id), 'preset');
-        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), deterministicChats, tracker, tracker.log, annie, game.warnings);
+        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log, annie, game.warnings);
       },
     };
   });

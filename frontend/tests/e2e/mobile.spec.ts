@@ -82,10 +82,15 @@ function conversationUrl(room: string, talk: string): string {
 
 /** Opens the bartender's conversation in the pub, sideways, with replies to pick. */
 async function talkToBartender(page: Page): Promise<void> {
+  await stubDialogue(page, () => ({
+    line: 'What can I get you?',
+    options: ['A lemonade, please.', 'Who plays here tonight?', 'Nothing, thanks.'].map((text) => ({ text })),
+    ended: false,
+  }));
   await turn(page, 'sideways');
   await page.goto(conversationUrl('pub', 'bartender'));
   // The 27 m pub, its crowd and props, takes seconds to load on CI's software rendering.
-  await expect(conversation(page).locator('.dialogue-options button').first()).toBeVisible({ timeout: 20_000 });
+  await expect(conversation(page)).toContainText('What can I get you?', { timeout: 20_000 });
 }
 
 /** The font size of every visible text in `scope`, in CSS px, with the text it is for. */
@@ -194,15 +199,17 @@ test('Held sideways: text and controls a finger can use', async ({ page }) => {
 });
 
 test('Held sideways: a conversation a finger can use', async ({ page }) => {
-  // Requirement: Playing on a phone. The line at least 14 px, every reply and Leave at least 44 px tall.
+  // Requirement: Playing on a phone. The line at least 14 px, the reply box's text 16 px (no
+  // zoom on focus), every reply, Leave and Say at least 44 px tall.
   await talkToBartender(page);
   const panel = conversation(page);
-  await panel.locator('.dialogue-options button').first().click();
-  await expect(panel.locator('.dialogue-line')).toBeVisible({ timeout: 10_000 });
   for (const { text, px } of await textSizes(panel)) expect(px, `"${text}"`).toBeGreaterThanOrEqual(12);
+  expect(await textSizes(panel.locator('.dialogue-line'))).toEqual([{ text: 'What can I get you?', px: expect.any(Number) }]);
   for (const { px } of await textSizes(panel.locator('.dialogue-line'))) expect(px).toBeGreaterThanOrEqual(14);
-  const controls = await boxes(panel.locator('button'));
-  expect(controls.length).toBeGreaterThanOrEqual(4);
+  const box = panel.getByRole('textbox');
+  expect(parseFloat(await box.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  const controls = await boxes(panel.locator('button, textarea'));
+  expect(controls.length).toBeGreaterThanOrEqual(5);
   for (const { name, width, height } of controls) {
     expect(height, name).toBeGreaterThanOrEqual(44);
     expect(width, name).toBeGreaterThanOrEqual(44);
@@ -234,8 +241,7 @@ test('Held sideways: the goals scroll beside a conversation', async ({ page }) =
   await page.screenshot({ path: test.info().outputPath('sideways-goals-in-talk.png') });
 });
 
-test.skip('Typing a reply', async ({ page }) => {
-  // Character AI removed: all chats run deterministically from written trees/chats with no free-text reply box.
+test('Typing a reply', async ({ page }) => {
   // Requirement: Playing on a phone. With the reply box focused and the screen 45% shorter (the
   // keyboard), the panel keeps its sizes and the box stays on screen. (On iOS, where the keyboard
   // lies over the page, this is checked by hand on a device.)
