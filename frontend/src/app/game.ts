@@ -568,7 +568,8 @@ export async function playGame(
           past?: Parameters<NonNullable<typeof legacyEditChat>>[4],
           conversationId?: string,
         ) => {
-          const convId = conversationId ?? (!cutscene ? (offlineConversationId(session.content, character) ?? undefined) : undefined);
+          const convId =
+            conversationId ?? (!cutscene && session.offline() ? (offlineConversationId(session.content, character) ?? undefined) : undefined);
           const conv = convId && Object.hasOwn(session.content.conversations, convId) ? session.content.conversations[convId] : undefined;
           const isTree = conv && !Object.values(conv.nodes).some((n) => n.type === 'improv');
           if (isTree) {

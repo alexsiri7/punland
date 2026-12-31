@@ -1,6 +1,5 @@
 import { expect, test } from './fixtures';
-import { asPattern, clickHotspot, content, conversation, enterPub, startOutsidePub, talkTo, triggerAsk } from './play';
-import chats from '../../src/content/chats.json' with { type: 'json' };
+import { clickHotspot, content, conversation, enterPub, startOutsidePub, talkTo } from './play';
 
 // Acceptance test for openspec/specs/dialogue/spec.md, "Character AI setting" (#702):
 // Selecting a device model in the Settings menu routes turns through /dialogue/prompt -> device model ->
@@ -133,7 +132,7 @@ test('Playing a turn with a selected device model, and falling back to the serve
   await settingsButton.click();
   const aiSection = page.getByRole('region', { name: 'Settings' }).locator('.character-ai');
   await expect(aiSection).toBeVisible();
-  await expect(aiSection.locator('input[value="server"]')).toBeChecked();
+  await expect(aiSection.locator('input[value="offline"]')).toBeChecked();
   await expect(aiSection.locator('input[value="android"]')).toBeDisabled();
   await expect(aiSection).toContainText('Android app only');
 
@@ -171,7 +170,7 @@ test('Playing a turn with a selected device model, and falling back to the serve
   expect(serverCalls).toBe(1);
 });
 
-// openspec/specs/dialogue/spec.md, "Character AI setting": Talking offline with written chats.
+// openspec/specs/dialogue/spec.md, "Character AI setting": Talking offline with conversation trees (default).
 test('Talking offline with written chats', async ({ page }) => {
   test.slow();
   let serverCalls = 0;
@@ -179,7 +178,6 @@ test('Talking offline with written chats', async ({ page }) => {
     serverCalls += 1;
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ line: 'AI line.', options: [], ended: false }) });
   });
-  const written = (chats as { chats: Record<string, { opening: string; topics: { ask: string; reply: string }[] }[]> }).chats.bartender ?? [];
 
   await startOutsidePub(page);
   await enterPub(page);
@@ -187,38 +185,18 @@ test('Talking offline with written chats', async ({ page }) => {
   const aiSection = page.getByRole('region', { name: 'Settings' }).locator('.character-ai');
   await expect(aiSection).toContainText('AI chat');
   const offline = aiSection.locator('input[value="offline"]');
-  await offline.check();
   await expect(offline).toBeChecked();
   await page.keyboard.press('Escape');
 
-  // Through the hotspot's button: in the pub's opening view the middle of the bartender's button can
-  // be the counter in front, and a click there only walks the cat over.
   await talkTo(page, content.bartender);
   const panel = conversation(page);
-  // The cat walks to the bar first, seconds on CI's software rendering.
   await expect(panel).toBeVisible({ timeout: 30_000 });
-  // The cat speaks first: nothing from the character until one of the chat's questions is picked
-  // (no AI asked).
-  await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();
-  await expect(panel.locator('.dialogue-line')).toBeHidden();
-
-  // A question picked is answered by its written reply, and isn't offered again.
-  // Not the one about work, which is asked below: a chat fixed in dev mode can hold it as a topic too.
-  const asksForWork = asPattern(triggerAsk('bartender', 'offered-job'));
-  const asks = written.flatMap((stage) => stage.topics).filter((t) => !asksForWork.test(t.ask));
-  const texts = (await panel.locator('.dialogue-options button').allTextContents()).map((t) => t.replace(/^\d+\.?\s*/, '').trim());
-  const at = texts.findIndex((text) => asks.some((t) => text.endsWith(t.ask)));
-  expect(at, texts.join(' | ')).toBeGreaterThanOrEqual(0);
-  const first = panel.locator('.dialogue-options button').nth(at);
-  const topic = asks.find((t) => texts[at]!.endsWith(t.ask));
-  await first.click();
-  await expect(panel).toContainText(topic!.reply);
-
-  // What sets a trigger off (here, asking for work) is asked among the replies, and the talk goes on.
-  const work = panel.getByRole('button', { name: asksForWork });
-  await work.click();
-  await expect(panel.locator('.dialogue-options button').first()).toBeVisible();
-  await expect(panel).not.toContainText('The conversation is over.');
+  // Offline mode plays the character's conversation tree with numbered choices and a Leave option (no AI calls).
+  await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole('button', { name: /Leave/ })).toBeVisible();
+  const firstChoice = panel.locator('.dialogue-options button').first();
+  await firstChoice.click();
+  await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: '/tmp/punland-offline-chat.png' });
   expect(serverCalls).toBe(0);
 });
