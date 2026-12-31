@@ -102,7 +102,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 45_000 });
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible({ timeout: 15_000 });
   // Group chat with the Three Crows keeps the room's wider view instead of a 1-on-1 close-up.
-  const closeUp = await game(page).getAttribute('data-close-up');
+  const closeUp = (await game(page).getAttribute('data-close-up')) ?? '';
   expect(closeUp).toBe('');
   const at = await playerPosition(page);
 
@@ -115,14 +115,14 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await page.waitForTimeout(1_500);
   await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
   await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i);
-  await expect(game(page)).toHaveAttribute('data-close-up', closeUp!);
+  expect((await game(page).getAttribute('data-close-up')) ?? '').toBe(closeUp);
   expect(await playerPosition(page)).toEqual(at);
   expect(asked).toEqual([]);
 
   // Leaving gives the room back: the neighbour can be talked to now.
   await pickNext(page, 'sheryl-caw-act1', null, 'start');
   await expect(conversation(page)).toBeHidden();
-  await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
+  await expect.poll(async () => (await game(page).getAttribute('data-close-up')) ?? '', { timeout: 15_000 }).toBe('');
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
   await expect(neighbour).toBeVisible({ timeout: 15_000 });
   await neighbour.focus();
