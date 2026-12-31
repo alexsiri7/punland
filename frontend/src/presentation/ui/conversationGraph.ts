@@ -335,12 +335,12 @@ export function deleteChoiceOption(conv: Conversation, choiceNodeId: string, opt
   return true;
 }
 
-/** Updates a choice option's text, target, or conditions. */
+/** Updates a choice option's text, target, conditions, or ask-once flag. */
 export function updateChoiceOption(
   conv: Conversation,
   choiceNodeId: string,
   optionIndex: number,
-  patch: { text?: string; next?: NodeNext; when?: Condition[] },
+  patch: { text?: string; next?: NodeNext; when?: Condition[]; once?: boolean },
 ): boolean {
   const node = mutableNodes(conv)[choiceNodeId];
   if (node?.type !== 'choice') return false;
@@ -351,6 +351,10 @@ export function updateChoiceOption(
   if (patch.when !== undefined) {
     if (patch.when.length === 0) delete opt.when;
     else opt.when = patch.when;
+  }
+  if (patch.once !== undefined) {
+    if (patch.once) opt.once = true;
+    else delete opt.once;
   }
   return true;
 }

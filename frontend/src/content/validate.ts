@@ -3224,9 +3224,11 @@ function readConversation(
           const when = option
             .get("when")
             .optional((field) => conditions(field, known));
+          const once = option.get("once").optional((field) => field.boolean());
           return {
             text: named(option.get("text").text(), known),
             ...(when !== undefined && { when }),
+            ...(once && { once: true as const }),
             next: next(option.get("next")),
           };
         });

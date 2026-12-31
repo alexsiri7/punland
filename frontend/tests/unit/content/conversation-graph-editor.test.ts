@@ -78,14 +78,25 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
       expect(startNode.options.some((o) => o.next === 'pub-directions')).toBe(true);
     }
 
-    // Reordering lines inside a Beat-Card (no-map-1 -> no-map-c1 -> no-map-2 -> no-map-c2 -> no-map-3)
-    const noMapChain = ['no-map-1', 'no-map-c1', 'no-map-2', 'no-map-c2', 'no-map-3'];
-    const newHead = reorderCardLine(draft, noMapChain, 'no-map-c1', 'no-map-1', 'before');
-    expect(newHead).toBe('no-map-c1');
-    expect((draft.nodes['no-map-c1'] as { next?: string | null }).next).toBe('no-map-1');
-    expect((draft.nodes['no-map-1'] as { next?: string | null }).next).toBe('no-map-2');
-    // Incoming branch arm (`mark-map-branch.else`) now points to the new head `no-map-c1`
-    expect((draft.nodes['mark-map-branch'] as { else?: string | null }).else).toBe('no-map-c1');
+    // Reordering lines inside a multi-line Beat-Card (from a branch's else arm)
+    const branchNode = Object.values(draft.nodes).find((n) => n.type === 'branch' && n.else !== null) as
+      | { id: string; else: string | null }
+      | undefined;
+    expect(branchNode).toBeDefined();
+    const noMapChain: string[] = [];
+    let cur: string | null = branchNode!.else;
+    while (cur && draft.nodes[cur]?.type === 'line' && noMapChain.length < 5) {
+      noMapChain.push(cur);
+      cur = (draft.nodes[cur] as { next: string | null }).next;
+    }
+    expect(noMapChain.length).toBeGreaterThanOrEqual(3);
+    const [firstId, secondId, thirdId] = noMapChain;
+    const newHead = reorderCardLine(draft, noMapChain, secondId!, firstId!, 'before');
+    expect(newHead).toBe(secondId);
+    expect((draft.nodes[secondId!] as { next?: string | null }).next).toBe(firstId);
+    expect((draft.nodes[firstId!] as { next?: string | null }).next).toBe(thirdId);
+    // Incoming branch arm now points to the new head
+    expect((draft.nodes[branchNode!.id] as { else?: string | null }).else).toBe(secondId);
   });
 });
 
@@ -171,6 +182,17 @@ describe('openConversationGraphEditor UI', () => {
     delCardBtn!.click();
     expect(host.querySelector('button[aria-label="Delete card star-here-till-six"]')).toBeNull();
 
+    // Toggle "Ask once (can't say again)" on an option in star-ask-come-back-brighter
+    const firstOpt = host.querySelector<HTMLElement>('[data-opt-key="star-ask-come-back-brighter:0"]')!;
+    expect(firstOpt).not.toBeNull();
+    firstOpt.click();
+    const onceCb = host.querySelector<HTMLInputElement>('.conv-inspector input[aria-label="Ask once (can\'t say again)"]')!;
+    expect(onceCb).not.toBeNull();
+    expect(onceCb.checked).toBe(false);
+    onceCb.checked = true;
+    onceCb.dispatchEvent(new Event('change'));
+    expect(host.querySelector('[data-opt-key="star-ask-come-back-brighter:0"] .conv-tag.gold')?.textContent).toBe('once');
+
     // Switch to Outline and back to Graph
     const outlineBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-seg-btn')].find((b) => b.textContent === 'Outline')!;
     outlineBtn.click();
@@ -185,6 +207,7 @@ describe('openConversationGraphEditor UI', () => {
     expect(savedStarC2?.type).toBe('choice');
     if (savedStarC2?.type === 'choice') {
       expect(savedStarC2.options.some((o) => o.text === 'Fair enough.')).toBe(false);
+      expect(savedStarC2.options[0]?.once).toBe(true);
     }
     expect(replay).toHaveBeenCalledTimes(1);
 
