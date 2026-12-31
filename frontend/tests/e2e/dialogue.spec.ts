@@ -287,8 +287,9 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 45_000 });
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible({ timeout: 15_000 });
+  // Group chat with the Three Crows keeps the room's wider view instead of a 1-on-1 close-up.
   const closeUp = await game(page).getAttribute('data-close-up');
-  expect(closeUp).toBe('sheryl-caw');
+  expect(closeUp).toBe('');
   const at = await playerPosition(page);
 
   // Clicks on the neighbour, where he was in the room's view and where his button is now, do nothing.
