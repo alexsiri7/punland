@@ -24,7 +24,7 @@
           "next": "crows-pub-up-the-road"
         },
         {
-          "text": "How do I get to The Three Crows?",
+          "text": "Here's the map, how do I get to The Three Crows?",
           "when": [
             {
               "known": "crows-named"
@@ -52,20 +52,6 @@
           "next": "citizen-twenty-years"
         },
         {
-          "text": "Are you sure you marked the right street?",
-          "when": [
-            {
-              "flag": "crows-marked"
-            },
-            {
-              "not": {
-                "visited": "pub"
-              }
-            }
-          ],
-          "next": "already-marked"
-        },
-        {
           "text": "I'll move along.",
           "next": null
         }
@@ -82,10 +68,6 @@
       "id": "ask-musicians-or-go",
       "type": "choice",
       "options": [
-        {
-          "text": "I've been on a coach all night.",
-          "next": "star-thatll-be-it"
-        },
         {
           "text": "Where do musicians play around here?",
           "when": [
@@ -197,7 +179,7 @@
       "id": "crows-give-it-a-try",
       "type": "line",
       "speaker": "cop",
-      "text": "They let anyone play. That's most of my paperwork.",
+      "text": "They let some. You can give it a try. Maybe they'll see something in you that I don't.",
       "next": "start"
     },
     {
@@ -243,14 +225,14 @@
       "id": "no-map-maps-by-the-exit",
       "type": "line",
       "speaker": "cop",
-      "text": "They took me off traffic. Free maps on the stand by the exit — bring me one and I'll mark it.",
-      "next": "start"
+      "text": "Why they took me off traffic. Free maps on the stand by the exit — bring me one and I'll mark it.",
+      "next": "no-map-close-chat"
     },
     {
       "id": "map-hold-it-flat",
       "type": "line",
       "speaker": "cop",
-      "text": "Hold it flat. One crow. Two crows.",
+      "text": "Hold it flat. It's hard to draw a crow.",
       "next": "map-just-put-an-x"
     },
     {
@@ -264,21 +246,14 @@
       "id": "map-three-crows-drawn",
       "type": "line",
       "speaker": "cop",
-      "text": "It's not called The X. Three crows. There.",
+      "text": "It's not called The X. Three *crows*. There.",
       "next": "map-looks-like-a-pigeon"
     },
     {
       "id": "map-looks-like-a-pigeon",
       "type": "line",
       "speaker": "player",
-      "text": "The middle one looks like a pigeon.",
-      "next": "map-its-a-crow"
-    },
-    {
-      "id": "map-its-a-crow",
-      "type": "line",
-      "speaker": "cop",
-      "text": "It's a crow.",
+      "text": "It looks like a pigeon.",
       "next": "mark-crows-on-map"
     },
     {
@@ -312,7 +287,7 @@
       "id": "citizen-twenty-years",
       "type": "line",
       "speaker": "cop",
-      "text": "Twenty years on these roots. Same spot.",
+      "text": "Twenty years on these boots. Same spot. It's good to set roots.",
       "next": "citizen-ask-sit-or-approval"
     },
     {
@@ -324,8 +299,8 @@
           "next": "citizen-chair-once"
         },
         {
-          "text": "Impressive.",
-          "next": "start"
+          "text": "Impressive. Can I get your approval?",
+          "next": "citizen-wont-approve"
         }
       ]
     },
@@ -333,21 +308,7 @@
       "id": "citizen-chair-once",
       "type": "line",
       "speaker": "cop",
-      "text": "There was a chair.",
-      "next": "citizen-what-happened"
-    },
-    {
-      "id": "citizen-what-happened",
-      "type": "line",
-      "speaker": "player",
-      "text": "What happened to it?",
-      "next": "citizen-sergeant-has-it"
-    },
-    {
-      "id": "citizen-sergeant-has-it",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Sergeant's got it.",
+      "text": "There was a chair once. That was a beautiful summer.",
       "next": "start"
     },
     {
@@ -355,6 +316,23 @@
       "type": "line",
       "speaker": "cop",
       "text": "Three crows, ink's dry — off you go.",
+      "next": "start"
+    },
+    {
+      "id": "citizen-wont-approve",
+      "type": "line",
+      "speaker": "cop",
+      "text": "I don't think so.",
+      "next": "start"
+    },
+    {
+      "id": "no-map-close-chat",
+      "type": "action",
+      "effects": [
+        {
+          "closeChat": true
+        }
+      ],
       "next": "start"
     }
   ]

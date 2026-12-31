@@ -25,7 +25,10 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
   it('groups cop-act1 linear chains into compact Beat-Cards and flags loops back to start', () => {
     const conv = content.conversations['cop-act1']!;
     const state = newGame(content);
-    const { cards, edges } = buildConversationGraph(conv, content, state, new Set(["I've been on a coach all night.", "That'll be it."]));
+    // What was played: the first reply of the chat, whatever its words.
+    const start = conv.nodes['start'];
+    const reply = start?.type === 'choice' ? start.options[0]!.text : '';
+    const { cards, edges } = buildConversationGraph(conv, content, state, new Set([reply]));
 
     // Linear chains in cop-act1 collapse into fewer Beat-Cards than raw nodes.
     expect(Object.keys(conv.nodes).length).toBeGreaterThan(20);
