@@ -343,6 +343,53 @@ describe('conversation files', () => {
       'hotspots[1].interactions[0].effects[1].at: "bye" is not a node of conversation "intro"',
     ]);
   });
+
+  it('hides a choice option marked once: true after the player picks it', () => {
+    const looping = {
+      id: 'intro',
+      character: 'bartender',
+      entry: 'ask',
+      nodes: [
+        {
+          id: 'ask',
+          type: 'choice',
+          options: [
+            { text: 'Are you a long-standing citizen?', once: true, next: 'reply' },
+            { text: 'Got a gig?', next: 'gig' },
+            { text: 'Bye.', next: null },
+          ],
+        },
+        { id: 'reply', type: 'line', speaker: 'bartender', text: 'Been here forever.', next: 'ask' },
+        { id: 'gig', type: 'line', speaker: 'bartender', text: 'Maybe.', next: 'ask' },
+      ],
+    };
+    expect(problems(looping)).toEqual([]);
+    const c = given(looping);
+    const first = play(c, inPub(c), [look]);
+    expect(first.events).toContainEqual({
+      type: 'choiceOffered',
+      character: 'bartender',
+      options: ['Are you a long-standing citizen?', 'Got a gig?', 'Bye.'],
+      leaves: [2],
+    });
+    // Pick the once: true option; when the conversation loops back to `ask`, it is no longer offered.
+    const afterOnce = play(c, first.state, [{ type: 'choose', option: 0 }]);
+    expect(afterOnce.events).toContainEqual({
+      type: 'choiceOffered',
+      character: 'bartender',
+      options: ['Got a gig?', 'Bye.'],
+      leaves: [1],
+    });
+    // Leave and re-open the conversation: it stays hidden across conversations too.
+    const left = play(c, afterOnce.state, [{ type: 'choose', option: 1 }]);
+    const reopened = play(c, left.state, [look]);
+    expect(reopened.events).toContainEqual({
+      type: 'choiceOffered',
+      character: 'bartender',
+      options: ['Got a gig?', 'Bye.'],
+      leaves: [1],
+    });
+  });
 });
 
 describe('an item shown to a character whose talk is a conversation', () => {

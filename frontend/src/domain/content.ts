@@ -484,6 +484,8 @@ export function outcomeTrigger(
 export interface ChoiceOption {
   text: string;
   when?: Condition[];
+  /** When true, once the player picks this option it will not be offered again. */
+  once?: true;
   next: NodeNext;
 }
 

@@ -1156,12 +1156,27 @@ export function openConversationGraphEditor(
         }),
       );
 
-      // Right column: result target dropdown + Open → button
+      // Right column: result target dropdown + Open → button + Ask once toggle
       const resCol = doc.createElement('div');
       resCol.className = 'conv-insp-col';
       const rLbl = doc.createElement('label');
       rLbl.className = 'conv-insp-label';
       rLbl.textContent = 'Result (goes to)';
+
+      const onceLabel = doc.createElement('label');
+      onceLabel.className = 'conv-insp-check';
+      const onceCb = doc.createElement('input');
+      onceCb.type = 'checkbox';
+      onceCb.checked = opt.once === true;
+      onceCb.setAttribute('aria-label', "Ask once (can't say again)");
+      onceCb.addEventListener('change', () => {
+        updateChoiceOption(draft, choiceNodeId, optionIndex, { once: onceCb.checked });
+        render();
+      });
+      const onceText = doc.createElement('span');
+      onceText.textContent = "Ask once (can't say again)";
+      onceLabel.append(onceCb, onceText);
+
       resCol.append(
         rLbl,
         makeTargetRow(
@@ -1178,6 +1193,7 @@ export function openConversationGraphEditor(
           },
           true,
         ),
+        onceLabel,
       );
 
       grid.append(textCol, condCol, resCol);
@@ -1849,6 +1865,13 @@ export function openConversationGraphEditor(
           });
 
           optRow.append(num, textWrap);
+          if (opt.once) {
+            const onceTag = doc.createElement('span');
+            onceTag.className = 'conv-tag gold';
+            onceTag.textContent = 'once';
+            onceTag.title = "Ask once (can't say again)";
+            optRow.append(onceTag);
+          }
           if (opt.next === null) {
             const lv = doc.createElement('span');
             lv.className = 'conv-tag muted';

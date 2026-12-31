@@ -1432,17 +1432,28 @@ function normalizeChoiceLine(text: string): string {
     .trim();
 }
 
+/** Key in `state.fired` recording that a `once: true` choice option has already been picked. */
+function choiceOnceKey(conversationId: string, nodeId: string, text: string): string {
+  return `choice:${conversationId}/${nodeId}/${text}`;
+}
+
 /**
- * Choice options shown to the player for a `choice` node: filters by `when` conditions and hides
- * any non-leaving option whose text was already spoken by the player in a leading `{ say, to }`
- * line (e.g. an opening cutscene line repeated in `start`), falling back if all options were hidden.
+ * Choice options shown to the player for a `choice` node: filters by `when` conditions, hides any
+ * `once: true` option already picked (`state.fired`), and hides any non-leaving option whose text
+ * was already spoken by the player in a leading `{ say, to }` line (e.g. an opening cutscene line
+ * repeated in `start`), falling back if all options were hidden by `saidInChat`.
  */
 function offeredChoiceOptions(
   content: Content,
   state: GameState,
+  conversationId: string,
   node: Extract<Content['conversations'][string]['nodes'][string], { type: 'choice' }>,
 ) {
-  const allowed = node.options.filter(({ when }) => allHold(content, state, when));
+  const allowed = node.options.filter(
+    (o) =>
+      allHold(content, state, o.when) &&
+      !(o.once && state.fired.includes(choiceOnceKey(conversationId, node.id, o.text))),
+  );
   const said = state.saidInChat;
   if (!said || said.length === 0) return allowed;
   const seen = new Set(said);
@@ -1529,7 +1540,7 @@ function converse(
       // the talk, keeping the effects after the conversation in `improv.after`.
       return { state: next, improv: { conversation: conversation.id, node: node.id } };
     case 'choice': {
-      const options = offeredChoiceOptions(content, next, node);
+      const options = offeredChoiceOptions(content, next, conversation.id, node);
       if (options.length === 0) return { state: next, effects: [] };
       // An option that goes nowhere leaves, unless what waits for the conversation talks on.
       const leaves =
@@ -1559,10 +1570,15 @@ function choose(content: Content, state: GameState, option: number, events: Game
   const conversation = content.conversations[choosing.conversation];
   const node = conversation?.nodes[choosing.node];
   if (!conversation || node?.type !== 'choice') return state;
-  const picked = offeredChoiceOptions(content, state, node)[option];
+  const picked = offeredChoiceOptions(content, state, conversation.id, node)[option];
   if (!picked) return state;
   events.push({ type: 'chosen', option });
-  const { choosing: _, ...rest } = state;
+  const { choosing: _, ...withoutChoosing } = state;
+  const onceKey = picked.once ? choiceOnceKey(conversation.id, node.id, picked.text) : null;
+  const rest: GameState =
+    onceKey && !withoutChoosing.fired.includes(onceKey)
+      ? { ...withoutChoosing, fired: [...withoutChoosing.fired, onceKey] }
+      : withoutChoosing;
   const on = choosing.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === choosing.hotspot) ?? null);
   const after: Effect[] = [
     { say: picked.text },
