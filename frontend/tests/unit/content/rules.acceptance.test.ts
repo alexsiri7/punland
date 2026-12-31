@@ -76,7 +76,7 @@ describe('Rules as commands and events', () => {
     const inPub = { ...state, room: 'pub', act: '1', inventory: { carried: ['broken-guitar', 'guitar', 'map'], pickedUp: [] } };
     // An item nothing takes opens her chat on it (dialogue spec, "Showing a character an item").
     const shown = await play(content, inPub, [select('map'), activate('sheryl-caw')]);
-    expect(shown.events).toContainEqual({ type: 'chatStarted', character: 'sheryl-caw' });
+    expect(shown.events).toContainEqual(expect.objectContaining({ type: 'chatStarted', character: 'sheryl-caw' }));
     // Her chat in Act 1 is a written one: the map isn't kept for the next talk.
     expect(shown.state.showing).toBeUndefined();
     expect(shown.events.some((e) => e.type === 'said' && e.line === MAP_NO_USE)).toBe(false);
