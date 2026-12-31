@@ -1346,50 +1346,6 @@
           "verb": "talk",
           "when": [
             {
-              "shown": "cook-for-chef"
-            },
-            {
-              "not": {
-                "flag": "chef-briefed"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "learn": "gordon-wants-omelette"
-            },
-            {
-              "say": "The boss says you want a job. Can you cook?",
-              "by": "gordon-ram-sey"
-            },
-            {
-              "say": "I've cooked... things. Toast. Fish fingers. A fish once, by accident."
-            },
-            {
-              "say": "Lovely. An omelette, then. Follow my recipe to the letter, and don't burn my kitchen down.",
-              "by": "gordon-ram-sey"
-            },
-            {
-              "say": "Here's the recipe card, and twenty Punds for the shopping. I want the change.",
-              "by": "gordon-ram-sey",
-              "gesture": "give"
-            },
-            {
-              "give": "ingredient-money"
-            },
-            {
-              "give": "recipe-card"
-            },
-            {
-              "set": "chef-briefed",
-              "to": true
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
               "act": "1"
             }
           ],

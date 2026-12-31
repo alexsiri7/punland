@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, gameFacts, newGame, settled } from '../../../src/domain';
 import { allHold, apply } from '../../../src/rules';
-import { type Step, chooseNext, commandOf } from '../support/chat';
+import { type Step, chooseNext, commandOf, throughSingles } from '../support/chat';
 import { ACT1_REPLIES } from './act1Replies';
 
 // Dialogue spec, "What is settled stays settled": the game tells the backend which of the
@@ -131,7 +131,9 @@ function ready(): GameState {
 
   // The kitchen: Gordon's brief (and 20 for the ingredients) and the pantry's butter (the cheese is
   // chained up). The sink gives a dirty plate from the first click, before Gordon asks for one.
-  state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
+  state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), pick('g-brief-1')]).state;
+  state = throughSingles(content, state, (from, step) => play(from, [step]).state);
+  state = play(state, [pick(null), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'ingredient-money']));
   expect(state.inventory.carried).not.toContain('cheese');
   expect(state.inventory.carried).toContain('dirty-plate');

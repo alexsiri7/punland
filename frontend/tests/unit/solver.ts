@@ -380,7 +380,7 @@ export function solve(content: Content, start: GameState, options: SolveOptions 
 
   while (expansions < budget) {
     const queue: SearchNode[] = [{ state: current, path: [] }];
-    const places = new Set<string>([spot(current)]);
+    const places = new Set<string>([place(current)]);
     const rooms = new Set<string>([current.room]);
     let pick: (SearchNode & { score: number }) | null = null;
 
@@ -402,9 +402,9 @@ export function solve(content: Content, start: GameState, options: SolveOptions 
           if (value >= 10) break outer;
           continue;
         }
-        const place = spot(played.state);
-        if (!places.has(place)) {
-          places.add(place);
+        const at = place(played.state);
+        if (!places.has(at)) {
+          places.add(at);
           rooms.add(played.state.room);
           queue.push({ state: played.state, path: nextPath });
         }
@@ -480,6 +480,12 @@ function atoms(state: GameState): string[] {
 
 function storySig(state: GameState): string {
   return atoms(state).sort().join('|') + JSON.stringify(state.stats);
+}
+
+/** Where the player is with the flags as they stand: a room with its pantry open is not the one with it shut. */
+function place(state: GameState): string {
+  const flags = Object.entries(state.flags).map(([k, v]) => `${k}=${v}`);
+  return `${spot(state)}|${flags.sort().join(',')}`;
 }
 
 function spot(state: GameState): string {
