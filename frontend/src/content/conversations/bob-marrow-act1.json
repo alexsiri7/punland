@@ -123,13 +123,10 @@
     },
     {
       "id": "busk-permit-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I didn't know music needed permission.",
-          "next": "busk-permit-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I didn't know music needed permission.",
+      "next": "busk-permit-2"
     },
     {
       "id": "busk-permit-2",
@@ -182,13 +179,10 @@
     },
     {
       "id": "busk-permit-c4",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Where do I get my own?",
-          "next": "busk-permit-5"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Where do I get my own?",
+      "next": "busk-permit-5"
     },
     {
       "id": "busk-permit-5",
@@ -210,13 +204,10 @@
     },
     {
       "id": "busk-permit-c5",
-      "type": "choice",
-      "options": [
-        {
-          "text": "You drew a little sun on it.",
-          "next": "busk-permit-6"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "You drew a little sun on it.",
+      "next": "busk-permit-6"
     },
     {
       "id": "busk-permit-6",
@@ -382,13 +373,10 @@
     },
     {
       "id": "jam-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "This is the chord I know best.",
-          "next": "jam-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "This is the chord I know best.",
+      "next": "jam-2"
     },
     {
       "id": "jam-2",
@@ -399,13 +387,10 @@
     },
     {
       "id": "jam-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I played a wrong one.",
-          "next": "jam-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I played a wrong one.",
+      "next": "jam-3"
     },
     {
       "id": "jam-3",

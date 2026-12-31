@@ -90,13 +90,10 @@
     },
     {
       "id": "p-take-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "She's missing a string.",
-          "next": "p-take-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "She's missing a string.",
+      "next": "p-take-2"
     },
     {
       "id": "p-take-2",
@@ -107,13 +104,10 @@
     },
     {
       "id": "p-take-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I don't have twenty Punds yet.",
-          "next": "p-take-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I don't have twenty Punds yet.",
+      "next": "p-take-3"
     },
     {
       "id": "p-take-3",
@@ -124,13 +118,10 @@
     },
     {
       "id": "p-take-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Where? I'll be careful.",
-          "next": "p-take-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "Where? I'll be careful.",
+      "next": "p-take-4"
     },
     {
       "id": "p-take-4",
@@ -209,13 +200,10 @@
     },
     {
       "id": "p-string-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "The Mayor. It's from her mane.",
-          "next": "p-string-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "The Mayor. It's from her mane.",
+      "next": "p-string-2"
     },
     {
       "id": "p-string-2",
@@ -226,13 +214,10 @@
     },
     {
       "id": "p-string-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I didn't ask.",
-          "next": "p-string-3"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I didn't ask.",
+      "next": "p-string-3"
     },
     {
       "id": "p-string-3",
@@ -243,13 +228,10 @@
     },
     {
       "id": "p-string-c3",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I'm holding still.",
-          "next": "p-string-4"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I'm holding still.",
+      "next": "p-string-4"
     },
     {
       "id": "p-string-4",
@@ -344,13 +326,10 @@
     },
     {
       "id": "p-pay-own-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I don't have a home yet.",
-          "next": "p-pay-own-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I don't have a home yet.",
+      "next": "p-pay-own-2"
     },
     {
       "id": "p-pay-own-2",
@@ -395,13 +374,10 @@
     },
     {
       "id": "p-pay-chef-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I don't have a home yet.",
-          "next": "p-pay-chef-2"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I don't have a home yet.",
+      "next": "p-pay-chef-2"
     },
     {
       "id": "p-pay-chef-2",
