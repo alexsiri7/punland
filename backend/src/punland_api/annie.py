@@ -2,7 +2,8 @@
 
 The dev site reads a game from Annie's export with a game-export token the author connected it
 with, and each dialogue turn names that Annie project and token. The sheets are then read from
-the same export, server to server, so a conversation plays the author's latest saved sheet.
+the same export, server to server, so a conversation plays the author's latest saved sheet text
+(changed, added or removed conditions take effect once the page reloads).
 This is the one way the backend reads a sheet that is not on main: the token is Annie's proof
 that the author wrote it (a game-export token reads only its owner's exports), and only Annie's
 own address is ever fetched. The browser still never sends a sheet. Tokens are never logged.
@@ -52,8 +53,9 @@ ANNIE_ORIGIN = "https://annie.interstellarai.net"
 # Annie's project ids (cuid) and personal tokens (annie_pat_ + 32 random bytes in base64url).
 PROJECT_ID = r"^[a-z0-9]{1,40}$"
 TOKEN_PATTERN = r"^annie_pat_[A-Za-z0-9_-]{20,100}$"  # noqa: S105 (a pattern, not a secret)
-# Short, so an edit saved in Annie shows within seconds, yet a conversation's turns don't each
-# read the whole export, only ask whether the token still stands.
+# Short, so reworded sheet text saved in Annie shows within seconds (changed, added or removed
+# conditions need a reload), yet a conversation's turns don't each read the whole export, only ask
+# whether the token still stands.
 TTL = 15.0
 # How long a cached read waits for Annie to say whether its token still stands.
 CHECK_TIMEOUT = 3.0

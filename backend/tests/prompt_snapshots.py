@@ -24,6 +24,7 @@ from punland_api.conversation import (
     fire_tool,
     prepare,
 )
+from punland_api.dialogue import unknown_ids
 from punland_api.facts import GameFacts, with_names
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
@@ -108,8 +109,12 @@ def render(state: str) -> str:
         _validate_facts(state, _merge_plan(state, turn["facts"]), sheets, goal_ids),
         {cid: sheet.name for cid, sheet in sheets.items()},
     )
+    character = sheets[state.split("/")[0]]
+    bad = unknown_ids(facts, character, says, hints)
+    if bad:
+        raise ValueError(f"{state}: unknown plan ids: {bad}")
     prompt = prepare(
-        sheets[state.split("/")[0]],
+        character,
         Conversation(),
         turn["reply"],
         frozenset(facts.carrying),

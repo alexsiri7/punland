@@ -15,6 +15,7 @@ with the frontend.
 """
 
 import re
+from collections.abc import Callable
 
 from .characters import (
     Character,
@@ -26,7 +27,7 @@ from .characters import (
     Trigger,
     collect_hints,
 )
-from .facts import DealFact, GameFacts, Objective, TriggerPlan, condition_id, plan_of
+from .facts import DealFact, GameFacts, HintPlan, Objective, TriggerPlan, condition_id, plan_of
 
 DEAL_REVEAL_PREFIX = "reveal:"
 DEAL_GIVE_PREFIX = "give:"
@@ -432,6 +433,27 @@ def still_open(character: Character, facts: GameFacts, answer: str) -> bool:
     return answer not in frozenset(facts.closed)
 
 
+def hint_ladder_lookup(
+    character: Character,
+    hints: tuple[HintLadder, ...] = (),
+) -> Callable[[HintPlan], HintLadder | None]:
+    """Resolve a `HintPlan` to its ladder for a hint-giver, or `None` when disabled/unknown."""
+    if not character.gives_hints:
+        return lambda _hp: None
+    all_ladders = collect_hints(hints, {character.id: character})
+    if not all_ladders:
+        return lambda _hp: None
+    goal_ladders = {ladder.id: ladder for ladder in all_ladders if ladder.deal_owner is None}
+    deal_ladders = {
+        (f"{ladder.deal_owner}/{ladder.deal_id}", ladder.id): ladder
+        for ladder in all_ladders
+        if ladder.deal_owner is not None
+    }
+    return lambda hp: (
+        deal_ladders.get((hp.deal, hp.id)) if hp.deal is not None else goal_ladders.get(hp.id)
+    )
+
+
 def unlocked_hints(
     character: Character,
     facts: GameFacts | None,
@@ -446,21 +468,11 @@ def unlocked_hints(
     plan_hints = plan_of(facts).hints
     if not plan_hints:
         return []
-    all_ladders = collect_hints(hints, {character.id: character})
-    if not all_ladders:
-        return []
-    goal_ladders = {ladder.id: ladder for ladder in all_ladders if ladder.deal_owner is None}
-    deal_ladders = {
-        (f"{ladder.deal_owner}/{ladder.deal_id}", ladder.id): ladder
-        for ladder in all_ladders
-        if ladder.deal_owner is not None
-    }
+    lookup = hint_ladder_lookup(character, hints)
     objective_names = {o.id: o.name for o in facts.objectives}
     out: list[tuple[HintLadder, str, HintStep]] = []
     for hp in plan_hints:
-        ladder = (
-            deal_ladders.get((hp.deal, hp.id)) if hp.deal is not None else goal_ladders.get(hp.id)
-        )
+        ladder = lookup(hp)
         if ladder is None or not (0 <= hp.step < len(ladder.steps)):
             continue
         if ladder.deal_owner is None:

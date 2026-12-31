@@ -77,19 +77,6 @@ def plan_for(
     )
 
 
-def open_triggers(character: Character, holding: Sequence[dict] = ()) -> list[TriggerPlan]:
-    """Triggers on `character` whose `when` is a subset of `holding`, by equality."""
-    out: list[TriggerPlan] = []
-    for t in character.triggers:
-        if _matches(t.when, holding):
-            out.append(TriggerPlan(id=t.id, state="open"))
-        else:
-            ny = next((e for e in t.not_yet if _matches(e.when, holding)), None)
-            if ny is not None:
-                out.append(TriggerPlan(id=t.id, state="notYet", not_yet=condition_id(ny.when)))
-    return out
-
-
 def with_plan(
     facts: GameFacts,
     character: Character | None = None,

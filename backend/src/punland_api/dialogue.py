@@ -25,7 +25,7 @@ from . import config, limits
 from .annie import AnnieSheets
 from .auth import DEV, Account, SignedIn
 from .bundles import CHARACTER_ID_MAX, GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
-from .characters import TUNE_STORY, Character, HintLadder, Says, collect_hints
+from .characters import TUNE_STORY, Character, HintLadder, Says
 from .conversation import (
     HISTORY_LIMIT,
     Answer,
@@ -41,6 +41,7 @@ from .conversation import (
     with_picked,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
+from .eligibility import hint_ladder_lookup
 from .facts import MANY, GameFacts, Id, Name, condition_id, with_names
 from .model import Model, Reply, ToolCall
 from .turn import (
@@ -414,22 +415,10 @@ def unknown_ids(
     _check("told", plan.told, know_ids)
 
     if plan.hints:
-        all_ladders = (
-            collect_hints(hints, {character.id: character}) if character.gives_hints else ()
-        )
-        goal_ladders = {ladder.id: ladder for ladder in all_ladders if ladder.deal_owner is None}
-        deal_ladders = {
-            (f"{ladder.deal_owner}/{ladder.deal_id}", ladder.id): ladder
-            for ladder in all_ladders
-            if ladder.deal_owner is not None
-        }
+        lookup = hint_ladder_lookup(character, hints)
         bad_hints: list[str] = []
         for hp in plan.hints:
-            ladder = (
-                deal_ladders.get((hp.deal, hp.id))
-                if hp.deal is not None
-                else goal_ladders.get(hp.id)
-            )
+            ladder = lookup(hp)
             if ladder is None or not (0 <= hp.step < len(ladder.steps)):
                 entry_id = f"{hp.deal or hp.id}:{hp.step}"
                 if entry_id not in bad_hints:

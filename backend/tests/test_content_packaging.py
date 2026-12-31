@@ -51,12 +51,13 @@ def test_frontend_sheets_json_matches_packaged_sheets() -> None:
             expected[sheet_path.stem] = conds
     sheets_path = FRONTEND_CONTENT / "sheets.json"
     assert sheets_path.is_file(), (
-        "missing frontend/src/content/sheets.json; run `node scripts/story-sync.mjs --sheets`"
+        "missing frontend/src/content/sheets.json; "
+        "run `cd frontend && npx vitest run tests/unit/content/sheets.test.ts -u`"
     )
     actual = json.loads(sheets_path.read_text(encoding="utf-8"))
     assert actual == expected, (
         "frontend/src/content/sheets.json drifted from packaged backend sheets; "
-        "run `node scripts/story-sync.mjs --sheets`"
+        "run `cd frontend && npx vitest run tests/unit/content/sheets.test.ts -u`"
     )
 
 

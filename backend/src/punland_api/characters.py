@@ -143,7 +143,9 @@ class Knowledge:
     line: str
     # The character's own (in its `knows`), not only common knowledge it can give.
     own: bool = False
-    # When set, limits common knowledge to these acts (schema 1.53, #532).
+    # Parsed from Annie exports for schema validation only (schema 1.53, #532); the engine applies
+    # common-knowledge act limits from content/knowledge.json and sends eligible ids in
+    # plan.answers and plan.told.
     acts: tuple[str, ...] = ()
     # Spread knowledge (schema 1.58): the character gives it only in a game that made it a holder
     # (the turn's `holds`), and may name a holder instead (`refers`).

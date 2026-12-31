@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from plans import with_plan
 
-from punland_api.characters import Deal, HintLadder, HintStep, character_from
+from punland_api.characters import Deal, HintLadder, HintStep, NotYet, Says, character_from
 from punland_api.conversation import Conversation, canned, prepare
 from punland_api.dialogue import UNKNOWN_ID_KEYS, unknown_ids
 from punland_api.eligibility import answers, offered_triggers
@@ -110,6 +110,164 @@ def test_prompt_contract_schema_and_unknown_keys_match_engine() -> None:
         (HintLadder(id="other", name="Other", steps=(HintStep(after_steps=1, text="Tip."),)),),
     )
     assert set(got.keys()) == set(PROMPT_CONTRACT["unknown_id_keys"])
+
+
+def test_valid_engine_plan_and_unconditional_not_yet_ids_are_accepted() -> None:
+    # Requirement: The prompt from the NPC model (#547). Every id the engine compiles for a sheet,
+    # including each distinct sheet list, unconditional trigger/deal notYet fallbacks, and goal or
+    # deal hint ladders (with or without reaches), is accepted by unknown_ids without drift.
+    contract_plan = PromptPlan.model_validate(PROMPT_CONTRACT["plan"], extra="forbid")
+    met = [{"flag": "met"}]
+    contract_sheet = replace(
+        character_from(
+            {
+                "name": "Host",
+                "sheet": "You are the host.",
+                "canned": "Busy.",
+                "givesHints": True,
+                "situation": [{"when": met, "text": "Here."}],
+                "knowsText": [{"when": met, "text": "Knows."}],
+                "mustNotReveal": [{"when": met, "text": "Secret."}],
+                "must_say": [{"when": met, "line": "Say it."}],
+                "goals": [{"when": met, "line": "Goal."}],
+                "brief": [{"when": met, "line": "Brief."}],
+                "triggers": [
+                    {"id": "open-trig", "condition": "asks", "when": met},
+                    {
+                        "id": "not-yet-trig",
+                        "condition": "asks for ticket",
+                        "notYet": [{"when": met, "text": "Not yet."}],
+                    },
+                    {"id": "later-trig", "condition": "act 2 offer"},
+                ],
+                "knowledge": [
+                    {"id": "k-open", "answers": ["q"], "fact": "Open.", "line": "Open."},
+                    {"id": "k-old", "answers": ["q"], "fact": "Old.", "line": "Old."},
+                ],
+            },
+            "host",
+            "host.json",
+        ),
+        deals=(
+            Deal(
+                id="vouch",
+                asks="a ticket",
+                line="Here.",
+                reaches="get-vouch",
+                hints=(HintStep(after_steps=1, text="Find the ticket."),),
+            ),
+        ),
+    )
+    contract_says = (Says(text="Met.", when=tuple(met)),)
+    contract_hints = (
+        HintLadder(
+            id="win-slot",
+            name="Win the slot",
+            steps=(
+                HintStep(after_steps=0, text="Step zero."),
+                HintStep(after_asks=2, text="Step one."),
+            ),
+        ),
+    )
+    assert (
+        unknown_ids(
+            GameFacts(plan=contract_plan),
+            contract_sheet,
+            contract_says,
+            contract_hints,
+        )
+        == {}
+    )
+
+    # Distinct condition per sheet list plus unconditional (empty-when) trigger and deal notYet
+    # fallbacks and a non-reaches deal hint ladder.
+    distinct = {
+        "says": [{"flag": "f-says"}],
+        "situation": [{"flag": "f-sit"}],
+        "knowsText": [{"flag": "f-knows"}],
+        "mustNotReveal": [{"flag": "f-secret"}],
+        "must_say": [{"flag": "f-must"}],
+        "goals": [{"flag": "f-goal"}],
+        "brief": [{"flag": "f-brief"}],
+        "trig_ny": [{"flag": "f-trig-ny"}],
+        "deal_ny": [{"flag": "f-deal-ny"}],
+    }
+    distinct_sheet = replace(
+        character_from(
+            {
+                "name": "Host",
+                "sheet": "You are the host.",
+                "canned": "Busy.",
+                "givesHints": True,
+                "situation": [{"when": distinct["situation"], "text": "Sit."}],
+                "knowsText": [{"when": distinct["knowsText"], "text": "Knows."}],
+                "mustNotReveal": [{"when": distinct["mustNotReveal"], "text": "Secret."}],
+                "must_say": [{"when": distinct["must_say"], "line": "Must."}],
+                "goals": [{"when": distinct["goals"], "line": "Goal."}],
+                "brief": [{"when": distinct["brief"], "line": "Brief."}],
+                "triggers": [
+                    {
+                        "id": "t-cond",
+                        "condition": "asks",
+                        "notYet": [{"when": distinct["trig_ny"], "text": "Conditional."}],
+                    },
+                    {
+                        "id": "t-bare",
+                        "condition": "asks again",
+                        "notYet": [{"text": "Unconditional fallback."}],
+                    },
+                ],
+            },
+            "host",
+            "host.json",
+        ),
+        deals=(
+            Deal(
+                id="d-cond",
+                asks="cond",
+                line="Done.",
+                not_yet=(NotYet(text="Conditional deal.", when=tuple(distinct["deal_ny"])),),
+            ),
+            Deal(
+                id="d-bare",
+                asks="bare",
+                line="Done.",
+                not_yet=(NotYet(text="Unconditional deal fallback.", when=()),),
+                hints=(HintStep(after_steps=1, text="Deal hint without reaches."),),
+            ),
+        ),
+    )
+    distinct_facts = GameFacts(
+        plan=PromptPlan(
+            says=[condition_id(distinct["says"])],
+            situation=[condition_id(distinct["situation"])],
+            knowsText=[condition_id(distinct["knowsText"])],
+            mustNotReveal=[condition_id(distinct["mustNotReveal"])],
+            must_say=[condition_id(distinct["must_say"])],
+            goals=[condition_id(distinct["goals"])],
+            brief=[condition_id(distinct["brief"])],
+            triggers=[
+                TriggerPlan(id="t-cond", state="notYet", not_yet=condition_id(distinct["trig_ny"])),
+                TriggerPlan(id="t-bare", state="notYet", not_yet=condition_id([])),
+            ],
+            hints=[HintPlan(id="host/d-bare", step=0, deal="host/d-bare")],
+        ),
+        deals={
+            "host": [
+                DealFact(id="d-cond", state="stated", not_yet=condition_id(distinct["deal_ny"])),
+                DealFact(id="d-bare", state="stated", not_yet=condition_id([])),
+            ]
+        },
+    )
+    assert (
+        unknown_ids(
+            distinct_facts,
+            distinct_sheet,
+            (Says(text="World.", when=tuple(distinct["says"])),),
+            (),
+        )
+        == {}
+    )
 
 
 # Requirement: What the character knows now. `check_condition` accepts every valid condition
