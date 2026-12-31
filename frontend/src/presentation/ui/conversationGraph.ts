@@ -156,6 +156,12 @@ export function toggleLineSpeaker(conv: Conversation, nodeId: string): void {
   }
 }
 
+/** Sets a `line` node's speaker to `'player'` or any character id (for multi-character conversations). */
+export function setLineSpeaker(conv: Conversation, nodeId: string, speaker: CharacterId | 'player'): void {
+  const node = mutableNodes(conv)[nodeId];
+  if (node?.type === 'line') node.speaker = speaker;
+}
+
 /** Inserts a new `line` node immediately after `afterNodeId`, preserving its outgoing `next`. */
 export function addLineAfter(
   conv: Conversation,

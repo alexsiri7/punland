@@ -9806,3 +9806,24 @@ body {
 .conv-line-row.drag-over-below {
   box-shadow: inset 0 -2px 0 0 #dcb458;
 }
+
+.conv-sp-select {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  max-width: 110px;
+  flex-shrink: 0;
+}
+
+.conv-sp-select.cop { background: rgba(106, 169, 248, 0.16); color: #6aa9f8; }
+.conv-sp-select.paws { background: rgba(87, 194, 176, 0.16); color: #57c2b0; }
+.conv-sp-select.other { background: rgba(176, 140, 245, 0.18); color: #c4a7fa; }
+
+.conv-sp-select option,
+.conv-sp-select optgroup {
+  background: #171a22;
+  color: #eceef3;
+}

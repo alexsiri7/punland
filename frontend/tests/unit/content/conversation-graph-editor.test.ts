@@ -158,6 +158,13 @@ describe('openConversationGraphEditor UI', () => {
     addFxBtn.click();
     expect(host.querySelectorAll('.conv-inspector select[aria-label="Effect kind"]').length).toBeGreaterThan(0);
 
+    // Change a line's speaker to another character via the bottom inspector speaker dropdown
+    const spSelect = host.querySelector<HTMLSelectElement>('.conv-inspector select[aria-label="Line speaker"]')!;
+    expect(spSelect).not.toBeNull();
+    spSelect.value = 'sheryl-caw';
+    spSelect.dispatchEvent(new Event('change'));
+    expect(host.querySelector<HTMLSelectElement>('.conv-inspector select[aria-label="Line speaker"]')?.value).toBe('sheryl-caw');
+
     // Delete a card directly from its header button
     const delCardBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Delete card star-3"]');
     expect(delCardBtn).not.toBeNull();

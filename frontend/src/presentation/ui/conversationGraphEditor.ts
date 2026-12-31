@@ -1,5 +1,6 @@
 import {
   allHold,
+  type CharacterId,
   type Condition,
   type Content,
   type Conversation,
@@ -23,8 +24,8 @@ import {
   type GraphEdge,
   renameNodeId,
   reorderCardLine,
+  setLineSpeaker,
   setNodeEffects,
-  toggleLineSpeaker,
   updateChoiceOption,
   updateLineText,
 } from './conversationGraph';
@@ -446,6 +447,47 @@ export function openConversationGraphEditor(
   );
 
   // Target selector helper (used ONLY in the bottom inspector, never cluttering cards)
+  function makeSpeakerSelect(current: CharacterId | 'player', compact = false): HTMLSelectElement {
+    const sel = doc.createElement('select');
+    const spClass = current === 'player' ? 'paws' : current === draft.character ? 'cop' : 'other';
+    sel.className = compact ? `conv-sp-select ${spClass}` : 'conv-insp-select';
+    sel.setAttribute('aria-label', 'Line speaker');
+
+    // Speakers already participating in this conversation go first for fast picking.
+    const inConv: (CharacterId | 'player')[] = ['player', draft.character];
+    for (const node of Object.values(draft.nodes)) {
+      if (node.type === 'line' && !inConv.includes(node.speaker)) inConv.push(node.speaker);
+    }
+    if (!inConv.includes(current)) inConv.push(current);
+
+    const primaryGroup = doc.createElement('optgroup');
+    primaryGroup.label = 'In this conversation';
+    for (const id of inConv) {
+      const o = doc.createElement('option');
+      o.value = id;
+      o.textContent = options.name(id);
+      primaryGroup.append(o);
+    }
+    sel.append(primaryGroup);
+
+    const others = Object.values(options.content.characters)
+      .filter((c) => !inConv.includes(c.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (others.length > 0) {
+      const allGroup = doc.createElement('optgroup');
+      allGroup.label = 'Other characters';
+      for (const c of others) {
+        const o = doc.createElement('option');
+        o.value = c.id;
+        o.textContent = options.name(c.id);
+        allGroup.append(o);
+      }
+      sel.append(allGroup);
+    }
+    sel.value = current;
+    return sel;
+  }
+
   function makeTargetSelect(current: NodeNext, allowNew = false): HTMLSelectElement {
     const sel = doc.createElement('select');
     sel.className = 'conv-insp-select';
@@ -1164,15 +1206,14 @@ export function openConversationGraphEditor(
       const tLbl = doc.createElement('label');
       tLbl.className = 'conv-insp-label';
       tLbl.textContent = 'Spoken line';
-      const spBtn = doc.createElement('button');
-      spBtn.type = 'button';
-      spBtn.className = `conv-sp ${lineNode.speaker === 'player' ? 'paws' : 'cop'}`;
-      spBtn.textContent = `Speaker: ${options.name(lineNode.speaker)} (click to switch)`;
-      spBtn.addEventListener('click', () => {
-        toggleLineSpeaker(draft, nodeId);
+      const spSel = makeSpeakerSelect(lineNode.speaker, false);
+      spSel.style.width = 'auto';
+      spSel.style.maxWidth = '220px';
+      spSel.addEventListener('change', () => {
+        setLineSpeaker(draft, nodeId, spSel.value as CharacterId | 'player');
         render();
       });
-      tHead.append(tLbl, spBtn);
+      tHead.append(tLbl, spSel);
 
       const ta = doc.createElement('textarea');
       ta.className = 'conv-insp-textarea';
@@ -1642,14 +1683,13 @@ export function openConversationGraphEditor(
           row.append(dragHandle);
         }
 
-        const spBtn = doc.createElement('button');
-        spBtn.type = 'button';
-        spBtn.className = `conv-sp ${node.speaker === 'player' ? 'paws' : 'cop'}`;
-        spBtn.textContent = options.name(node.speaker);
-        spBtn.title = 'Click to toggle speaker';
-        spBtn.addEventListener('click', (e) => {
+        const spSel = makeSpeakerSelect(node.speaker, true);
+        spSel.title = 'Choose who speaks this line';
+        spSel.addEventListener('pointerdown', (e) => e.stopPropagation());
+        spSel.addEventListener('click', (e) => e.stopPropagation());
+        spSel.addEventListener('change', (e) => {
           e.stopPropagation();
-          toggleLineSpeaker(draft, nid);
+          setLineSpeaker(draft, nid, spSel.value as CharacterId | 'player');
           render();
         });
 
@@ -1682,7 +1722,7 @@ export function openConversationGraphEditor(
           if (deleteNode(draft, nid)) render();
         });
 
-        row.append(spBtn, textSpan, addBelow, delLine);
+        row.append(spSel, textSpan, addBelow, delLine);
         bodyEl.append(row);
       } else if (node.type === 'action') {
         const fxRow = doc.createElement('div');
