@@ -20,7 +20,7 @@
               }
             }
           ],
-          "next": "g-plate-1"
+          "next": "tasting-quiet"
         },
         {
           "text": "I made your omelette. Careful, the handle's warm.",
@@ -34,7 +34,7 @@
               }
             }
           ],
-          "next": "g-pan-return-1"
+          "next": "no-plate-what-is-it-in"
         },
         {
           "text": "Is there a job going?",
@@ -48,11 +48,11 @@
               }
             }
           ],
-          "next": "g-brief-1"
+          "next": "job-can-you-cook"
         },
         {
           "text": "Why are you shouting at a saucepan?",
-          "next": "g-pan-1"
+          "next": "pan-has-to-listen"
         },
         {
           "text": "Where do I get the ingredients?",
@@ -66,7 +66,7 @@
               }
             }
           ],
-          "next": "g-ing"
+          "next": "where-to-get-ingredients"
         },
         {
           "text": "Why is that cheese chained up in the pantry?",
@@ -80,7 +80,7 @@
               }
             }
           ],
-          "next": "g-cheese"
+          "next": "why-cheese-is-chained"
         },
         {
           "text": "I'll leave you to it.",
@@ -89,19 +89,19 @@
       ]
     },
     {
-      "id": "g-pan-1",
+      "id": "pan-has-to-listen",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "The last apprentice quit. Somebody has to listen to me.",
-      "next": "g-pan-c1"
+      "next": "ask-is-pan-listening"
     },
     {
-      "id": "g-pan-c1",
+      "id": "ask-is-pan-listening",
       "type": "choice",
       "options": [
         {
           "text": "Is it listening?",
-          "next": "g-pan-2"
+          "next": "pan-caught-the-bottom"
         },
         {
           "text": "Fair enough.",
@@ -110,14 +110,14 @@
       ]
     },
     {
-      "id": "g-pan-2",
+      "id": "pan-caught-the-bottom",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "It caught on the bottom. So, no.",
-      "next": "g-pan-c2"
+      "next": "offer-to-listen"
     },
     {
-      "id": "g-pan-c2",
+      "id": "offer-to-listen",
       "type": "choice",
       "options": [
         {
@@ -132,7 +132,7 @@
               }
             }
           ],
-          "next": "g-brief-1"
+          "next": "job-can-you-cook"
         },
         {
           "text": "I'll let you two talk.",
@@ -141,56 +141,56 @@
       ]
     },
     {
-      "id": "g-brief-1",
+      "id": "job-can-you-cook",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Can you cook?",
-      "next": "g-brief-c1"
+      "next": "job-watched-it-happen"
     },
     {
-      "id": "g-brief-c1",
+      "id": "job-watched-it-happen",
       "type": "line",
       "speaker": "player",
       "text": "I've watched it happen.",
-      "next": "g-brief-2"
+      "next": "job-cook-an-omelette"
     },
     {
-      "id": "g-brief-2",
+      "id": "job-cook-an-omelette",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "That won't do. I need to know you can work around the kitchen. Do something simple... An omelette. A proper omelette.",
-      "next": "g-brief-c2"
+      "next": "job-how-is-it-proper"
     },
     {
-      "id": "g-brief-c2",
+      "id": "job-how-is-it-proper",
       "type": "line",
       "speaker": "player",
       "text": "How will I know if it's proper?",
-      "next": "g-brief-3"
+      "next": "job-heres-the-recipe"
     },
     {
-      "id": "g-brief-3",
+      "id": "job-heres-the-recipe",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "I'll be quiet. Here. Recipe. Don't get it greasy.",
-      "next": "g-brief-c3"
+      "next": "job-recipe-is-greasy"
     },
     {
-      "id": "g-brief-c3",
+      "id": "job-recipe-is-greasy",
       "type": "line",
       "speaker": "player",
       "text": "It's already very greasy.",
-      "next": "g-brief-4"
+      "next": "job-shopping-money"
     },
     {
-      "id": "g-brief-4",
+      "id": "job-shopping-money",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "That's mine. I'm allowed. And twenty Punds for the shopping. I want the change.",
-      "next": "g-brief-action"
+      "next": "give-recipe-and-money"
     },
     {
-      "id": "g-brief-action",
+      "id": "give-recipe-and-money",
       "type": "action",
       "effects": [
         {
@@ -210,56 +210,56 @@
       "next": "start"
     },
     {
-      "id": "g-pan-return-1",
+      "id": "no-plate-what-is-it-in",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "What is it in?",
-      "next": "g-pan-return-c1"
+      "next": "no-plate-its-in-the-pan"
     },
     {
-      "id": "g-pan-return-c1",
+      "id": "no-plate-its-in-the-pan",
       "type": "line",
       "speaker": "player",
       "text": "The pan. That's where it happened.",
-      "next": "g-pan-return-2"
+      "next": "no-plate-born-in-hospital"
     },
     {
-      "id": "g-pan-return-2",
+      "id": "no-plate-born-in-hospital",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Were you born in a hospital?",
-      "next": "g-pan-return-c2"
+      "next": "no-plate-yes-born-there"
     },
     {
-      "id": "g-pan-return-c2",
+      "id": "no-plate-yes-born-there",
       "type": "line",
       "speaker": "player",
       "text": "Yes.",
-      "next": "g-pan-return-3"
+      "next": "no-plate-still-live-there"
     },
     {
-      "id": "g-pan-return-3",
+      "id": "no-plate-still-live-there",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "And do you still live there?",
-      "next": "g-pan-return-c3"
+      "next": "no-plate-moved-out-early"
     },
     {
-      "id": "g-pan-return-c3",
+      "id": "no-plate-moved-out-early",
       "type": "line",
       "speaker": "player",
       "text": "No. I moved out quite early.",
-      "next": "g-pan-return-4"
+      "next": "no-plate-get-a-clean-one"
     },
     {
-      "id": "g-pan-return-4",
+      "id": "no-plate-get-a-clean-one",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Then move the omelette out. Onto a plate. A clean one!",
-      "next": "g-pan-return-action"
+      "next": "set-gordon-wants-plate"
     },
     {
-      "id": "g-pan-return-action",
+      "id": "set-gordon-wants-plate",
       "type": "action",
       "effects": [
         {
@@ -270,105 +270,105 @@
       "next": null
     },
     {
-      "id": "g-plate-1",
+      "id": "tasting-quiet",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Quiet. I'm tasting.",
-      "next": "g-plate-2"
+      "next": "tasting-light-and-savoury"
     },
     {
-      "id": "g-plate-2",
+      "id": "tasting-light-and-savoury",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "It's light. There's air in it — and something rich and savoury underneath.",
-      "next": "g-plate-3"
+      "next": "tasting-herbs-memory"
     },
     {
-      "id": "g-plate-3",
+      "id": "tasting-herbs-memory",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "And these herbs... I'm a lamb again. The kitchen window's open. My mother's humming.",
-      "next": "g-plate-4"
+      "next": "tasting-nothing-burnt"
     },
     {
-      "id": "g-plate-4",
+      "id": "tasting-nothing-burnt",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Nothing has burnt yet. Nobody's left.",
-      "next": "g-plate-choice"
+      "next": "ask-all-right-or-job"
     },
     {
-      "id": "g-plate-choice",
+      "id": "ask-all-right-or-job",
       "type": "choice",
       "options": [
         {
           "text": "Are you all right?",
-          "next": "g-plate-5a"
+          "next": "its-the-steam"
         },
         {
           "text": "So... did I get the job?",
-          "next": "g-plate-5b"
+          "next": "having-a-moment"
         }
       ]
     },
     {
-      "id": "g-plate-5a",
+      "id": "its-the-steam",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "It's the steam.",
-      "next": "g-plate-6a"
+      "next": "its-gone-cold"
     },
     {
-      "id": "g-plate-6a",
+      "id": "its-gone-cold",
       "type": "line",
       "speaker": "player",
       "text": "It's gone a bit cold, actually.",
-      "next": "g-plate-7"
+      "next": "how-did-you-do-this"
     },
     {
-      "id": "g-plate-5b",
+      "id": "having-a-moment",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Quiet, I'm having a moment!",
-      "next": "g-plate-7"
+      "next": "how-did-you-do-this"
     },
     {
-      "id": "g-plate-7",
+      "id": "how-did-you-do-this",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "HOW DID YOU DO THIS?",
-      "next": "g-plate-8"
+      "next": "mostly-in-order"
     },
     {
-      "id": "g-plate-8",
+      "id": "mostly-in-order",
       "type": "line",
       "speaker": "player",
       "text": "Mostly in order.",
-      "next": "g-plate-9"
+      "next": "youre-hired"
     },
     {
-      "id": "g-plate-9",
+      "id": "youre-hired",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "You're hired. Go tell the boss I said so. And go apologise to that saucepan.",
-      "next": "g-plate-10"
+      "next": "what-did-i-do-to-pan"
     },
     {
-      "id": "g-plate-10",
+      "id": "what-did-i-do-to-pan",
       "type": "line",
       "speaker": "player",
       "text": "What did I do to it?",
-      "next": "g-plate-11"
+      "next": "cant-face-the-pan"
     },
     {
-      "id": "g-plate-11",
+      "id": "cant-face-the-pan",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Nothing. I can't face it yet.",
-      "next": "g-plate-action"
+      "next": "omelette-done"
     },
     {
-      "id": "g-plate-action",
+      "id": "omelette-done",
       "type": "action",
       "effects": [
         {
@@ -381,14 +381,14 @@
       "next": null
     },
     {
-      "id": "g-ing",
+      "id": "where-to-get-ingredients",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Butter's in my pantry — don't touch my reserved cheese. The rest is your problem.",
       "next": "start"
     },
     {
-      "id": "g-cheese",
+      "id": "why-cheese-is-chained",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Because I don't trust anyone in this pub.",

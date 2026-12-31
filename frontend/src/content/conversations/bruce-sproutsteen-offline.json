@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-bruce-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-cleared"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-cleared",
       "type": "branch",
       "if": [
         {
@@ -33,52 +33,52 @@
           "goal": "clear-name"
         }
       ],
-      "then": "act3-bruce-cleared-open",
-      "else": "act1-2-bruce-open"
+      "then": "cleared-greeting",
+      "else": "acts1-2-greeting"
     },
     {
-      "id": "act1-2-bruce-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Watch your paws, kid \u2014 heavy luggage coming through. Glory days don't unload themselves.",
-      "next": "act1-2-bruce-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-bruce-t1",
+      "id": "acts1-2-ever-take-coach",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "One day, kid. Born to run, stuck on bay two. That's the union rota for you.",
-      "next": "act1-2-bruce-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-bruce-t2",
+      "id": "acts1-2-hows-punland",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Hard work, loud music, and everybody's in a rush to get somewhere. You get used to it.",
-      "next": "act1-2-bruce-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-bruce-deal-jacket-aga",
+      "id": "acts1-2-jacket",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Still walking, I see.",
-      "next": "act1-2-bruce-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-bruce-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Do you ever get on one of those coaches yourself?",
-          "next": "act1-2-bruce-t1"
+          "next": "acts1-2-ever-take-coach"
         },
         {
           "text": "How's Punland treating you?",
-          "next": "act1-2-bruce-t2"
+          "next": "acts1-2-hows-punland"
         },
         {
           "text": "That's a nice jacket. Whose is it?",
-          "next": "act1-2-bruce-deal-jacket-aga",
+          "next": "acts1-2-jacket",
           "when": [
             {
               "act": "2"
@@ -108,37 +108,37 @@
       ]
     },
     {
-      "id": "act3-bruce-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Watch the trolley, pal. Bay two's backed up to Tuesday.",
-      "next": "act3-bruce-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-bruce-felix-t1",
+      "id": "disguised-anything-unusual",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Just the beet cop polishing his badge twice a shift. Whole town's jittery since the Song Master vanished.",
-      "next": "act3-bruce-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-bruce-felix-deal-jacket",
+      "id": "disguised-jacket",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Still walking, I see.",
-      "next": "act3-bruce-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-bruce-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "Seen anything unusual round the station lately?",
-          "next": "act3-bruce-felix-t1"
+          "next": "disguised-anything-unusual"
         },
         {
           "text": "That's a nice jacket. Whose is it?",
-          "next": "act3-bruce-felix-deal-jacket",
+          "next": "disguised-jacket",
           "when": [
             {
               "act": "2"
@@ -168,37 +168,37 @@
       ]
     },
     {
-      "id": "act3-bruce-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Born to run, kid \u2014 and now you get to stay! Go tear the roof off that basement.",
-      "next": "act3-bruce-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-bruce-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Don't forget us working folk when you hit the big time, kid.",
-      "next": "act3-bruce-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-bruce-cleared-deal-jack",
+      "id": "cleared-jacket",
       "type": "line",
       "speaker": "bruce-sproutsteen",
       "text": "Still walking, I see.",
-      "next": "act3-bruce-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-bruce-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks, Bruce!",
-          "next": "act3-bruce-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "That's a nice jacket. Whose is it?",
-          "next": "act3-bruce-cleared-deal-jack",
+          "next": "cleared-jacket",
           "when": [
             {
               "act": "2"

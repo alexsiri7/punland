@@ -25,7 +25,7 @@
               }
             }
           ],
-          "next": "m-key-1"
+          "next": "key-gutter-lane"
         },
         {
           "text": "I'm looking for a long-standing citizen.",
@@ -44,11 +44,11 @@
               }
             }
           ],
-          "next": "m-stand-1"
+          "next": "standing-a-while"
         },
         {
           "text": "Excuse me, where should I sit?",
-          "next": "m-chairs-1"
+          "next": "chairs-removed"
         },
         {
           "text": "Goodbye, Mayor.",
@@ -57,23 +57,23 @@
       ]
     },
     {
-      "id": "m-chairs-1",
+      "id": "chairs-removed",
       "type": "line",
       "speaker": "mayor",
       "text": "You shouldn't. I had the chairs removed on my first morning.",
-      "next": "m-chairs-c1"
+      "next": "ask-broken-or-tired-legs"
     },
     {
-      "id": "m-chairs-c1",
+      "id": "ask-broken-or-tired-legs",
       "type": "choice",
       "options": [
         {
           "text": "Were they broken?",
-          "next": "m-chairs-2"
+          "next": "chairs-too-comfortable"
         },
         {
           "text": "Don't your legs get tired?",
-          "next": "m-chairs-4"
+          "next": "legs-tire-at-ten"
         },
         {
           "text": "I see.",
@@ -82,19 +82,19 @@
       ]
     },
     {
-      "id": "m-chairs-2",
+      "id": "chairs-too-comfortable",
       "type": "line",
       "speaker": "mayor",
       "text": "They were extremely comfortable. A sitting mayor gets complacent.",
-      "next": "m-chairs-c2"
+      "next": "suggest-one-chair"
     },
     {
-      "id": "m-chairs-c2",
+      "id": "suggest-one-chair",
       "type": "choice",
       "options": [
         {
           "text": "You could have one chair. For emergencies.",
-          "next": "m-chairs-3"
+          "next": "stood-for-mayor"
         },
         {
           "text": "Fair enough.",
@@ -103,68 +103,68 @@
       ]
     },
     {
-      "id": "m-chairs-3",
+      "id": "stood-for-mayor",
       "type": "line",
       "speaker": "mayor",
       "text": "I stood for mayor. I'm not stopping now.",
       "next": "start"
     },
     {
-      "id": "m-chairs-4",
+      "id": "legs-tire-at-ten",
       "type": "line",
       "speaker": "mayor",
       "text": "Around ten o'clock, yes.",
-      "next": "m-chairs-c4"
+      "next": "ask-when-she-finishes"
     },
     {
-      "id": "m-chairs-c4",
+      "id": "ask-when-she-finishes",
       "type": "line",
       "speaker": "player",
       "text": "What time do you finish?",
-      "next": "m-chairs-5"
+      "next": "finishes-at-six"
     },
     {
-      "id": "m-chairs-5",
+      "id": "finishes-at-six",
       "type": "line",
       "speaker": "mayor",
       "text": "Six.",
       "next": "start"
     },
     {
-      "id": "m-stand-1",
+      "id": "standing-a-while",
       "type": "line",
       "speaker": "mayor",
       "text": "Well, I have been standing here for a while. Since I finished running for Mayor.",
-      "next": "m-stand-c1"
+      "next": "ask-breakfast-or-vouch"
     },
     {
-      "id": "m-stand-c1",
+      "id": "ask-breakfast-or-vouch",
       "type": "choice",
       "options": [
         {
           "text": "Did you have breakfast standing up?",
-          "next": "m-stand-2"
+          "next": "porridge-standing-up"
         },
         {
           "text": "I need someone to say I live in Punland.",
-          "next": "m-stand-3"
+          "next": "do-you-live-here"
         }
       ]
     },
     {
-      "id": "m-stand-2",
+      "id": "porridge-standing-up",
       "type": "line",
       "speaker": "mayor",
       "text": "Porridge. It can be done.",
-      "next": "m-stand-c2"
+      "next": "ask-to-vouch"
     },
     {
-      "id": "m-stand-c2",
+      "id": "ask-to-vouch",
       "type": "choice",
       "options": [
         {
           "text": "I need someone to say I live in Punland.",
-          "next": "m-stand-3"
+          "next": "do-you-live-here"
         },
         {
           "text": "Good to know.",
@@ -173,49 +173,49 @@
       ]
     },
     {
-      "id": "m-stand-3",
+      "id": "do-you-live-here",
       "type": "line",
       "speaker": "mayor",
       "text": "I see. And do you?",
-      "next": "m-stand-c3"
+      "next": "got-here-this-week"
     },
     {
-      "id": "m-stand-c3",
+      "id": "got-here-this-week",
       "type": "line",
       "speaker": "player",
       "text": "I got here this week.",
-      "next": "m-stand-4"
+      "next": "only-vouches-for-residents"
     },
     {
-      "id": "m-stand-4",
+      "id": "only-vouches-for-residents",
       "type": "line",
       "speaker": "mayor",
       "text": "That's visiting. I only vouch for residents. A resident has a door, and its key.",
-      "next": "m-stand-c4"
+      "next": "reply-to-residents-only"
     },
     {
-      "id": "m-stand-c4",
+      "id": "reply-to-residents-only",
       "type": "choice",
       "options": [
         {
           "text": "I had a door in Literal Village.",
-          "next": "m-stand-5"
+          "next": "literal-village-may-vouch"
         },
         {
           "text": "I'll find a place here.",
-          "next": "a-add-address"
+          "next": "add-goal-get-address"
         }
       ]
     },
     {
-      "id": "m-stand-5",
+      "id": "literal-village-may-vouch",
       "type": "line",
       "speaker": "mayor",
       "text": "Then Literal Village may vouch for you.",
-      "next": "a-add-address"
+      "next": "add-goal-get-address"
     },
     {
-      "id": "a-add-address",
+      "id": "add-goal-get-address",
       "type": "action",
       "effects": [
         {
@@ -225,42 +225,42 @@
       "next": "start"
     },
     {
-      "id": "m-key-1",
+      "id": "key-gutter-lane",
       "type": "line",
       "speaker": "mayor",
       "text": "Let me see. Gutter Lane. I cut the ribbon there — it blew into the gutter. Is there a chair in it?",
-      "next": "m-key-c1"
+      "next": "key-only-room-for-bed"
     },
     {
-      "id": "m-key-c1",
+      "id": "key-only-room-for-bed",
       "type": "line",
       "speaker": "player",
       "text": "No. There's only room for the bed.",
-      "next": "m-key-2"
+      "next": "key-paws-off-the-desk"
     },
     {
-      "id": "m-key-2",
+      "id": "key-paws-off-the-desk",
       "type": "line",
       "speaker": "mayor",
       "text": "Paws off the desk, please. I'm going to stamp.",
-      "next": "m-key-c2"
+      "next": "key-how-you-know-my-name"
     },
     {
-      "id": "m-key-c2",
+      "id": "key-how-you-know-my-name",
       "type": "line",
       "speaker": "player",
       "text": "How did you know my name?",
-      "next": "m-key-3"
+      "next": "key-heres-the-seal"
     },
     {
-      "id": "m-key-3",
+      "id": "key-heres-the-seal",
       "type": "line",
       "speaker": "mayor",
       "text": "Stand up straight. There — the Mayor's seal of approval. Don't fold it.",
-      "next": "a-give-seal"
+      "next": "give-mayors-seal"
     },
     {
-      "id": "a-give-seal",
+      "id": "give-mayors-seal",
       "type": "action",
       "effects": [
         {
@@ -277,17 +277,17 @@
           "sound": "sfx/pickup"
         }
       ],
-      "next": "m-key-c3"
+      "next": "seal-looks-pleased"
     },
     {
-      "id": "m-key-c3",
+      "id": "seal-looks-pleased",
       "type": "line",
       "speaker": "player",
       "text": "There's a seal on it. He looks pleased.",
-      "next": "m-key-4"
+      "next": "seal-sat-for-portrait"
     },
     {
-      "id": "m-key-4",
+      "id": "seal-sat-for-portrait",
       "type": "line",
       "speaker": "mayor",
       "text": "He sat for that portrait. I've never been happy about it.",

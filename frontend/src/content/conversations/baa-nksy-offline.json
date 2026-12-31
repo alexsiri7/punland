@@ -31,11 +31,11 @@
           }
         }
       ],
-      "then": "act3-baanksy-early-open",
-      "else": "stage-if-2"
+      "then": "act3-early-greeting",
+      "else": "if-needs-pass"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-needs-pass",
       "type": "branch",
       "if": [
         {
@@ -60,11 +60,11 @@
           }
         }
       ],
-      "then": "act3-baanksy-forge-open",
-      "else": "stage-if-3"
+      "then": "needs-pass-greeting",
+      "else": "if-pass-done"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-pass-done",
       "type": "branch",
       "if": [
         {
@@ -84,30 +84,30 @@
           ]
         }
       ],
-      "then": "act3-baanksy-done-open",
-      "else": "act2-baanksy-open"
+      "then": "pass-done-greeting",
+      "else": "act2-greeting"
     },
     {
-      "id": "act2-baanksy-open",
+      "id": "act2-greeting",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Shh. You didn't see me here, mate. Anonymous means anonymous.",
-      "next": "act2-baanksy-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-baanksy-t1",
+      "id": "act2-mural",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Cheers. Teal's hard to wash off. Don't ask for an autograph \u2014 ruins the mystique.",
-      "next": "act2-baanksy-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-baanksy-hub",
+      "id": "act2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Love the mural on the brick wall.",
-          "next": "act2-baanksy-t1"
+          "next": "act2-mural"
         },
         {
           "text": "I'll leave you to it.",
@@ -116,26 +116,26 @@
       ]
     },
     {
-      "id": "act3-baanksy-early-open",
+      "id": "act3-early-greeting",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Nice glasses, mate. Respect a good disguise. Keeping my hood up and my stencils sharp.",
-      "next": "act3-baanksy-early-hub"
+      "next": "act3-early-questions"
     },
     {
-      "id": "act3-baanksy-early-t1",
+      "id": "act3-early-new-work",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Stencils, paste-ups, razor work. The usual subversive craft. You didn't see me here.",
-      "next": "act3-baanksy-early-hub"
+      "next": "act3-early-questions"
     },
     {
-      "id": "act3-baanksy-early-hub",
+      "id": "act3-early-questions",
       "type": "choice",
       "options": [
         {
           "text": "Working on anything new in the alley?",
-          "next": "act3-baanksy-early-t1"
+          "next": "act3-early-new-work"
         },
         {
           "text": "I'll leave you to it.",
@@ -144,26 +144,26 @@
       ]
     },
     {
-      "id": "act3-baanksy-forge-open",
+      "id": "needs-pass-greeting",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Nice glasses, mate. Respect a good disguise. Fancy a bit of subversive printing?",
-      "next": "act3-baanksy-forge-hub"
+      "next": "needs-pass-questions"
     },
     {
-      "id": "act3-baanksy-forge-t1",
+      "id": "needs-pass-copy-a-pass",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Bring me a real pass to copy and fresh mugshots to paste over it. I've got the stencils, the razor, and a very quiet laminator.",
-      "next": "act3-baanksy-forge-hub"
+      "next": "needs-pass-questions"
     },
     {
-      "id": "act3-baanksy-forge-hub",
+      "id": "needs-pass-questions",
       "type": "choice",
       "options": [
         {
           "text": "Could you copy a backstage pass for me?",
-          "next": "act3-baanksy-forge-t1"
+          "next": "needs-pass-copy-a-pass"
         },
         {
           "text": "I'll leave you to it.",
@@ -172,26 +172,26 @@
       ]
     },
     {
-      "id": "act3-baanksy-done-open",
+      "id": "pass-done-greeting",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Three authentic-ish Sound Crew passes, laminated and trimmed. You never saw me here, mate.",
-      "next": "act3-baanksy-done-hub"
+      "next": "pass-done-questions"
     },
     {
-      "id": "act3-baanksy-done-t1",
+      "id": "pass-done-thanks",
       "type": "line",
       "speaker": "baa-nksy",
       "text": "Go crash the gig. That's what guerrilla art is for.",
-      "next": "act3-baanksy-done-hub"
+      "next": "pass-done-questions"
     },
     {
-      "id": "act3-baanksy-done-hub",
+      "id": "pass-done-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks, Baa-nksy.",
-          "next": "act3-baanksy-done-t1"
+          "next": "pass-done-thanks"
         },
         {
           "text": "I'll leave you to it.",

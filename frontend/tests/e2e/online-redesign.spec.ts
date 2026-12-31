@@ -43,13 +43,13 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   const chat = page.locator('.dialogue');
   await expect(chat).toBeVisible({ timeout: 15_000 });
   await expect(chat.getByRole('button', { name: 'Leave' })).toBeHidden();
-  const reject1 = choiceText('cookie-badger-talk', 'round-2a', 'choice-1');
-  const accept2 = choiceText('cookie-badger-talk', 'accepted', 'choice-2');
+  const reject1 = choiceText('cookie-badger-talk', 'rejected-all', 'accept-or-reject-all');
+  const accept2 = choiceText('cookie-badger-talk', 'take-cookie', 'accept-or-reject-barnaby');
   await expect(chat.getByRole('button', { name: reject1 })).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: 'test-results/online-cookie-bridge.png' });
   await chat.getByRole('button', { name: reject1 }).click();
   await expect(chat.getByRole('button', { name: accept2 })).toBeVisible({ timeout: 25_000 });
-  await expect(chat).toContainText(nodeLine('cookie-badger-talk', 'round-2b'));
+  await expect(chat).toContainText(nodeLine('cookie-badger-talk', 'reject-each-partner'));
   await chat.getByRole('button', { name: accept2 }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'feed', { timeout: 25_000 });
   // Billy Gruff admires the phone, and the chat with him opens (Alex, 2026-12-22).

@@ -23,11 +23,11 @@
           }
         }
       ],
-      "then": "act1-2-jimi-pawned-open",
-      "else": "stage-if-2"
+      "then": "guitar-pawned-greeting",
+      "else": "if-disguised"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-disguised",
       "type": "branch",
       "if": [
         {
@@ -42,11 +42,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-jimi-felix-open",
-      "else": "stage-if-3"
+      "then": "disguised-greeting",
+      "else": "if-plays-lead"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-plays-lead",
       "type": "branch",
       "if": [
         {
@@ -56,39 +56,39 @@
           "flag": "jimi-plays-lead"
         }
       ],
-      "then": "act2-jimi-lead-open",
-      "else": "act3-jimi-cleared-open"
+      "then": "plays-lead-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-2-jimi-pawned-open",
+      "id": "guitar-pawned-greeting",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Groovy day, kid. Just eyeing my red beauty in the pawn window and counting coins.",
-      "next": "act1-2-jimi-pawned-hub"
+      "next": "guitar-pawned-questions"
     },
     {
-      "id": "act1-2-jimi-pawned-t1",
+      "id": "guitar-pawned-guitar-in-window",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Had to pawn her when times got lean, kid. Borrowed gear just doesn't peck the sky the same way.",
-      "next": "act1-2-jimi-pawned-hub"
+      "next": "guitar-pawned-questions"
     },
     {
-      "id": "act1-2-jimi-pawned-t2",
+      "id": "guitar-pawned-eggsperience",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "One-hen act for now, kid. Waiting for a band loud enough to shake the rafters.",
-      "next": "act1-2-jimi-pawned-hub"
+      "next": "guitar-pawned-questions"
     },
     {
-      "id": "act1-2-jimi-pawned-deal-join",
+      "id": "guitar-pawned-join-on-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act1-2-jimi-pawned-deal-join-2"
+      "next": "guitar-pawned-join-on-bass-result"
     },
     {
-      "id": "act1-2-jimi-pawned-deal-join-2",
+      "id": "guitar-pawned-join-on-bass-result",
       "type": "action",
       "effects": [
         {
@@ -103,17 +103,17 @@
           "endDay": true
         }
       ],
-      "next": "act1-2-jimi-pawned-hub"
+      "next": "guitar-pawned-questions"
     },
     {
-      "id": "act1-2-jimi-pawned-deal-join-3",
+      "id": "guitar-pawned-join-to-sing",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act1-2-jimi-pawned-deal-join-4"
+      "next": "guitar-pawned-join-to-sing-result"
     },
     {
-      "id": "act1-2-jimi-pawned-deal-join-4",
+      "id": "guitar-pawned-join-to-sing-result",
       "type": "action",
       "effects": [
         {
@@ -128,17 +128,17 @@
           "endDay": true
         }
       ],
-      "next": "act1-2-jimi-pawned-hub"
+      "next": "guitar-pawned-questions"
     },
     {
-      "id": "act1-2-jimi-pawned-deal-swit",
+      "id": "guitar-pawned-switch-to-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
-      "next": "act1-2-jimi-pawned-deal-swit-2"
+      "next": "guitar-pawned-switch-to-bass-result"
     },
     {
-      "id": "act1-2-jimi-pawned-deal-swit-2",
+      "id": "guitar-pawned-switch-to-bass-result",
       "type": "action",
       "effects": [
         {
@@ -146,23 +146,23 @@
           "as": "bass"
         }
       ],
-      "next": "act1-2-jimi-pawned-hub"
+      "next": "guitar-pawned-questions"
     },
     {
-      "id": "act1-2-jimi-pawned-hub",
+      "id": "guitar-pawned-questions",
       "type": "choice",
       "options": [
         {
           "text": "Is that your guitar in the window?",
-          "next": "act1-2-jimi-pawned-t1"
+          "next": "guitar-pawned-guitar-in-window"
         },
         {
           "text": "How's the Eggsperience going?",
-          "next": "act1-2-jimi-pawned-t2"
+          "next": "guitar-pawned-eggsperience"
         },
         {
           "text": "Join my band on bass?",
-          "next": "act1-2-jimi-pawned-deal-join",
+          "next": "guitar-pawned-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -201,7 +201,7 @@
         },
         {
           "text": "Join my band and sing?",
-          "next": "act1-2-jimi-pawned-deal-join-3",
+          "next": "guitar-pawned-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -251,7 +251,7 @@
         },
         {
           "text": "Could you switch to bass?",
-          "next": "act1-2-jimi-pawned-deal-swit",
+          "next": "guitar-pawned-switch-to-bass",
           "when": [
             {
               "act": "2"
@@ -291,28 +291,28 @@
       ]
     },
     {
-      "id": "act2-jimi-lead-open",
+      "id": "plays-lead-greeting",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "My red baby's back in my wings, kid! Point me at an amp and stand clear.",
-      "next": "act2-jimi-lead-hub"
+      "next": "plays-lead-questions"
     },
     {
-      "id": "act2-jimi-lead-t1",
+      "id": "plays-lead-ready-for-show",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Born ready, kid. Excuse me while I peck the sky.",
-      "next": "act2-jimi-lead-hub"
+      "next": "plays-lead-questions"
     },
     {
-      "id": "act2-jimi-lead-deal-join-bas",
+      "id": "plays-lead-join-on-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act2-jimi-lead-deal-join-bas-2"
+      "next": "plays-lead-join-on-bass-result"
     },
     {
-      "id": "act2-jimi-lead-deal-join-bas-2",
+      "id": "plays-lead-join-on-bass-result",
       "type": "action",
       "effects": [
         {
@@ -327,17 +327,17 @@
           "endDay": true
         }
       ],
-      "next": "act2-jimi-lead-hub"
+      "next": "plays-lead-questions"
     },
     {
-      "id": "act2-jimi-lead-deal-join-voc",
+      "id": "plays-lead-join-to-sing",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act2-jimi-lead-deal-join-voc-2"
+      "next": "plays-lead-join-to-sing-result"
     },
     {
-      "id": "act2-jimi-lead-deal-join-voc-2",
+      "id": "plays-lead-join-to-sing-result",
       "type": "action",
       "effects": [
         {
@@ -352,17 +352,17 @@
           "endDay": true
         }
       ],
-      "next": "act2-jimi-lead-hub"
+      "next": "plays-lead-questions"
     },
     {
-      "id": "act2-jimi-lead-deal-switch-t",
+      "id": "plays-lead-switch-to-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
-      "next": "act2-jimi-lead-deal-switch-t-2"
+      "next": "plays-lead-switch-to-bass-result"
     },
     {
-      "id": "act2-jimi-lead-deal-switch-t-2",
+      "id": "plays-lead-switch-to-bass-result",
       "type": "action",
       "effects": [
         {
@@ -370,19 +370,19 @@
           "as": "bass"
         }
       ],
-      "next": "act2-jimi-lead-hub"
+      "next": "plays-lead-questions"
     },
     {
-      "id": "act2-jimi-lead-hub",
+      "id": "plays-lead-questions",
       "type": "choice",
       "options": [
         {
           "text": "Ready for the next show, Jimi?",
-          "next": "act2-jimi-lead-t1"
+          "next": "plays-lead-ready-for-show"
         },
         {
           "text": "Join my band on bass?",
-          "next": "act2-jimi-lead-deal-join-bas",
+          "next": "plays-lead-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -421,7 +421,7 @@
         },
         {
           "text": "Join my band and sing?",
-          "next": "act2-jimi-lead-deal-join-voc",
+          "next": "plays-lead-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -471,7 +471,7 @@
         },
         {
           "text": "Could you switch to bass?",
-          "next": "act2-jimi-lead-deal-switch-t",
+          "next": "plays-lead-switch-to-bass",
           "when": [
             {
               "act": "2"
@@ -511,28 +511,28 @@
       ]
     },
     {
-      "id": "act3-jimi-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Punland Echo? Groovy. Just don't print anything boring about my solos.",
-      "next": "act3-jimi-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-jimi-felix-t1",
+      "id": "disguised-bark-songs",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Went from barking at postmen to deep ballads overnight. Nobody ever sees him touch a notebook, though.",
-      "next": "act3-jimi-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-jimi-felix-deal-join-ba",
+      "id": "disguised-join-on-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act3-jimi-felix-deal-join-ba-2"
+      "next": "disguised-join-on-bass-result"
     },
     {
-      "id": "act3-jimi-felix-deal-join-ba-2",
+      "id": "disguised-join-on-bass-result",
       "type": "action",
       "effects": [
         {
@@ -547,17 +547,17 @@
           "endDay": true
         }
       ],
-      "next": "act3-jimi-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-jimi-felix-deal-join-vo",
+      "id": "disguised-join-to-sing",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act3-jimi-felix-deal-join-vo-2"
+      "next": "disguised-join-to-sing-result"
     },
     {
-      "id": "act3-jimi-felix-deal-join-vo-2",
+      "id": "disguised-join-to-sing-result",
       "type": "action",
       "effects": [
         {
@@ -572,17 +572,17 @@
           "endDay": true
         }
       ],
-      "next": "act3-jimi-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-jimi-felix-deal-switch-",
+      "id": "disguised-switch-to-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
-      "next": "act3-jimi-felix-deal-switch--2"
+      "next": "disguised-switch-to-bass-result"
     },
     {
-      "id": "act3-jimi-felix-deal-switch--2",
+      "id": "disguised-switch-to-bass-result",
       "type": "action",
       "effects": [
         {
@@ -590,19 +590,19 @@
           "as": "bass"
         }
       ],
-      "next": "act3-jimi-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-jimi-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's your take on Bark Anthony's new songs?",
-          "next": "act3-jimi-felix-t1"
+          "next": "disguised-bark-songs"
         },
         {
           "text": "Join my band on bass?",
-          "next": "act3-jimi-felix-deal-join-ba",
+          "next": "disguised-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -641,7 +641,7 @@
         },
         {
           "text": "Join my band and sing?",
-          "next": "act3-jimi-felix-deal-join-vo",
+          "next": "disguised-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -691,7 +691,7 @@
         },
         {
           "text": "Could you switch to bass?",
-          "next": "act3-jimi-felix-deal-switch-",
+          "next": "disguised-switch-to-bass",
           "when": [
             {
               "act": "2"
@@ -731,28 +731,28 @@
       ]
     },
     {
-      "id": "act3-jimi-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "One wild solo of a story, kid! Those glasses had me completely fooled. Let's tear the basement down tonight.",
-      "next": "act3-jimi-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-jimi-cleared-t1",
+      "id": "cleared-glad-youre-here",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Always, kid. Plug in!",
-      "next": "act3-jimi-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-jimi-cleared-deal-join-",
+      "id": "cleared-join-on-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act3-jimi-cleared-deal-join--2"
+      "next": "cleared-join-on-bass-result"
     },
     {
-      "id": "act3-jimi-cleared-deal-join--2",
+      "id": "cleared-join-on-bass-result",
       "type": "action",
       "effects": [
         {
@@ -767,17 +767,17 @@
           "endDay": true
         }
       ],
-      "next": "act3-jimi-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-jimi-cleared-deal-join--3",
+      "id": "cleared-join-to-sing",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "act3-jimi-cleared-deal-join--4"
+      "next": "cleared-join-to-sing-result"
     },
     {
-      "id": "act3-jimi-cleared-deal-join--4",
+      "id": "cleared-join-to-sing-result",
       "type": "action",
       "effects": [
         {
@@ -792,17 +792,17 @@
           "endDay": true
         }
       ],
-      "next": "act3-jimi-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-jimi-cleared-deal-switc",
+      "id": "cleared-switch-to-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
       "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
-      "next": "act3-jimi-cleared-deal-switc-2"
+      "next": "cleared-switch-to-bass-result"
     },
     {
-      "id": "act3-jimi-cleared-deal-switc-2",
+      "id": "cleared-switch-to-bass-result",
       "type": "action",
       "effects": [
         {
@@ -810,19 +810,19 @@
           "as": "bass"
         }
       ],
-      "next": "act3-jimi-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-jimi-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Glad you're here, Jimi.",
-          "next": "act3-jimi-cleared-t1"
+          "next": "cleared-glad-youre-here"
         },
         {
           "text": "Join my band on bass?",
-          "next": "act3-jimi-cleared-deal-join-",
+          "next": "cleared-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -861,7 +861,7 @@
         },
         {
           "text": "Join my band and sing?",
-          "next": "act3-jimi-cleared-deal-join--3",
+          "next": "cleared-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -911,7 +911,7 @@
         },
         {
           "text": "Could you switch to bass?",
-          "next": "act3-jimi-cleared-deal-switc",
+          "next": "cleared-switch-to-bass",
           "when": [
             {
               "act": "2"

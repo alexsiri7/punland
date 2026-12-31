@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-melonia-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-cleared"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-cleared",
       "type": "branch",
       "if": [
         {
@@ -33,44 +33,44 @@
           "goal": "clear-name"
         }
       ],
-      "then": "act3-melonia-cleared-open",
-      "else": "act1-2-melonia-open"
+      "then": "cleared-greeting",
+      "else": "acts1-2-greeting"
     },
     {
-      "id": "act1-2-melonia-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "melonia",
       "text": "Mind the pearls, darling \u2014 my caterpillar is resting, and I only speak to folk with artistic promise.",
-      "next": "act1-2-melonia-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-melonia-t1",
+      "id": "acts1-2-citizen",
       "type": "line",
       "speaker": "melonia",
       "text": "Standing? Darling, I have never stood a day in my life. That's what velvet booths are for.",
-      "next": "act1-2-melonia-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-melonia-t2",
+      "id": "acts1-2-come-here-often",
       "type": "line",
       "speaker": "melonia",
       "text": "Every evening, darling. A great patron of the arts must be seen at the best table.",
-      "next": "act1-2-melonia-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-melonia-t3",
+      "id": "acts1-2-caterpillar-name",
       "type": "line",
       "speaker": "melonia",
       "text": "He prefers to remain mysterious, darling. Much like true genius.",
-      "next": "act1-2-melonia-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-melonia-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-2-melonia-t1",
+          "next": "acts1-2-citizen",
           "when": [
             {
               "act": "1"
@@ -92,11 +92,11 @@
         },
         {
           "text": "Do you come to The Three Crows often?",
-          "next": "act1-2-melonia-t2"
+          "next": "acts1-2-come-here-often"
         },
         {
           "text": "What's your caterpillar's name?",
-          "next": "act1-2-melonia-t3"
+          "next": "acts1-2-caterpillar-name"
         },
         {
           "text": "I'll leave you to it.",
@@ -105,26 +105,26 @@
       ]
     },
     {
-      "id": "act3-melonia-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "melonia",
       "text": "The Punland Echo! Darling, do make sure you describe me as a towering patron of the arts.",
-      "next": "act3-melonia-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-melonia-felix-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "melonia",
       "text": "Dreadfully loud, darling. Zero subtlety. My caterpillar curled straight into a ball when he walked past.",
-      "next": "act3-melonia-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-melonia-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's your impression of Bark Anthony?",
-          "next": "act3-melonia-felix-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "I'll leave you to it.",
@@ -133,26 +133,26 @@
       ]
     },
     {
-      "id": "act3-melonia-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "melonia",
       "text": "I discovered you first, darling \u2014 everyone at this table knows it! My caterpillar and I expect front-row seats.",
-      "next": "act3-melonia-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-melonia-cleared-t1",
+      "id": "cleared-glad-youre-here",
       "type": "line",
       "speaker": "melonia",
       "text": "Of course, darling. Don't disappoint your patron.",
-      "next": "act3-melonia-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-melonia-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Glad you're here, Melonia.",
-          "next": "act3-melonia-cleared-t1"
+          "next": "cleared-glad-youre-here"
         },
         {
           "text": "I'll leave you to it.",

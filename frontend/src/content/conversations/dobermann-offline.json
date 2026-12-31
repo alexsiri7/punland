@@ -1,51 +1,51 @@
 {
   "id": "dobermann-offline",
   "character": "dobermann",
-  "entry": "act3-door-open",
+  "entry": "greeting",
   "nodes": [
     {
-      "id": "act3-door-open",
+      "id": "greeting",
       "type": "line",
       "speaker": "dobermann",
       "text": "Crew and band only. No badge, no stairs.",
-      "next": "act3-door-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-door-t1",
+      "id": "press-go-downstairs",
       "type": "line",
       "speaker": "dobermann",
       "text": "Press isn't on the list. Badge with your photo on it, or no stairs.",
-      "next": "act3-door-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-door-t2",
+      "id": "borrow-badge",
       "type": "line",
       "speaker": "dobermann",
       "text": "I trust photos, not faces. Somebody else's picture on a badge is no badge. Move along.",
-      "next": "act3-door-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-door-t3",
+      "id": "serious-about-badges",
       "type": "line",
       "speaker": "dobermann",
       "text": "I'm a badger. It's in the job description.",
-      "next": "act3-door-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-door-hub",
+      "id": "questions",
       "type": "choice",
       "options": [
         {
           "text": "I'm with the Punland Echo \u2014 can I go downstairs?",
-          "next": "act3-door-t1"
+          "next": "press-go-downstairs"
         },
         {
           "text": "What if I borrow someone's badge?",
-          "next": "act3-door-t2"
+          "next": "borrow-badge"
         },
         {
           "text": "You're taking these badges very seriously.",
-          "next": "act3-door-t3"
+          "next": "serious-about-badges"
         },
         {
           "text": "I'll leave you to it.",

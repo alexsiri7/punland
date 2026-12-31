@@ -1,156 +1,156 @@
 {
   "id": "cookie-badger-talk",
   "character": "cookie-badger",
-  "entry": "round-1a",
+  "entry": "offer-cookies",
   "play": "chat",
   "nodes": [
     {
-      "id": "round-1a",
+      "id": "offer-cookies",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Halt there, bright-eyed browser! Before you cross into The Bird Place, you simply MUST accept our fresh-baked cookies!",
       "gesture": "wave",
-      "next": "round-1b"
+      "next": "offer-flavours"
     },
     {
-      "id": "round-1b",
+      "id": "offer-flavours",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "We've got Choc-Chip, Oatmeal, and Raisin! You can't browse on an empty stomach!",
-      "next": "choice-1"
+      "next": "accept-or-reject-all"
     },
     {
-      "id": "choice-1",
+      "id": "accept-or-reject-all",
       "type": "choice",
       "options": [
         {
           "text": "Fine, I'll accept all cookies.",
-          "next": "accepted"
+          "next": "take-cookie"
         },
         {
           "text": "No thanks. Reject all.",
-          "next": "round-2a"
+          "next": "rejected-all"
         }
       ]
     },
     {
-      "id": "round-2a",
+      "id": "rejected-all",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Oh! Reject? How refreshing! Of course, it's entirely up to you what goes in your mouth!",
       "gesture": "nod",
-      "next": "round-2b"
+      "next": "reject-each-partner"
     },
     {
-      "id": "round-2b",
+      "id": "reject-each-partner",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Just say no to each of our 47 Trusted Baking Partners, one tray at a time — starting with Barnaby's Biscuit Syndicate — or save yourself six hours and take ONE warm cookie!",
-      "next": "choice-2"
+      "next": "accept-or-reject-barnaby"
     },
     {
-      "id": "choice-2",
+      "id": "accept-or-reject-barnaby",
       "type": "choice",
       "options": [
         {
           "text": "Fine — give me the cookie.",
-          "next": "accepted"
+          "next": "take-cookie"
         },
         {
           "text": "I don't want Barnaby's biscuits. Reject them.",
-          "next": "round-3a"
+          "next": "rejected-barnaby"
         }
       ]
     },
     {
-      "id": "round-3a",
+      "id": "rejected-barnaby",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Wait — you rejected Barnaby's?! That only sends back the Marketing Crumbs! You haven't even touched the Legitimate Interest Snickerdoodles!",
       "gesture": "point",
-      "next": "round-3b"
+      "next": "legitimate-interest"
     },
     {
-      "id": "round-3b",
+      "id": "legitimate-interest",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Legitimate Interest means we legitimately find it interesting to watch you eat a Snickerdoodle. Also, the bridge planks are technically held together by Strictly Necessary Shortbread.",
-      "next": "choice-3"
+      "next": "accept-or-reject-snickerdoodle"
     },
     {
-      "id": "choice-3",
+      "id": "accept-or-reject-snickerdoodle",
       "type": "choice",
       "options": [
         {
           "text": "Just hand over the cookie!",
-          "next": "accepted"
+          "next": "take-cookie"
         },
         {
           "text": "I definitely do not not want to decline rejecting Snickerdoodles.",
-          "next": "round-4a"
+          "next": "double-cookie-reward"
         }
       ]
     },
     {
-      "id": "round-4a",
+      "id": "double-cookie-reward",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "A stubborn one! I admire that! Our Compliance Oven actually rewards stubbornness with a complimentary DOUBLE-CHECK!",
       "gesture": "clap",
-      "next": "round-4b"
+      "next": "prove-not-a-toaster"
     },
     {
-      "id": "round-4b",
+      "id": "prove-not-a-toaster",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Simply prove you aren't a toaster by naming all 47 Baking Partners in alphabetical order, OR — tiny suggestion — take one single free biscuit and cross the bridge.",
-      "next": "choice-4"
+      "next": "accept-or-reject-harder"
     },
     {
-      "id": "choice-4",
+      "id": "accept-or-reject-harder",
       "type": "choice",
       "options": [
         {
           "text": "Accept all cookies. Please make it stop.",
-          "next": "accepted"
+          "next": "take-cookie"
         },
         {
           "text": "I am not a toaster. Reject harder.",
-          "next": "round-5a"
+          "next": "oven-baked-more"
         }
       ]
     },
     {
-      "id": "round-5a",
+      "id": "oven-baked-more",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "Oops! Because you said Reject in the last thirty seconds, the oven's gone and baked a fresh tray from all 47 Baking Partners! Plus two new ones from Yorkshire!",
       "gesture": "shrug",
-      "next": "round-5b"
+      "next": "badger-has-all-day"
     },
     {
-      "id": "round-5b",
+      "id": "badger-has-all-day",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "I have all day, sunshine. This trolley has four hundred trays and my scout badge is on the line!",
-      "next": "choice-5"
+      "next": "accept-or-reject-all-49"
     },
     {
-      "id": "choice-5",
+      "id": "accept-or-reject-all-49",
       "type": "choice",
       "options": [
         {
           "text": "ACCEPT ALL COOKIES!",
-          "next": "accepted"
+          "next": "take-cookie"
         },
         {
           "text": "Reject all 49 baking partners again.",
-          "next": "round-4a"
+          "next": "double-cookie-reward"
         }
       ]
     },
     {
-      "id": "accepted",
+      "id": "take-cookie",
       "type": "action",
       "effects": [
         {
@@ -164,18 +164,18 @@
           "give": "browser-cookie"
         }
       ],
-      "next": "accepted-line"
+      "next": "welcome-to-bird-place"
     },
     {
-      "id": "accepted-line",
+      "id": "welcome-to-bird-place",
       "type": "line",
       "speaker": "cookie-badger",
       "text": "SPLENDID! One warm, oven-fresh cookie, straight to your pocket! Welcome to The Bird Place!",
       "gesture": "give",
-      "next": "accepted-go"
+      "next": "go-to-feed"
     },
     {
-      "id": "accepted-go",
+      "id": "go-to-feed",
       "type": "action",
       "effects": [
         {

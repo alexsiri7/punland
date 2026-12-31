@@ -29,11 +29,11 @@
           }
         }
       ],
-      "then": "act3-husk-bark-flat-open",
-      "else": "stage-if-2"
+      "then": "bark-flat-greeting",
+      "else": "if-case-start"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-case-start",
       "type": "branch",
       "if": [
         {
@@ -53,11 +53,11 @@
           }
         }
       ],
-      "then": "act3-husk-early-open",
-      "else": "stage-if-3"
+      "then": "case-start-greeting",
+      "else": "if-cheese-trail"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-cheese-trail",
       "type": "branch",
       "if": [
         {
@@ -77,11 +77,11 @@
           }
         }
       ],
-      "then": "act3-husk-cheese-open",
-      "else": "stage-if-4"
+      "then": "cheese-trail-greeting",
+      "else": "if-after-flat"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-after-flat",
       "type": "branch",
       "if": [
         {
@@ -101,11 +101,11 @@
           }
         }
       ],
-      "then": "act3-husk-after-flat-open",
-      "else": "stage-if-5"
+      "then": "after-flat-greeting",
+      "else": "if-show-night"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-show-night",
       "type": "branch",
       "if": [
         {
@@ -120,41 +120,41 @@
           }
         }
       ],
-      "then": "act3-husk-show-open",
-      "else": "act3-husk-cleared-open"
+      "then": "show-night-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act3-husk-early-open",
+      "id": "case-start-greeting",
       "type": "line",
       "speaker": "husk",
       "text": "I still can't believe I'm working a case with YOU! Sorry \u2014 staying professional. Ready to sniff out the crime scene?",
-      "next": "act3-husk-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-husk-early-t1",
+      "id": "case-start-been-to-my-shows",
       "type": "line",
       "speaker": "husk",
       "text": "Front row at the Holding Pen! I hummed your chorus on three stakeouts. Starchy threatened to dock my biscuits.",
-      "next": "act3-husk-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-husk-early-t2",
+      "id": "case-start-glasses-fool-anyone",
       "type": "line",
       "speaker": "husk",
       "text": "Fooled me until you took them off! You look just like a very tired journalist.",
-      "next": "act3-husk-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-husk-early-hub",
+      "id": "case-start-questions",
       "type": "choice",
       "options": [
         {
           "text": "You've actually been to my shows?",
-          "next": "act3-husk-early-t1"
+          "next": "case-start-been-to-my-shows"
         },
         {
           "text": "Are you sure these glasses fool everyone?",
-          "next": "act3-husk-early-t2"
+          "next": "case-start-glasses-fool-anyone"
         },
         {
           "text": "I'll leave you to it.",
@@ -163,26 +163,26 @@
       ]
     },
     {
-      "id": "act3-husk-cheese-open",
+      "id": "cheese-trail-greeting",
       "type": "line",
       "speaker": "husk",
       "text": "My nose never lies \u2014 that red puddle smelled like salad, and the trail smells like cheddar. Follow the cheese!",
-      "next": "act3-husk-cheese-hub"
+      "next": "cheese-trail-questions"
     },
     {
-      "id": "act3-husk-cheese-t1",
+      "id": "cheese-trail-coop-lead",
       "type": "line",
       "speaker": "husk",
       "text": "If somebody's buying cheese by the crate, Celery Dion's seen 'em. Let's go!",
-      "next": "act3-husk-cheese-hub"
+      "next": "cheese-trail-questions"
     },
     {
-      "id": "act3-husk-cheese-hub",
+      "id": "cheese-trail-questions",
       "type": "choice",
       "options": [
         {
           "text": "Do you really think the Co-op has a lead?",
-          "next": "act3-husk-cheese-t1"
+          "next": "cheese-trail-coop-lead"
         },
         {
           "text": "I'll leave you to it.",
@@ -191,26 +191,26 @@
       ]
     },
     {
-      "id": "act3-husk-bark-flat-open",
+      "id": "bark-flat-greeting",
       "type": "line",
       "speaker": "husk",
       "text": "Bark Anthony's flat! My nose is going wild in here \u2014 check every corner before he comes back!",
-      "next": "act3-husk-bark-flat-hub"
+      "next": "bark-flat-questions"
     },
     {
-      "id": "act3-husk-bark-flat-t1",
+      "id": "bark-flat-what-to-look-for",
       "type": "line",
       "speaker": "husk",
       "text": "Anything that ties Bark to the Song Master \u2014 then we pin it all on the board back at the office!",
-      "next": "act3-husk-bark-flat-hub"
+      "next": "bark-flat-questions"
     },
     {
-      "id": "act3-husk-bark-flat-hub",
+      "id": "bark-flat-questions",
       "type": "choice",
       "options": [
         {
           "text": "What should we be looking for?",
-          "next": "act3-husk-bark-flat-t1"
+          "next": "bark-flat-what-to-look-for"
         },
         {
           "text": "I'll leave you to it.",
@@ -219,26 +219,26 @@
       ]
     },
     {
-      "id": "act3-husk-after-flat-open",
+      "id": "after-flat-greeting",
       "type": "line",
       "speaker": "husk",
       "text": "We've got the clues from Bark's flat! Let's get back to the office and pin everything up on the board!",
-      "next": "act3-husk-after-flat-hub"
+      "next": "after-flat-questions"
     },
     {
-      "id": "act3-husk-after-flat-t1",
+      "id": "after-flat-enough-for-case",
       "type": "line",
       "speaker": "husk",
       "text": "Red string's already out! I've only chewed a bit of it!",
-      "next": "act3-husk-after-flat-hub"
+      "next": "after-flat-questions"
     },
     {
-      "id": "act3-husk-after-flat-hub",
+      "id": "after-flat-questions",
       "type": "choice",
       "options": [
         {
           "text": "Think Starchy's got enough to build the case?",
-          "next": "act3-husk-after-flat-t1"
+          "next": "after-flat-enough-for-case"
         },
         {
           "text": "I'll leave you to it.",
@@ -247,26 +247,26 @@
       ]
     },
     {
-      "id": "act3-husk-show-open",
+      "id": "show-night-greeting",
       "type": "line",
       "speaker": "husk",
       "text": "Big night! Bark's launch is at The Holding Pen \u2014 once we get inside, he's got nowhere left to hide.",
-      "next": "act3-husk-show-hub"
+      "next": "show-night-questions"
     },
     {
-      "id": "act3-husk-show-t1",
+      "id": "show-night-sign-my-guitar",
       "type": "line",
       "speaker": "husk",
       "text": "Wait \u2014 I'm supposed to ask YOU for an autograph! Deal!",
-      "next": "act3-husk-show-hub"
+      "next": "show-night-questions"
     },
     {
-      "id": "act3-husk-show-hub",
+      "id": "show-night-questions",
       "type": "choice",
       "options": [
         {
           "text": "Think you can sign my guitar after this?",
-          "next": "act3-husk-show-t1"
+          "next": "show-night-sign-my-guitar"
         },
         {
           "text": "I'll leave you to it.",
@@ -275,26 +275,26 @@
       ]
     },
     {
-      "id": "act3-husk-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "husk",
       "text": "We cracked it! Lost Bark in the rotten onions behind the yard, which is annoying, but you're FREE! I'm saving a spot in the front row!",
-      "next": "act3-husk-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-husk-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "husk",
       "text": "Always! Now go play that prime slot \u2014 I'll be the dog howling in tune!",
-      "next": "act3-husk-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-husk-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks for believing in me, Husk.",
-          "next": "act3-husk-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "I'll leave you to it.",

@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-elvis-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-acts1-2"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-acts1-2",
       "type": "branch",
       "if": [
         {
@@ -37,32 +37,32 @@
           }
         }
       ],
-      "then": "act1-2-elvis-open",
-      "else": "act3-elvis-cleared-open"
+      "then": "acts1-2-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-2-elvis-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "Evening, son. The King is resting the pipes. Thank you, thank you very munch.",
-      "next": "act1-2-elvis-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-elvis-t1",
+      "id": "acts1-2-played-here",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "Nineteen eighty-two, son. Sang so loud the floorboards gave way \u2014 that's how they got the basement.",
-      "next": "act1-2-elvis-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-elvis-t2",
+      "id": "acts1-2-stage-look",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "Never underestimate a good collar and a fresh sprig of garnish, son.",
-      "next": "act1-2-elvis-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-elvis-deal-join-fx",
+      "id": "acts1-2-join-band",
       "type": "action",
       "effects": [
         {
@@ -72,7 +72,7 @@
       "next": null
     },
     {
-      "id": "act1-2-elvis-deal-switch-ins",
+      "id": "acts1-2-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -82,20 +82,20 @@
       "next": null
     },
     {
-      "id": "act1-2-elvis-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Have you ever played here?",
-          "next": "act1-2-elvis-t1"
+          "next": "acts1-2-played-here"
         },
         {
           "text": "Any tips for looking the part on stage?",
-          "next": "act1-2-elvis-t2"
+          "next": "acts1-2-stage-look"
         },
         {
           "text": "Join my band?",
-          "next": "act1-2-elvis-deal-join-fx",
+          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -134,7 +134,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act1-2-elvis-deal-switch-ins",
+          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -154,21 +154,21 @@
       ]
     },
     {
-      "id": "act3-elvis-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "Punland Echo? Always time for the press, son. Don't mind the shades \u2014 the spotlight follows the King.",
-      "next": "act3-elvis-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-elvis-felix-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "Loud dog, sudden feelings. Used to sing about hydrants, now he's crooning ballads nobody ever sees him write.",
-      "next": "act3-elvis-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-elvis-felix-deal-join-f",
+      "id": "disguised-join-band",
       "type": "action",
       "effects": [
         {
@@ -178,7 +178,7 @@
       "next": null
     },
     {
-      "id": "act3-elvis-felix-deal-switch",
+      "id": "disguised-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -188,16 +188,16 @@
       "next": null
     },
     {
-      "id": "act3-elvis-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's it like playing around Bark Anthony?",
-          "next": "act3-elvis-felix-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "Join my band?",
-          "next": "act3-elvis-felix-deal-join-f",
+          "next": "disguised-join-band",
           "when": [
             {
               "act": "2"
@@ -236,7 +236,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-elvis-felix-deal-switch",
+          "next": "disguised-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -256,21 +256,21 @@
       ]
     },
     {
-      "id": "act3-elvis-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "The dog has left the building, son, and the King approves. Now go own that stage.",
-      "next": "act3-elvis-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-elvis-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "elvis-parsley",
       "text": "Thank you very munch, little cat. Give 'em a show.",
-      "next": "act3-elvis-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-elvis-cleared-deal-join",
+      "id": "cleared-join-band",
       "type": "action",
       "effects": [
         {
@@ -280,7 +280,7 @@
       "next": null
     },
     {
-      "id": "act3-elvis-cleared-deal-swit",
+      "id": "cleared-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -290,16 +290,16 @@
       "next": null
     },
     {
-      "id": "act3-elvis-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thank you, Elvis.",
-          "next": "act3-elvis-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "Join my band?",
-          "next": "act3-elvis-cleared-deal-join",
+          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -338,7 +338,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-elvis-cleared-deal-swit",
+          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"

@@ -29,11 +29,11 @@
           }
         }
       ],
-      "then": "act3-bark-flat-open",
-      "else": "stage-if-2"
+      "then": "bark-flat-greeting",
+      "else": "if-case-start"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-case-start",
       "type": "branch",
       "if": [
         {
@@ -53,11 +53,11 @@
           }
         }
       ],
-      "then": "act3-early-open",
-      "else": "stage-if-3"
+      "then": "case-start-greeting",
+      "else": "if-cheese-trail"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-cheese-trail",
       "type": "branch",
       "if": [
         {
@@ -77,11 +77,11 @@
           }
         }
       ],
-      "then": "act3-cheese-open",
-      "else": "stage-if-4"
+      "then": "cheese-trail-greeting",
+      "else": "if-after-flat"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-after-flat",
       "type": "branch",
       "if": [
         {
@@ -101,11 +101,11 @@
           }
         }
       ],
-      "then": "act3-after-flat-open",
-      "else": "stage-if-5"
+      "then": "after-flat-greeting",
+      "else": "if-show-night"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-show-night",
       "type": "branch",
       "if": [
         {
@@ -125,11 +125,11 @@
           }
         }
       ],
-      "then": "act3-show-night-open",
-      "else": "stage-if-6"
+      "then": "show-night-greeting",
+      "else": "if-need-passes"
     },
     {
-      "id": "stage-if-6",
+      "id": "if-need-passes",
       "type": "branch",
       "if": [
         {
@@ -147,55 +147,55 @@
           }
         }
       ],
-      "then": "act3-show-pass-open",
-      "else": "act3-cleared-open"
+      "then": "need-passes-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act3-early-open",
+      "id": "case-start-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "Every case needs three things, kid: a suspect, a motive, and the object. Start with the crime scene.",
-      "next": "act3-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-early-t1",
+      "id": "case-start-where-to-start",
       "type": "line",
       "speaker": "starchy",
       "text": "Sealed by the beet cop. Keys are on his belt down at the coach station \u2014 and he never takes his eyes off that beat.",
-      "next": "act3-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-early-t2",
+      "id": "case-start-get-past-cop",
       "type": "line",
       "speaker": "starchy",
       "text": "Nobody ever interviews a beat cop, kid. Twenty years on that corner, and not one person's asked him how it went.",
-      "next": "act3-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-early-t3",
+      "id": "case-start-cop-is-talking",
       "type": "line",
       "speaker": "starchy",
       "text": "Keep him talking. I've brought the camera, and Husk's brought his paws.",
-      "next": "act3-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-early-t4",
+      "id": "case-start-why-help-me",
       "type": "line",
       "speaker": "starchy",
       "text": "Because Husk has your poster above his kennel, and our bank account is mostly cobwebs.",
-      "next": "act3-early-hub"
+      "next": "case-start-questions"
     },
     {
-      "id": "act3-early-hub",
+      "id": "case-start-questions",
       "type": "choice",
       "options": [
         {
           "text": "Where do we start?",
-          "next": "act3-early-t1"
+          "next": "case-start-where-to-start"
         },
         {
           "text": "How do we get past the beet cop?",
-          "next": "act3-early-t2",
+          "next": "case-start-get-past-cop",
           "when": [
             {
               "flag": "tried-sm-door"
@@ -214,7 +214,7 @@
         },
         {
           "text": "He's talking. Now what?",
-          "next": "act3-early-t3",
+          "next": "case-start-cop-is-talking",
           "when": [
             {
               "flag": "cop-chatty"
@@ -228,7 +228,7 @@
         },
         {
           "text": "Why are you helping me?",
-          "next": "act3-early-t4"
+          "next": "case-start-why-help-me"
         },
         {
           "text": "I'll leave you to it.",
@@ -237,26 +237,26 @@
       ]
     },
     {
-      "id": "act3-cheese-open",
+      "id": "cheese-trail-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "Big dog's paw print, yellow-stained sheet music, and a cheese smear straight out the door. Follow the cheese, kid.",
-      "next": "act3-cheese-hub"
+      "next": "cheese-trail-questions"
     },
     {
-      "id": "act3-cheese-t1",
+      "id": "cheese-trail-follow-the-cheese",
       "type": "line",
       "speaker": "starchy",
       "text": "I'd start at the Co-op. Nobody in Punland buys cheese by the kilo without leaving a receipt.",
-      "next": "act3-cheese-hub"
+      "next": "cheese-trail-questions"
     },
     {
-      "id": "act3-cheese-hub",
+      "id": "cheese-trail-questions",
       "type": "choice",
       "options": [
         {
           "text": "Where do we start following a cheese trail?",
-          "next": "act3-cheese-t1"
+          "next": "cheese-trail-follow-the-cheese"
         },
         {
           "text": "I'll leave you to it.",
@@ -265,26 +265,26 @@
       ]
     },
     {
-      "id": "act3-bark-flat-open",
+      "id": "bark-flat-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "We're inside Bark Anthony's flat, kid. Search every corner \u2014 we need motive, method, and proof before we pin this on the board.",
-      "next": "act3-bark-flat-hub"
+      "next": "bark-flat-questions"
     },
     {
-      "id": "act3-bark-flat-t1",
+      "id": "bark-flat-use-the-clues",
       "type": "line",
       "speaker": "starchy",
       "text": "Pin everything up on the board back at the office once we're done snooping. Let the red string do the talking.",
-      "next": "act3-bark-flat-hub"
+      "next": "bark-flat-questions"
     },
     {
-      "id": "act3-bark-flat-hub",
+      "id": "bark-flat-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do we do with the clues we find?",
-          "next": "act3-bark-flat-t1"
+          "next": "bark-flat-use-the-clues"
         },
         {
           "text": "I'll leave you to it.",
@@ -293,26 +293,26 @@
       ]
     },
     {
-      "id": "act3-after-flat-open",
+      "id": "after-flat-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "We've got the motive and the clues from Bark's flat, kid. Head back to the office and pin the whole case on the board.",
-      "next": "act3-after-flat-hub"
+      "next": "after-flat-questions"
     },
     {
-      "id": "act3-after-flat-t1",
+      "id": "after-flat-use-the-clues",
       "type": "line",
       "speaker": "starchy",
       "text": "Pin everything up on the board. Let the red string do the talking.",
-      "next": "act3-after-flat-hub"
+      "next": "after-flat-questions"
     },
     {
-      "id": "act3-after-flat-hub",
+      "id": "after-flat-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do we do with the clues we found?",
-          "next": "act3-after-flat-t1"
+          "next": "after-flat-use-the-clues"
         },
         {
           "text": "I'll leave you to it.",
@@ -321,26 +321,26 @@
       ]
     },
     {
-      "id": "act3-show-night-open",
+      "id": "show-night-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "The case is airtight on the board, kid. Now we crash Bark's launch at The Holding Pen and find the Song Master.",
-      "next": "act3-show-night-hub"
+      "next": "show-night-questions"
     },
     {
-      "id": "act3-show-night-t1",
+      "id": "show-night-ready-for-show",
       "type": "line",
       "speaker": "starchy",
       "text": "Evidence is solid. All we're missing is the Song Master himself \u2014 let's head over to The Three Crows.",
-      "next": "act3-show-night-hub"
+      "next": "show-night-questions"
     },
     {
-      "id": "act3-show-night-hub",
+      "id": "show-night-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are we ready for Bark's show?",
-          "next": "act3-show-night-t1"
+          "next": "show-night-ready-for-show"
         },
         {
           "text": "I'll leave you to it.",
@@ -349,40 +349,40 @@
       ]
     },
     {
-      "id": "act3-show-pass-open",
+      "id": "need-passes-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "Sold out, crew and band only. We're not getting past that clipboard on charm alone, kid.",
-      "next": "act3-show-pass-hub"
+      "next": "need-passes-questions"
     },
     {
-      "id": "act3-show-pass-t1",
+      "id": "need-passes-see-a-real-pass",
       "type": "line",
       "speaker": "starchy",
       "text": "He only trusts a badge if the photo on it matches the face. So first we need to see a real badge.",
-      "next": "act3-show-pass-hub"
+      "next": "need-passes-questions"
     },
     {
-      "id": "act3-show-pass-t2",
+      "id": "need-passes-three-photos",
       "type": "line",
       "speaker": "starchy",
       "text": "The badge is real. The pea on it isn't any of us. He'll want three badges, with our three faces on them.",
-      "next": "act3-show-pass-hub"
+      "next": "need-passes-questions"
     },
     {
-      "id": "act3-show-pass-t3",
+      "id": "need-passes-find-a-forger",
       "type": "line",
       "speaker": "starchy",
       "text": "Not in a shop. You want somebody who's handy with a stencil and only comes out after dark.",
-      "next": "act3-show-pass-hub"
+      "next": "need-passes-questions"
     },
     {
-      "id": "act3-show-pass-hub",
+      "id": "need-passes-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do we get past the badger?",
-          "next": "act3-show-pass-t1",
+          "next": "need-passes-see-a-real-pass",
           "when": [
             {
               "not": {
@@ -393,7 +393,7 @@
         },
         {
           "text": "How do we get past the badger?",
-          "next": "act3-show-pass-t2",
+          "next": "need-passes-three-photos",
           "when": [
             {
               "has": "backstage-pass"
@@ -407,7 +407,7 @@
         },
         {
           "text": "Where does a town like this keep its forgers?",
-          "next": "act3-show-pass-t3",
+          "next": "need-passes-find-a-forger",
           "when": [
             {
               "has": "backstage-pass"
@@ -426,26 +426,26 @@
       ]
     },
     {
-      "id": "act3-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "starchy",
       "text": "Case closed. Beetroot juice, a bathroom stall, and a guilty dog in the bins. Not bad for a Tuesday.",
-      "next": "act3-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "starchy",
       "text": "Put that in writing for the Echo, kid. Now get on that stage before Sheryl dims the bulbs.",
-      "next": "act3-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Couldn't have done it without you two.",
-          "next": "act3-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "I'll leave you to it.",

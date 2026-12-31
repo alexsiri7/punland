@@ -20,7 +20,7 @@
               }
             }
           ],
-          "next": "p-take-1"
+          "next": "repair-lay-her-down"
         },
         {
           "text": "I found a string.",
@@ -34,7 +34,7 @@
               }
             }
           ],
-          "next": "p-string-1"
+          "next": "hair-who-is-the-maker"
         },
         {
           "text": "Here's twenty Punds for my guitar.",
@@ -59,7 +59,7 @@
               ]
             }
           ],
-          "next": "p-pay-branch"
+          "next": "if-has-twenty"
         },
         {
           "text": "Why are you out of guitar strings?",
@@ -73,7 +73,7 @@
               }
             }
           ],
-          "next": "p-out-1"
+          "next": "strings-dog-bought-them"
         },
         {
           "text": "See you around.",
@@ -82,56 +82,56 @@
       ]
     },
     {
-      "id": "p-take-1",
+      "id": "repair-lay-her-down",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Lay her down gently, young sir. On the felt.",
-      "next": "p-take-c1"
+      "next": "repair-missing-a-string"
     },
     {
-      "id": "p-take-c1",
+      "id": "repair-missing-a-string",
       "type": "line",
       "speaker": "player",
       "text": "She's missing a string.",
-      "next": "p-take-2"
+      "next": "repair-costs-twenty"
     },
     {
-      "id": "p-take-2",
+      "id": "repair-costs-twenty",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Please don't say it in front of her. I can mend her for twenty Punds.",
-      "next": "p-take-c2"
+      "next": "repair-no-money-yet"
     },
     {
-      "id": "p-take-c2",
+      "id": "repair-no-money-yet",
       "type": "line",
       "speaker": "player",
       "text": "I don't have twenty Punds yet.",
-      "next": "p-take-3"
+      "next": "repair-pay-later-one-snag"
     },
     {
-      "id": "p-take-3",
+      "id": "repair-pay-later-one-snag",
       "type": "line",
       "speaker": "shop-owner",
       "text": "You may pay when you collect her. There is one small snag.",
-      "next": "p-take-c3"
+      "next": "repair-where-is-the-snag"
     },
     {
-      "id": "p-take-c3",
+      "id": "repair-where-is-the-snag",
       "type": "line",
       "speaker": "player",
       "text": "Where? I'll be careful.",
-      "next": "p-take-4"
+      "next": "repair-out-of-strings"
     },
     {
-      "id": "p-take-4",
+      "id": "repair-out-of-strings",
       "type": "line",
       "speaker": "shop-owner",
       "text": "I am completely out of strings. Bring me something strong as wire, young sir.",
-      "next": "a-take"
+      "next": "leave-guitar-get-ticket"
     },
     {
-      "id": "a-take",
+      "id": "leave-guitar-get-ticket",
       "type": "action",
       "effects": [
         {
@@ -164,19 +164,19 @@
       "next": null
     },
     {
-      "id": "p-out-1",
+      "id": "strings-dog-bought-them",
       "type": "line",
       "speaker": "shop-owner",
       "text": "A dog bought the very last pack, young sir. Carried them out in his mouth. I did offer him a bag.",
-      "next": "p-out-c1"
+      "next": "strings-ask-when-more"
     },
     {
-      "id": "p-out-c1",
+      "id": "strings-ask-when-more",
       "type": "choice",
       "options": [
         {
           "text": "When do you get more?",
-          "next": "p-out-2"
+          "next": "strings-maybe-thursday"
         },
         {
           "text": "Fair enough.",
@@ -185,74 +185,74 @@
       ]
     },
     {
-      "id": "p-out-2",
+      "id": "strings-maybe-thursday",
       "type": "line",
       "speaker": "shop-owner",
       "text": "The supplier says Thursday. He has said Thursday before.",
       "next": "start"
     },
     {
-      "id": "p-string-1",
+      "id": "hair-who-is-the-maker",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Good weight. Lovely tension. Who is the maker?",
-      "next": "p-string-c1"
+      "next": "hair-from-the-mayor"
     },
     {
-      "id": "p-string-c1",
+      "id": "hair-from-the-mayor",
       "type": "line",
       "speaker": "player",
       "text": "The Mayor. It's from her mane.",
-      "next": "p-string-2"
+      "next": "hair-just-one-hair"
     },
     {
-      "id": "p-string-2",
+      "id": "hair-just-one-hair",
       "type": "line",
       "speaker": "shop-owner",
       "text": "This is a hair? One hair? Good heavens. What does the woman eat?",
-      "next": "p-string-c2"
+      "next": "hair-didnt-ask"
     },
     {
-      "id": "p-string-c2",
+      "id": "hair-didnt-ask",
       "type": "line",
       "speaker": "player",
       "text": "I didn't ask.",
-      "next": "p-string-3"
+      "next": "hair-hold-still"
     },
     {
-      "id": "p-string-3",
+      "id": "hair-hold-still",
       "type": "line",
       "speaker": "shop-owner",
       "text": "No. Quite right. Hold still, my dear. This won't take a moment.",
-      "next": "p-string-c3"
+      "next": "hair-paws-holds-still"
     },
     {
-      "id": "p-string-c3",
+      "id": "hair-paws-holds-still",
       "type": "line",
       "speaker": "player",
       "text": "I'm holding still.",
-      "next": "p-string-4"
+      "next": "hair-guitar-is-strung"
     },
     {
-      "id": "p-string-4",
+      "id": "hair-guitar-is-strung",
       "type": "line",
       "speaker": "shop-owner",
       "text": "I was speaking to the guitar. There — she hasn't a wobble in her. Twenty Punds, young sir.",
-      "next": "p-string-branch"
+      "next": "if-still-has-guitar"
     },
     {
-      "id": "p-string-branch",
+      "id": "if-still-has-guitar",
       "type": "branch",
       "if": [
         {
           "has": "broken-guitar"
         }
       ],
-      "then": "a-string-with-guitar",
-      "else": "a-string-already-here"
+      "then": "string-guitar-he-brought",
+      "else": "string-guitar-in-shop"
     },
     {
-      "id": "a-string-with-guitar",
+      "id": "string-guitar-he-brought",
       "type": "action",
       "effects": [
         {
@@ -286,7 +286,7 @@
       "next": "start"
     },
     {
-      "id": "a-string-already-here",
+      "id": "string-guitar-in-shop",
       "type": "action",
       "effects": [
         {
@@ -306,7 +306,7 @@
       "next": "start"
     },
     {
-      "id": "p-pay-branch",
+      "id": "if-has-twenty",
       "type": "branch",
       "if": [
         {
@@ -314,32 +314,32 @@
           "atLeast": 20
         }
       ],
-      "then": "p-pay-own",
-      "else": "p-pay-chef"
+      "then": "pay-own-home-before-dark",
+      "else": "pay-chefs-home-before-dark"
     },
     {
-      "id": "p-pay-own",
+      "id": "pay-own-home-before-dark",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Thank you. Do have her home before dark.",
-      "next": "p-pay-own-c1"
+      "next": "pay-own-no-home-yet"
     },
     {
-      "id": "p-pay-own-c1",
+      "id": "pay-own-no-home-yet",
       "type": "line",
       "speaker": "player",
       "text": "I don't have a home yet.",
-      "next": "p-pay-own-2"
+      "next": "pay-own-out-of-the-rain"
     },
     {
-      "id": "p-pay-own-2",
+      "id": "pay-own-out-of-the-rain",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Then keep her out of the rain.",
-      "next": "a-pay-own"
+      "next": "pay-own-get-guitar"
     },
     {
-      "id": "a-pay-own",
+      "id": "pay-own-get-guitar",
       "type": "action",
       "effects": [
         {
@@ -366,28 +366,28 @@
       "next": null
     },
     {
-      "id": "p-pay-chef",
+      "id": "pay-chefs-home-before-dark",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Thank you. Do have her home before dark.",
-      "next": "p-pay-chef-c1"
+      "next": "pay-chefs-no-home-yet"
     },
     {
-      "id": "p-pay-chef-c1",
+      "id": "pay-chefs-no-home-yet",
       "type": "line",
       "speaker": "player",
       "text": "I don't have a home yet.",
-      "next": "p-pay-chef-2"
+      "next": "pay-chefs-out-of-the-rain"
     },
     {
-      "id": "p-pay-chef-2",
+      "id": "pay-chefs-out-of-the-rain",
       "type": "line",
       "speaker": "shop-owner",
       "text": "Then keep her out of the rain.",
-      "next": "a-pay-chef"
+      "next": "pay-chefs-get-guitar"
     },
     {
-      "id": "a-pay-chef",
+      "id": "pay-chefs-get-guitar",
       "type": "action",
       "effects": [
         {

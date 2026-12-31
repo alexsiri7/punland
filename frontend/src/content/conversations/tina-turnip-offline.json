@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-tina-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-cleared"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-cleared",
       "type": "branch",
       "if": [
         {
@@ -33,41 +33,41 @@
           "goal": "clear-name"
         }
       ],
-      "then": "act3-tina-cleared-open",
-      "else": "act1-2-tina-open"
+      "then": "cleared-greeting",
+      "else": "acts1-2-greeting"
     },
     {
-      "id": "act1-2-tina-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "Cup of tea, honey? Simply the best in the station \u2014 and the only kettle within three bays.",
-      "next": "act1-2-tina-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-tina-t1",
+      "id": "acts1-2-many-musicians",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "Every week, honey. Big dreams, broken cases, and never enough change for a biscuit.",
-      "next": "act1-2-tina-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-tina-t2",
+      "id": "acts1-2-busiest-coach",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "The 8:15 from Literal Village. Always brings somebody who looks surprised at a signpost.",
-      "next": "act1-2-tina-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-tina-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Do you see many musicians come through here?",
-          "next": "act1-2-tina-t1"
+          "next": "acts1-2-many-musicians"
         },
         {
           "text": "What's the busiest coach?",
-          "next": "act1-2-tina-t2"
+          "next": "acts1-2-busiest-coach"
         },
         {
           "text": "I'll leave you to it.",
@@ -76,26 +76,26 @@
       ]
     },
     {
-      "id": "act3-tina-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "Press? Grab a cuppa, honey. Keep the notebook dry \u2014 my urn spits when it's excited.",
-      "next": "act3-tina-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-tina-felix-t1",
+      "id": "disguised-poster-cat",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "Polite lad, honey. Stepped off the coach with a busted guitar. Still don't buy half the rumours.",
-      "next": "act3-tina-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-tina-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "Do you remember that cat on the wanted posters?",
-          "next": "act3-tina-felix-t1"
+          "next": "disguised-poster-cat"
         },
         {
           "text": "I'll leave you to it.",
@@ -104,26 +104,26 @@
       ]
     },
     {
-      "id": "act3-tina-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "Tea on the house, honey! Always said nobody off the Literal Village coach was a wrong 'un!",
-      "next": "act3-tina-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-tina-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "tina-turnip",
       "text": "Go knock 'em dead, sweetie \u2014 figuratively, mind!",
-      "next": "act3-tina-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-tina-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks, Tina!",
-          "next": "act3-tina-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "I'll leave you to it.",

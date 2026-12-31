@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-ozzy-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-hungry"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-hungry",
       "type": "branch",
       "if": [
         {
@@ -35,11 +35,11 @@
           }
         }
       ],
-      "then": "act2-hungry-open",
-      "else": "stage-if-3"
+      "then": "hungry-greeting",
+      "else": "if-fed"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-fed",
       "type": "branch",
       "if": [
         {
@@ -49,25 +49,25 @@
           "flag": "ozzy-fed"
         }
       ],
-      "then": "act2-fed-open",
-      "else": "act3-ozzy-cleared-open"
+      "then": "fed-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act2-hungry-open",
+      "id": "hungry-greeting",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Whooo... the endless darkness in my stomach. Don't talk to me about gigs, mate, I'm starving.",
-      "next": "act2-hungry-hub"
+      "next": "hungry-questions"
     },
     {
-      "id": "act2-hungry-t1",
+      "id": "hungry-are-you-alright",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Empty gizzard, mate. Nothing in the abyss except echoes. Bring me something sweet and maybe I'll wake up.",
-      "next": "act2-hungry-hub"
+      "next": "hungry-questions"
     },
     {
-      "id": "act2-hungry-deal-join-fx",
+      "id": "hungry-join-band",
       "type": "action",
       "effects": [
         {
@@ -77,7 +77,7 @@
       "next": null
     },
     {
-      "id": "act2-hungry-deal-switch-inst",
+      "id": "hungry-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -87,16 +87,16 @@
       "next": null
     },
     {
-      "id": "act2-hungry-hub",
+      "id": "hungry-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you alright?",
-          "next": "act2-hungry-t1"
+          "next": "hungry-are-you-alright"
         },
         {
           "text": "Join my band?",
-          "next": "act2-hungry-deal-join-fx",
+          "next": "hungry-join-band",
           "when": [
             {
               "act": "2"
@@ -134,7 +134,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act2-hungry-deal-switch-inst",
+          "next": "hungry-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -154,21 +154,21 @@
       ]
     },
     {
-      "id": "act2-fed-open",
+      "id": "fed-greeting",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "ACCEPT ALL, mate! Best biscuit I ever had. Whatever you're asking, I'm in!",
-      "next": "act2-fed-hub"
+      "next": "fed-questions"
     },
     {
-      "id": "act2-fed-t1",
+      "id": "fed-still-sleepy",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Wide awake, mate! Sugar rush and pure darkness. Mostly sugar.",
-      "next": "act2-fed-hub"
+      "next": "fed-questions"
     },
     {
-      "id": "act2-fed-deal-join-fx",
+      "id": "fed-join-band",
       "type": "action",
       "effects": [
         {
@@ -178,7 +178,7 @@
       "next": null
     },
     {
-      "id": "act2-fed-deal-switch-instrum",
+      "id": "fed-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -188,16 +188,16 @@
       "next": null
     },
     {
-      "id": "act2-fed-hub",
+      "id": "fed-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you still sleepy?",
-          "next": "act2-fed-t1"
+          "next": "fed-still-sleepy"
         },
         {
           "text": "Join my band?",
-          "next": "act2-fed-deal-join-fx",
+          "next": "fed-join-band",
           "when": [
             {
               "act": "2"
@@ -235,7 +235,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act2-fed-deal-switch-instrum",
+          "next": "fed-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -255,21 +255,21 @@
       ]
     },
     {
-      "id": "act3-ozzy-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Whooo? Punland Echo? Keep your voice down, mate, it's barely past noon.",
-      "next": "act3-ozzy-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-ozzy-felix-t1",
+      "id": "disguised-bark-songs",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Used to sing about lampposts, now he's singing about heartbreak. Weird, mate. Nobody ever sees him write a line.",
-      "next": "act3-ozzy-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-ozzy-felix-deal-join-fx",
+      "id": "disguised-join-band",
       "type": "action",
       "effects": [
         {
@@ -279,7 +279,7 @@
       "next": null
     },
     {
-      "id": "act3-ozzy-felix-deal-switch-",
+      "id": "disguised-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -289,16 +289,16 @@
       "next": null
     },
     {
-      "id": "act3-ozzy-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you make of Bark Anthony's new songs?",
-          "next": "act3-ozzy-felix-t1"
+          "next": "disguised-bark-songs"
         },
         {
           "text": "Join my band?",
-          "next": "act3-ozzy-felix-deal-join-fx",
+          "next": "disguised-join-band",
           "when": [
             {
               "act": "2"
@@ -336,7 +336,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-ozzy-felix-deal-switch-",
+          "next": "disguised-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -356,21 +356,21 @@
       ]
     },
     {
-      "id": "act3-ozzy-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Wide awake for once, mate! That dog ran straight into the bins. I'll stay up for your set tonight.",
-      "next": "act3-ozzy-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-ozzy-cleared-t1",
+      "id": "cleared-glad-youre-here",
       "type": "line",
       "speaker": "ozzy-owlsbourne",
       "text": "Turn the amps up to eleven and I won't even blink.",
-      "next": "act3-ozzy-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-ozzy-cleared-deal-join-",
+      "id": "cleared-join-band",
       "type": "action",
       "effects": [
         {
@@ -380,7 +380,7 @@
       "next": null
     },
     {
-      "id": "act3-ozzy-cleared-deal-switc",
+      "id": "cleared-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -390,16 +390,16 @@
       "next": null
     },
     {
-      "id": "act3-ozzy-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Glad to have you in the room, Ozzy.",
-          "next": "act3-ozzy-cleared-t1"
+          "next": "cleared-glad-youre-here"
         },
         {
           "text": "Join my band?",
-          "next": "act3-ozzy-cleared-deal-join-",
+          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -437,7 +437,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-ozzy-cleared-deal-switc",
+          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"

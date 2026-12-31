@@ -1,40 +1,40 @@
 {
   "id": "cluck-berry-offline",
   "character": "cluck-berry",
-  "entry": "act3-in-barks-band-open",
+  "entry": "greeting",
   "nodes": [
     {
-      "id": "act3-in-barks-band-open",
+      "id": "greeting",
       "type": "line",
       "speaker": "cluck-berry",
       "text": "Welcome in, Johnny B.! You're being served by the bass player of Bark Anthony's band.",
-      "next": "act3-in-barks-band-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-in-barks-band-t1",
+      "id": "old-for-a-band",
       "type": "line",
       "speaker": "cluck-berry",
       "text": "My knees gave up on stages years ago, Johnny B., so I haven't told them.",
-      "next": "act3-in-barks-band-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-in-barks-band-t2",
+      "id": "why-left-cat",
       "type": "line",
       "speaker": "cluck-berry",
       "text": "He left town, Johnny B., and a bass line on its own is just a hum.",
-      "next": "act3-in-barks-band-hub"
+      "next": "questions"
     },
     {
-      "id": "act3-in-barks-band-hub",
+      "id": "questions",
       "type": "choice",
       "options": [
         {
           "text": "Aren't you a bit old for a band?",
-          "next": "act3-in-barks-band-t1"
+          "next": "old-for-a-band"
         },
         {
           "text": "Why did you leave the cat's band?",
-          "next": "act3-in-barks-band-t2"
+          "next": "why-left-cat"
         },
         {
           "text": "I'll leave you to it.",

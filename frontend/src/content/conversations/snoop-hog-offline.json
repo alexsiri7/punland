@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-snoop-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-cleared"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-cleared",
       "type": "branch",
       "if": [
         {
@@ -33,41 +33,41 @@
           "goal": "clear-name"
         }
       ],
-      "then": "act3-snoop-cleared-open",
-      "else": "act1-2-snoop-open"
+      "then": "cleared-greeting",
+      "else": "acts1-2-greeting"
     },
     {
-      "id": "act1-2-snoop-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Easy, little cuz. Bench is warm, coaches are late, and I ain't in a hurry.",
-      "next": "act1-2-snoop-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-snoop-t1",
+      "id": "acts1-2-waiting-for-coach",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Missed three already. Fourth one's got a better vibe.",
-      "next": "act1-2-snoop-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-snoop-t2",
+      "id": "acts1-2-play-music",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Nah, little cuz, I just drop it like it's trough.",
-      "next": "act1-2-snoop-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-snoop-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you waiting for a coach?",
-          "next": "act1-2-snoop-t1"
+          "next": "acts1-2-waiting-for-coach"
         },
         {
           "text": "Do you play music?",
-          "next": "act1-2-snoop-t2"
+          "next": "acts1-2-play-music"
         },
         {
           "text": "I'll leave you to it.",
@@ -76,26 +76,26 @@
       ]
     },
     {
-      "id": "act3-snoop-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Press, huh? Take a load off, man. News moves too fast anyway.",
-      "next": "act3-snoop-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-snoop-felix-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Lot of barking, not much groove. Folks say his new tracks sound deep, though. Real mysterious.",
-      "next": "act3-snoop-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-snoop-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "Heard anything about Bark Anthony?",
-          "next": "act3-snoop-felix-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "I'll leave you to it.",
@@ -104,26 +104,26 @@
       ]
     },
     {
-      "id": "act3-snoop-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Knew it'd all work out, little cuz. No hurry, no worry. Go crush that set.",
-      "next": "act3-snoop-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-snoop-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "snoop-hog",
       "text": "Stay smooth, cuz.",
-      "next": "act3-snoop-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-snoop-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks, Snoop.",
-          "next": "act3-snoop-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "I'll leave you to it.",

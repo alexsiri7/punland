@@ -24,11 +24,11 @@
           }
         }
       ],
-      "then": "act3-tour-closed-open",
-      "else": "stage-if-2"
+      "then": "tour-closed-greeting",
+      "else": "if-tour-open"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-tour-open",
       "type": "branch",
       "if": [
         {
@@ -46,11 +46,11 @@
           "flag": "rentchie-let-in"
         }
       ],
-      "then": "act3-tour-open-open",
-      "else": "stage-if-3"
+      "then": "tour-open-greeting",
+      "else": "if-no-job"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-no-job",
       "type": "branch",
       "if": [
         {
@@ -67,11 +67,11 @@
           }
         }
       ],
-      "then": "act1-no-job-open",
-      "else": "stage-if-4"
+      "then": "no-job-greeting",
+      "else": "if-hired"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-hired",
       "type": "branch",
       "if": [
         {
@@ -86,11 +86,11 @@
           }
         }
       ],
-      "then": "act1-hired-open",
-      "else": "stage-if-5"
+      "then": "hired-greeting",
+      "else": "if-tenant"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-tenant",
       "type": "branch",
       "if": [
         {
@@ -102,39 +102,39 @@
           }
         }
       ],
-      "then": "tenant-open",
-      "else": "act3-cleared-open"
+      "then": "tenant-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-no-job-open",
+      "id": "no-job-greeting",
       "type": "line",
       "speaker": "landlord",
       "text": "Hello... is it rent you're looking for? I've got one room on Gutter Lane, but no wage, no lease.",
-      "next": "act1-no-job-hub"
+      "next": "no-job-questions"
     },
     {
-      "id": "act1-no-job-t1",
+      "id": "no-job-rent-on-credit",
       "type": "line",
       "speaker": "landlord",
       "text": "My heart says yes, my ledger says come back when someone's paying you.",
-      "next": "act1-no-job-hub"
+      "next": "no-job-questions"
     },
     {
-      "id": "act1-no-job-t2",
+      "id": "no-job-gutter-lane",
       "type": "line",
       "speaker": "landlord",
       "text": "Cosy. Damp in the corners, character in the ceiling, and a boiler with strong opinions.",
-      "next": "act1-no-job-hub"
+      "next": "no-job-questions"
     },
     {
-      "id": "act1-no-job-k-landlord-own",
+      "id": "no-job-room-to-rent",
       "type": "line",
       "speaker": "landlord",
       "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
-      "next": "act1-no-job-k-landlord-own-f"
+      "next": "no-job-room-to-rent-result"
     },
     {
-      "id": "act1-no-job-k-landlord-own-f",
+      "id": "no-job-room-to-rent-result",
       "type": "action",
       "effects": [
         {
@@ -144,15 +144,15 @@
           "addGoal": "get-job"
         }
       ],
-      "next": "act1-no-job-hub"
+      "next": "no-job-questions"
     },
     {
-      "id": "act1-no-job-hub",
+      "id": "no-job-questions",
       "type": "choice",
       "options": [
         {
           "text": "Can I rent the room on credit?",
-          "next": "act1-no-job-t1",
+          "next": "no-job-rent-on-credit",
           "when": [
             {
               "any": [
@@ -168,11 +168,11 @@
         },
         {
           "text": "What's Gutter Lane like?",
-          "next": "act1-no-job-t2"
+          "next": "no-job-gutter-lane"
         },
         {
           "text": "Who's got a room to rent?",
-          "next": "act1-no-job-k-landlord-own",
+          "next": "no-job-room-to-rent",
           "when": [
             {
               "not": {
@@ -206,28 +206,28 @@
       ]
     },
     {
-      "id": "act1-hired-open",
+      "id": "hired-greeting",
       "type": "line",
       "speaker": "landlord",
       "text": "Heard you landed a job at The Three Crows. Suddenly my room on Gutter Lane is singing your name.",
-      "next": "act1-hired-hub"
+      "next": "hired-questions"
     },
     {
-      "id": "act1-hired-t1",
+      "id": "hired-rent-gutter-lane",
       "type": "line",
       "speaker": "landlord",
       "text": "Easy like Sunday morning. Tell me you're ready and the key's yours.",
-      "next": "act1-hired-hub"
+      "next": "hired-questions"
     },
     {
-      "id": "act1-hired-k-landlord-own",
+      "id": "hired-room-to-rent",
       "type": "line",
       "speaker": "landlord",
       "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
-      "next": "act1-hired-k-landlord-own-fx"
+      "next": "hired-room-to-rent-result"
     },
     {
-      "id": "act1-hired-k-landlord-own-fx",
+      "id": "hired-room-to-rent-result",
       "type": "action",
       "effects": [
         {
@@ -237,19 +237,19 @@
           "addGoal": "get-job"
         }
       ],
-      "next": "act1-hired-hub"
+      "next": "hired-questions"
     },
     {
-      "id": "act1-hired-hub",
+      "id": "hired-questions",
       "type": "choice",
       "options": [
         {
           "text": "Can I rent the room on Gutter Lane?",
-          "next": "act1-hired-t1"
+          "next": "hired-rent-gutter-lane"
         },
         {
           "text": "Who's got a room to rent?",
-          "next": "act1-hired-k-landlord-own",
+          "next": "hired-room-to-rent",
           "when": [
             {
               "not": {
@@ -283,35 +283,35 @@
       ]
     },
     {
-      "id": "tenant-open",
+      "id": "tenant-greeting",
       "type": "line",
       "speaker": "landlord",
       "text": "Ah, my favourite paying tenant. How's the damp treating you?",
-      "next": "tenant-hub"
+      "next": "tenant-questions"
     },
     {
-      "id": "tenant-t1",
+      "id": "tenant-boiler",
       "type": "line",
       "speaker": "landlord",
       "text": "That's just rhythm, baby. Some landlords charge extra for percussion.",
-      "next": "tenant-hub"
+      "next": "tenant-questions"
     },
     {
-      "id": "tenant-t2",
+      "id": "tenant-weekly-shop",
       "type": "line",
       "speaker": "landlord",
       "text": "Even a silver-tongued landlord needs tinned soup. Keep the rent rolling in.",
-      "next": "tenant-hub"
+      "next": "tenant-questions"
     },
     {
-      "id": "tenant-k-landlord-own",
+      "id": "tenant-room-to-rent",
       "type": "line",
       "speaker": "landlord",
       "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
-      "next": "tenant-k-landlord-own-fx"
+      "next": "tenant-room-to-rent-result"
     },
     {
-      "id": "tenant-k-landlord-own-fx",
+      "id": "tenant-room-to-rent-result",
       "type": "action",
       "effects": [
         {
@@ -321,23 +321,23 @@
           "addGoal": "get-job"
         }
       ],
-      "next": "tenant-hub"
+      "next": "tenant-questions"
     },
     {
-      "id": "tenant-hub",
+      "id": "tenant-questions",
       "type": "choice",
       "options": [
         {
           "text": "The boiler keeps making a knocking noise.",
-          "next": "tenant-t1"
+          "next": "tenant-boiler"
         },
         {
           "text": "Doing your weekly shop?",
-          "next": "tenant-t2"
+          "next": "tenant-weekly-shop"
         },
         {
           "text": "Who's got a room to rent?",
-          "next": "tenant-k-landlord-own",
+          "next": "tenant-room-to-rent",
           "when": [
             {
               "not": {
@@ -371,35 +371,35 @@
       ]
     },
     {
-      "id": "act3-tour-closed-open",
+      "id": "tour-closed-greeting",
       "type": "line",
       "speaker": "landlord",
       "text": "Welcome to The Killer Cat's Lair, Mr Purrlitzer! Fifty Punds at the velvet rope \u2014 strictly no touching the haunted mattress.",
-      "next": "act3-tour-closed-hub"
+      "next": "tour-closed-questions"
     },
     {
-      "id": "act3-tour-closed-t1",
+      "id": "tour-closed-flat-museum",
       "type": "line",
       "speaker": "landlord",
       "text": "Three months overdue on the rent, Felix. A landlord has to improvise.",
-      "next": "act3-tour-closed-hub"
+      "next": "tour-closed-questions"
     },
     {
-      "id": "act3-tour-closed-t2",
+      "id": "tour-closed-velvet-ropes",
       "type": "line",
       "speaker": "landlord",
       "text": "Class costs extra, baby. Fifty Punds, or give me a reason to wave the press through.",
-      "next": "act3-tour-closed-hub"
+      "next": "tour-closed-questions"
     },
     {
-      "id": "act3-tour-closed-k-landlord-",
+      "id": "tour-closed-room-to-rent",
       "type": "line",
       "speaker": "landlord",
       "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
-      "next": "act3-tour-closed-k-landlord--2"
+      "next": "tour-closed-room-to-rent-result"
     },
     {
-      "id": "act3-tour-closed-k-landlord--2",
+      "id": "tour-closed-room-to-rent-result",
       "type": "action",
       "effects": [
         {
@@ -409,23 +409,23 @@
           "addGoal": "get-job"
         }
       ],
-      "next": "act3-tour-closed-hub"
+      "next": "tour-closed-questions"
     },
     {
-      "id": "act3-tour-closed-hub",
+      "id": "tour-closed-questions",
       "type": "choice",
       "options": [
         {
           "text": "You turned his flat into a museum?",
-          "next": "act3-tour-closed-t1"
+          "next": "tour-closed-flat-museum"
         },
         {
           "text": "Did you really have to put up velvet ropes?",
-          "next": "act3-tour-closed-t2"
+          "next": "tour-closed-velvet-ropes"
         },
         {
           "text": "Who's got a room to rent?",
-          "next": "act3-tour-closed-k-landlord-",
+          "next": "tour-closed-room-to-rent",
           "when": [
             {
               "not": {
@@ -459,28 +459,28 @@
       ]
     },
     {
-      "id": "act3-tour-open-open",
+      "id": "tour-open-greeting",
       "type": "line",
       "speaker": "landlord",
       "text": "Step right in, Felix! Take all the notes you like \u2014 just spell Lionel Rent-chie right in the headline.",
-      "next": "act3-tour-open-hub"
+      "next": "tour-open-questions"
     },
     {
-      "id": "act3-tour-open-t1",
+      "id": "tour-open-museum-plaques",
       "type": "line",
       "speaker": "landlord",
       "text": "They're dramatic, baby. Accuracy never sold a single ticket.",
-      "next": "act3-tour-open-hub"
+      "next": "tour-open-questions"
     },
     {
-      "id": "act3-tour-open-k-landlord-ow",
+      "id": "tour-open-room-to-rent",
       "type": "line",
       "speaker": "landlord",
       "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
-      "next": "act3-tour-open-k-landlord-ow-2"
+      "next": "tour-open-room-to-rent-result"
     },
     {
-      "id": "act3-tour-open-k-landlord-ow-2",
+      "id": "tour-open-room-to-rent-result",
       "type": "action",
       "effects": [
         {
@@ -490,19 +490,19 @@
           "addGoal": "get-job"
         }
       ],
-      "next": "act3-tour-open-hub"
+      "next": "tour-open-questions"
     },
     {
-      "id": "act3-tour-open-hub",
+      "id": "tour-open-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are those museum plaques even accurate?",
-          "next": "act3-tour-open-t1"
+          "next": "tour-open-museum-plaques"
         },
         {
           "text": "Who's got a room to rent?",
-          "next": "act3-tour-open-k-landlord-ow",
+          "next": "tour-open-room-to-rent",
           "when": [
             {
               "not": {
@@ -536,28 +536,28 @@
       ]
     },
     {
-      "id": "act3-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "landlord",
       "text": "Hello... is it rent you're paying? Glad you're cleared, kid \u2014 though you did ruin my best tourist season.",
-      "next": "act3-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-cleared-t1",
+      "id": "cleared-rope-down",
       "type": "line",
       "speaker": "landlord",
       "text": "Already folded it. Your mattress is back to being just regular damp.",
-      "next": "act3-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-cleared-k-landlord-own",
+      "id": "cleared-room-to-rent",
       "type": "line",
       "speaker": "landlord",
       "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
-      "next": "act3-cleared-k-landlord-own-"
+      "next": "cleared-room-to-rent-result"
     },
     {
-      "id": "act3-cleared-k-landlord-own-",
+      "id": "cleared-room-to-rent-result",
       "type": "action",
       "effects": [
         {
@@ -567,19 +567,19 @@
           "addGoal": "get-job"
         }
       ],
-      "next": "act3-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you taking the velvet rope down?",
-          "next": "act3-cleared-t1"
+          "next": "cleared-rope-down"
         },
         {
           "text": "Who's got a room to rent?",
-          "next": "act3-cleared-k-landlord-own",
+          "next": "cleared-room-to-rent",
           "when": [
             {
               "not": {

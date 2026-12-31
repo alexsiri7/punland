@@ -21,11 +21,11 @@
           }
         }
       ],
-      "then": "act1-after-seal-open",
-      "else": "stage-if-2"
+      "then": "after-seal-greeting",
+      "else": "if-disguised"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-disguised",
       "type": "branch",
       "if": [
         {
@@ -40,11 +40,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-mayor-felix-open",
-      "else": "stage-if-3"
+      "then": "disguised-greeting",
+      "else": "if-before-seal"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-before-seal",
       "type": "branch",
       "if": [
         {
@@ -58,11 +58,11 @@
           }
         }
       ],
-      "then": "act1-before-seal-open",
-      "else": "stage-if-4"
+      "then": "before-seal-greeting",
+      "else": "if-act2"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-act2",
       "type": "branch",
       "if": [
         {
@@ -74,52 +74,52 @@
           }
         }
       ],
-      "then": "act2-mayor-open",
-      "else": "act3-mayor-cleared-open"
+      "then": "act2-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-before-seal-open",
+      "id": "before-seal-greeting",
       "type": "line",
       "speaker": "mayor",
       "text": "Welcome to City Hall! Always room in my diary for an artist \u2014 provided they actually live in my constituency.",
-      "next": "act1-before-seal-hub"
+      "next": "before-seal-questions"
     },
     {
-      "id": "act1-before-seal-t1",
+      "id": "before-seal-needs-approval",
       "type": "line",
       "speaker": "mayor",
       "text": "Well, I have been standing here for a while. But I wouldn't approve of someone that is not even living in Punland.",
-      "next": "act1-before-seal-hub"
+      "next": "before-seal-questions"
     },
     {
-      "id": "act1-before-seal-t2",
+      "id": "before-seal-mayor-for-long",
       "type": "line",
       "speaker": "mayor",
       "text": "Long enough to outlast three town clocks and a very stubborn parsnip. I'm a mare of my word.",
-      "next": "act1-before-seal-hub"
+      "next": "before-seal-questions"
     },
     {
-      "id": "act1-before-seal-t3",
+      "id": "before-seal-portrait",
       "type": "line",
       "speaker": "mayor",
       "text": "Painted from my good profile. Every mare needs a bit of mane-tenance.",
-      "next": "act1-before-seal-hub"
+      "next": "before-seal-questions"
     },
     {
-      "id": "act1-before-seal-hub",
+      "id": "before-seal-questions",
       "type": "choice",
       "options": [
         {
           "text": "Excuse me Mayor, I need the approval of a long-standing citizen. Who's a long-standing citizen?",
-          "next": "act1-before-seal-t1"
+          "next": "before-seal-needs-approval"
         },
         {
           "text": "Have you been Mayor for long?",
-          "next": "act1-before-seal-t2"
+          "next": "before-seal-mayor-for-long"
         },
         {
           "text": "Nice portrait on the wall.",
-          "next": "act1-before-seal-t3"
+          "next": "before-seal-portrait"
         },
         {
           "text": "I'll leave you to it.",
@@ -128,26 +128,26 @@
       ]
     },
     {
-      "id": "act1-after-seal-open",
+      "id": "after-seal-greeting",
       "type": "line",
       "speaker": "mayor",
       "text": "A proper Punlander with a gold seal in his pocket! How is the music coming along?",
-      "next": "act1-after-seal-hub"
+      "next": "after-seal-questions"
     },
     {
-      "id": "act1-after-seal-t1",
+      "id": "after-seal-playing-advice",
       "type": "line",
       "speaker": "mayor",
       "text": "Keep your chin up, your strings tight, and never let a crow talk over your chorus.",
-      "next": "act1-after-seal-hub"
+      "next": "after-seal-questions"
     },
     {
-      "id": "act1-after-seal-hub",
+      "id": "after-seal-questions",
       "type": "choice",
       "options": [
         {
           "text": "Any advice for playing The Three Crows?",
-          "next": "act1-after-seal-t1"
+          "next": "after-seal-playing-advice"
         },
         {
           "text": "I'll leave you to it.",
@@ -156,26 +156,26 @@
       ]
     },
     {
-      "id": "act2-mayor-open",
+      "id": "act2-greeting",
       "type": "line",
       "speaker": "mayor",
       "text": "Our newest local star! I heard the applause all the way from City Hall. How is the band shaping up?",
-      "next": "act2-mayor-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-mayor-t1",
+      "id": "act2-song-ideas",
       "type": "line",
       "speaker": "mayor",
       "text": "I wouldn't dream of interfering with an artist, darling \u2014 though a ballad about a certain famous mane wouldn't go amiss.",
-      "next": "act2-mayor-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-mayor-hub",
+      "id": "act2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Got any songwriting ideas, Mayor?",
-          "next": "act2-mayor-t1"
+          "next": "act2-song-ideas"
         },
         {
           "text": "I'll leave you to it.",
@@ -184,37 +184,37 @@
       ]
     },
     {
-      "id": "act3-mayor-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "mayor",
       "text": "The Punland Echo! Felix, isn't it? Please tell your readers that City Hall remains calm, dignified, and impeccably groomed.",
-      "next": "act3-mayor-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-mayor-felix-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "mayor",
       "text": "Very loud, very shiny, and constantly blocking the High Street with his fans. Still, he pays his rates.",
-      "next": "act3-mayor-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-mayor-felix-t2",
+      "id": "disguised-seal-for-cat",
       "type": "line",
       "speaker": "mayor",
       "text": "A painful chapter, Felix. I stamped his papers in good faith. Next question, please.",
-      "next": "act3-mayor-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-mayor-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's your view on Bark Anthony?",
-          "next": "act3-mayor-felix-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "You gave that missing cat your official seal, didn't you?",
-          "next": "act3-mayor-felix-t2"
+          "next": "disguised-seal-for-cat"
         },
         {
           "text": "I'll leave you to it.",
@@ -223,26 +223,26 @@
       ]
     },
     {
-      "id": "act3-mayor-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "mayor",
       "text": "I never doubted a Punlander who carries my seal of approval! Not for a single moment!",
-      "next": "act3-mayor-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-mayor-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "mayor",
       "text": "Front row, darling. I've already had the sash pressed.",
-      "next": "act3-mayor-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-mayor-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thank you, Mayor. Will you be at tonight's show?",
-          "next": "act3-mayor-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "I'll leave you to it.",
