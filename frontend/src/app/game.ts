@@ -533,7 +533,16 @@ export async function playGame(
   // unit tests passing no characterAi still exercise mock DialogueBackends.
   const undo = devStore ? undoable(dialogue) : null;
   const heard = keptHeard(safeLocalStorage(), session.state.weekSeed);
-  const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
+  const baseChats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
+  // Character chats run deterministically without AI; song composition, week direction, and story
+  // narration still use the backend when available.
+  const chats = {
+    ...baseChats,
+    ...(dialogue.compose && { compose: (...args: Parameters<NonNullable<DialogueBackend['compose']>>) => dialogue.compose!(...args) }),
+    ...(dialogue.composeMemories && { composeMemories: (...args: Parameters<NonNullable<DialogueBackend['composeMemories']>>) => dialogue.composeMemories!(...args) }),
+    ...(dialogue.directWeek && { directWeek: (...args: Parameters<NonNullable<DialogueBackend['directWeek']>>) => dialogue.directWeek!(...args) }),
+    ...(dialogue.tellStory && { tellStory: (...args: Parameters<NonNullable<DialogueBackend['tellStory']>>) => dialogue.tellStory!(...args) }),
+  };
   // The dev site, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat, a cutscene's lines as stored lines.
   const editChat =
     annie && devStore

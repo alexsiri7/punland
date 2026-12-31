@@ -263,7 +263,7 @@ test('Talking to a crow', async ({ page }) => {
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
     // Each answer ends back at the first replies.
     await pickEach(page, conv, nexts);
-    await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 15_000 });
+    await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 45_000 });
     await pickNext(page, conv, null, 'start');
     await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   }

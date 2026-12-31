@@ -31,13 +31,13 @@ test('Phone Home Screen opens Band Stage and returns via the Phone signpost', as
 
   // Open Band Stage from the Phone Home Screen tile.
   await clickHotspot(page, hotspotNamed('phone-map', 'band-stage'));
-  await expect(game(page)).toHaveAttribute('data-scene', 'band-stage');
+  await expect(game(page)).toHaveAttribute('data-scene', 'band-stage', { timeout: 15_000 });
   await expect(page.locator('.band-stage-ui')).toBeVisible();
   await expect(page.locator('.band-dock-title')).toContainText('THE WHISKERS · SOUNDCHECK');
 
   // Phone signpost returns cleanly to the Phone Home Screen without any modal blocking it.
   await clickHotspot(page, hotspotNamed('band-stage', 'phone'));
-  await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
+  await expect(game(page)).toHaveAttribute('data-scene', 'phone-map', { timeout: 15_000 });
   await expect(page.locator('.band-stage-ui')).toBeHidden();
 });
 

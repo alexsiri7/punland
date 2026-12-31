@@ -115,8 +115,8 @@ test('Seeing a character\'s state', async ({ page }) => {
   // Dev mode goes on once she talks: its lists would cover the bartender in the bigger pub.
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const state = page.getByRole('region', { name: 'Dev: character state' });
-  await expect(state).toContainText('You are the bartender of The Three Crows.');
-  await expect(state).toContainText('lives-here');
+  await expect(state).toContainText('(scripted)');
+  await expect(state).toContainText('offered-job');
   await page.screenshot({ path: 'test-results/dev-mode.png' });
   await conversation(page).getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(state).toBeHidden();

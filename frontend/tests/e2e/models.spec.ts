@@ -54,9 +54,9 @@ test('Replacing a placeholder', async ({ page }) => {
   await expect.poll(() => replaced).toBe(true);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.pubInterior, { timeout: 20_000 });
-  await stubDialogue(page, () => ({ line: 'Evening.', options: [], ended: true }));
   await clickHotspot(page, content.bartender);
-  await expect(conversation(page)).toContainText('Evening.');
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 20_000 });
+  await expect(conversation(page).locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
 });
 
 test('Hovering a model', async ({ page }) => {

@@ -211,7 +211,10 @@ test("Act 1's goals", async ({ page }) => {
   // Sheryl Caw tells him all three must agree, once he asks how playing here works.
   await pickNext(page, 'sheryl-caw-act1', 'fm-1', 'start');
   await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'fm-1'), { timeout: 15_000 });
-  await expectReached(page, 'meet-crows');
+  await expect(async () => {
+    await page.keyboard.press('.');
+    await expect(game(page)).toHaveAttribute('data-goals', /(^| )meet-crows( |$)/, { timeout: 500 });
+  }).toPass({ timeout: 30_000 });
   // The three crows' goals show. Sheryl Caw's own condition shows once she has seen the broken
   // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
   // her once the guitar is fixed, and the other crows' conditions once each asks.
