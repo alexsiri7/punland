@@ -117,7 +117,7 @@ describe('a conversation', () => {
     expect(state.choosing).toBeUndefined();
   });
 
-  // Dialogue spec, "A cutscene may close the chat": A written chat's answer that closes the chat.
+  // Dialogue spec, "A written chat that closes stays closed": A written chat's answer that closes the chat.
   it('ends at a node that closes the chat, not opening it again with the choice it came from', () => {
     const c = given({
       ...INTRO,
