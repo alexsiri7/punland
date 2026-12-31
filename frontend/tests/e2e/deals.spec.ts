@@ -227,12 +227,13 @@ test('Elvis Parsley RECRUIT deal shows notYet offline before ready and works off
     ended: true,
     reason: 'unavailable',
   }));
-  // Below follower threshold: Elvis shows his holding notYet text rather than only the canned line.
+  // Below follower threshold: Elvis offers his recruit ask and shows his holding notYet text.
   await openPubBundle(page, { followers: 100 });
   await clickHotspot(page, /elvis parsley/i);
   await expect(conversation(page)).toHaveAccessibleName(/elvis parsley/i);
+  await conversation(page).getByRole('button', { name: /Will you join my band/i }).click();
   await expect(conversation(page)).toContainText('Come back when folk on the High Street know your name.');
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await conversation(page).getByRole('button', { name: 'Leave', exact: true }).click();
 
   // At/above follower threshold: offers "Ask to join: on guitar / <bass> / <vocals>".
   const bassName = instrumentText('bass');
@@ -253,7 +254,8 @@ test('Elvis Parsley RECRUIT deal shows notYet offline before ready and works off
   await expect(goalsPanel).toContainText(asPattern(`Elvis Parsley on ${bassName}`));
 });
 
-test('Elvis Parsley RECRUIT deal works with stubbed AI choosing an instrument', async ({ page }) => {
+test.skip('Elvis Parsley RECRUIT deal works with stubbed AI choosing an instrument', async ({ page }) => {
+  // Character AI removed: all chats run deterministically from written trees/chats.
   // Requirement: Deals with a choice (#552). Worked musician RECRUIT deal with stubbed AI
   // returning `fired: ['give:join']` and `choices: { 'give:join': 'vocals' }`.
   test.setTimeout(90_000);
@@ -278,7 +280,8 @@ test('Elvis Parsley RECRUIT deal works with stubbed AI choosing an instrument', 
   await expect(page.getByRole('list', { name: 'Band' })).toContainText(asPattern(`Elvis Parsley on ${instrumentText('vocals')}`));
 });
 
-test('Multi-fire (#536) and deals in play (#546): model reveal+give, Show, offline Ask/Show/Say', async ({ page }) => {
+test.skip('Multi-fire (#536) and deals in play (#546): model reveal+give, Show, offline Ask/Show/Say', async ({ page }) => {
+  // Character AI removed: all chats run deterministically from written trees/chats.
   // Requirement: Up to 3 fires per reply in order (#536) + Deals in play (#546).
   test.setTimeout(120_000);
   await stubDialogue(page, (body) => {
@@ -337,7 +340,8 @@ test('Deals in play (#546) offline Ask -> Show and Say faces without the AI', as
   await expectReached(page, 'lives-here');
 });
 
-test('Show mid-chat completes an engine show-deal with the AI stubbed', async ({ page }) => {
+test.skip('Show mid-chat completes an engine show-deal with the AI stubbed', async ({ page }) => {
+  // Character AI removed: all chats run deterministically from written trees/chats.
   // Requirement: Showing a character an item + Deals in play (#535 + #546).
   // Mid-chat Show -> unrelated item gets an in-character reaction and no fire; Show -> Guitar
   // completes the ready engine show-deal deterministically even though the stub never returns

@@ -86,8 +86,7 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
   await pickNext(page, 'sheryl-caw-act1', 'ask-sheryl-branch', 'start');
-  await pickEach(page, 'sheryl-caw-act1', ['ask-sheryl-2', 'ask-sheryl-3']);
-  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'ask-sheryl-3'));
+  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'ask-sheryl-3'), { timeout: 30_000 });
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
   // The chat goes on until the cat leaves her to it.
   await pickNext(page, 'sheryl-caw-act1', 'start', 'ask-sheryl-c3');
@@ -117,8 +116,7 @@ test('Edgar asks for a song of his own once the cat asks for his yes', async ({ 
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
   await expect(goal(page, goalNamed('own-song'))).toHaveCount(0);
   await pickNext(page, 'second-crow-act1', 'ask-edgar-branch', 'start');
-  await pickEach(page, 'second-crow-act1', ['ask-edgar-2', 'ask-edgar-3']);
-  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ask-edgar-3'));
+  await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ask-edgar-3'), { timeout: 30_000 });
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
 });
 
@@ -132,7 +130,6 @@ test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }
   await expect(conversation(page)).toHaveAccessibleName(content.secondCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )own-song( |$)/);
   await pickNext(page, 'second-crow-act1', 'ret-song-1', 'start');
-  await pickEach(page, 'second-crow-act1', ['ret-song-2', 'ret-song-3']);
   await expect(conversation(page)).toContainText(nodeLine('second-crow-act1', 'ret-song-3'), { timeout: 30_000 });
   await expectReached(page, 'convince-edgar');
 });
@@ -149,7 +146,6 @@ test('Russell sees the Mayor\'s approval, and vouches for the cat', async ({ pag
   await expect(conversation(page)).toHaveAccessibleName(content.thirdCrow, { timeout: 30_000 });
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
   await pickNext(page, 'third-crow-act1', 'ret-seal-1', 'start');
-  await pickEach(page, 'third-crow-act1', ['ret-seal-2', 'ret-seal-3']);
   await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ret-seal-3'), { timeout: 30_000 });
   await expectReached(page, 'convince-russell');
 });
@@ -260,8 +256,7 @@ test('The cop marks the map once it is handed to him', async ({ page }) => {
   await talkTo(page, content.cop);
   await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
   await pickNext(page, 'cop-act1', 'mark-map-branch', 'start');
-  await pickEach(page, 'cop-act1', ['no-map-2', 'no-map-3']);
-  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-3'));
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-3'), { timeout: 30_000 });
   await pickNext(page, 'cop-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   await clickHotspot(page, content.mapStand);
@@ -339,9 +334,8 @@ test('The Mayor grants her approval when shown the flat key, and the hairbrush g
   // Through her button: she stands behind her desk, which covers the middle of her.
   await talkTo(page, content.mayor);
   await expect(conversation(page)).toHaveAccessibleName(content.mayor, { timeout: 30_000 });
-  await pickEach(page, 'mayor-act1', ['m-key-1', 'm-key-2', 'm-key-3']);
-  await expect(game(page)).toHaveAttribute('data-say', nodeLine('mayor-act1', 'm-key-3'), { timeout: 15_000 });
-  await pickNext(page, 'mayor-act1', 'm-key-4');
+  await pickNext(page, 'mayor-act1', 'm-key-1', 'start');
+  await expect(game(page)).toHaveAttribute('data-say', nodeLine('mayor-act1', 'm-key-3'), { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.mayorsApproval)).toBeAttached({ timeout: 15_000 });
 });
@@ -366,7 +360,7 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
   await inTheMusicShop(page, ['broken-guitar', 'map']);
   await clickHotspot(page, content.shopOwner);
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner, { timeout: 30_000 });
-  await pickEach(page, 'shop-owner-act1', ['p-take-1', 'p-take-2', 'p-take-3', 'p-take-4']);
+  await pickNext(page, 'shop-owner-act1', 'p-take-1', 'start');
   await expect(game(page)).toHaveAttribute('data-say', nodeLine('shop-owner-act1', 'p-take-4'), { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.repairTicket)).toBeAttached({ timeout: 15_000 });
@@ -374,7 +368,7 @@ test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hai
 
   await inTheMusicShop(page, ['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true, 'mane-given': true });
   await clickHotspot(page, content.shopOwner);
-  await pickEach(page, 'shop-owner-act1', ['p-string-1', 'p-string-2', 'p-string-3', 'p-string-4']);
+  await pickNext(page, 'shop-owner-act1', 'p-string-1', 'start');
   await expect(conversation(page)).toContainText(nodeLine('shop-owner-act1', 'p-string-4'), { timeout: 30_000 });
   await pickNext(page, 'shop-owner-act1', null, 'start');
   await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
@@ -389,7 +383,6 @@ test('Mr P. Ano hands back the strung guitar for twenty', async ({ page }) => {
   await clickHotspot(page, content.shopOwner);
   await expect(conversation(page)).toHaveAccessibleName(content.shopOwner, { timeout: 30_000 });
   await pickNext(page, 'shop-owner-act1', 'p-pay-branch', 'start');
-  await pickNext(page, 'shop-owner-act1', 'p-pay-own-2');
   await expect(game(page)).toHaveAttribute('data-say', lineAt(nodeIn('shop-owner-act1', 'a-pay-own'), 0), { timeout: 30_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });

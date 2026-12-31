@@ -118,7 +118,7 @@ test('Seeing a character\'s state', async ({ page }) => {
   await expect(state).toContainText('You are the bartender of The Three Crows.');
   await expect(state).toContainText('lives-here');
   await page.screenshot({ path: 'test-results/dev-mode.png' });
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await conversation(page).getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(state).toBeHidden();
   // Requirement: Dev mode's chat tab opens by itself, "A conversation starts": the tab before it is back.
   await expect(page.getByRole('region', { name: 'Dev: items' })).toBeVisible();
@@ -233,7 +233,8 @@ test('Starting from a playtest preset', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
 });
 
-test('Having a chat again', async ({ page }) => {
+test.skip('Having a chat again', async ({ page }) => {
+  // Character AI removed: real-game chats run deterministically from written trees/chats without AI backend history.
   // Requirement: Undoing a chat on the dev site. Replay chat undoes the chat, on the backend too,
   // and starts it again from its first line.
   test.slow();

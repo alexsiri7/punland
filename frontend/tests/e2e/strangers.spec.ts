@@ -58,7 +58,6 @@ async function inThePub(page: import('@playwright/test').Page): Promise<void> {
 test('Talking to someone for the first time', async ({ page }) => {
   // Requirement: Strangers until they say their name — called by the description, not the name.
   test.setTimeout(120_000);
-  await stubDialogue(page, () => ({ line: 'Evening, young fella.', options: [{ text: 'Evening.' }], ended: false }));
   await inThePub(page);
   await expect(hotspot(page, STRANGER)).toHaveCount(1);
   await expect(hotspot(page, BADGER)).toHaveCount(0);
@@ -66,18 +65,18 @@ test('Talking to someone for the first time', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-hover', STRANGER);
   await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(STRANGER, { timeout: 15_000 });
-  await expect(conversation(page)).toContainText('Evening, young fella.');
+  await expect(conversation(page).locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
   await expect(conversation(page)).not.toContainText(BADGER);
 });
 
 test('Hearing the name', async ({ page }) => {
   // Requirement: Strangers until they say their name — by name once a line says it, also after resuming.
   test.setTimeout(120_000);
-  await stubDialogue(page, () => ({ line: `Name's ${BADGER}. Pull up a stool.`, options: [{ text: 'Evening.' }], ended: false }));
   await inThePub(page);
   await talkToBadger(page, STRANGER);
+  await conversation(page).getByRole('button', { name: /What's your name/i }).click();
   await expect(conversation(page)).toHaveAccessibleName(BADGER, { timeout: 15_000 });
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await conversation(page).getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(hotspot(page, BADGER)).toHaveCount(1);
 
   await page.reload();

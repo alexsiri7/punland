@@ -980,7 +980,7 @@ test('Stopping to talk', async ({ page }) => {
   const player = await playerPosition(page);
   const drawn = scenePoint('coach-station', { x: player!.x, z: player!.y });
   expect(Math.abs(drawn.x - stopped.x)).toBeLessThan(200);
-  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '');
   await page.mouse.move(5, 5);
@@ -1050,7 +1050,7 @@ test('Not while talking', async ({ page }) => {
   await page.waitForTimeout(6000);
   await expect(hotspot(page, /keeper/i)).toBeAttached();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.mouse.move(5, 5);
   await expect(hotspot(page, /keeper/i)).toHaveCount(0, { timeout: 30_000 });

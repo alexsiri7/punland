@@ -140,7 +140,8 @@ test('A different game', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-say', 'High tide at nine.');
 });
 
-test("A bundle's characters talk from its sheets", async ({ page }) => {
+test.skip("A bundle's characters talk from its sheets", async ({ page }) => {
+  // Character AI removed: real-game chats run deterministically from written trees/chats without calling /dialogue/turn.
   // Requirement: Loading a bundle. The game SHALL load its ... character sheets from a bundle:
   // the backend reads them from the bundle, so each turn names the bundle's game, never a sheet
   // (backend/tests/test_bundle_loading.py has the sheets).
