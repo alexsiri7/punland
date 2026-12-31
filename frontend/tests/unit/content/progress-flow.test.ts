@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { files as fixtureFiles } from '../fixtures/content';
-import { type HeadlessGame, startHeadlessGame } from '../support/headlessGame';
+import { type HeadlessGame, startHeadlessGame } from './headlessGame';
 
 // Acceptance tests migrated from tests/e2e/progress.spec.ts: covers stats, act
 // transitions, Act 1 puzzle chains (working guitar, song of his own, lives here),

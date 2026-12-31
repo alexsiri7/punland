@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DialogueTurn } from '../../../src/domain';
-import { type HeadlessGame, type OnTurn, startHeadlessGame } from '../support/headlessGame';
+import { type HeadlessGame, type OnTurn, startHeadlessGame } from './headlessGame';
 
 // Acceptance tests migrated from tests/e2e/triggers.spec.ts: covers Act 1 written
 // conversations, offline triggers, AI fallback/budget/turns offers, Milktini, and

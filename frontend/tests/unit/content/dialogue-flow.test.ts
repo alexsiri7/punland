@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import tinaSheet from '../../../src/content/characters/tina-turnip.json' with { type: 'json' };
 import { type DialogueTurn, partId } from '../../../src/domain';
-import { type HeadlessGame, type OnTurn, startHeadlessGame } from '../support/headlessGame';
+import { type HeadlessGame, type OnTurn, startHeadlessGame } from './headlessGame';
 
 // Acceptance tests migrated from tests/e2e/dialogue.spec.ts: covers conversation panel
 // interactions, option buttons (show/leave/typing), written chats, turn state payload,

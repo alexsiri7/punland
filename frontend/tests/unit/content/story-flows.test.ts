@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { type HeadlessGame, startHeadlessGame } from '../support/headlessGame';
+import { type HeadlessGame, startHeadlessGame } from './headlessGame';
 
 // Story-flow acceptance tests migrated from single-feature E2E specs
 // (crime-museum, paws-room, literal-village-posters, hotspot-names, act2-opening)
