@@ -117,6 +117,22 @@ describe('a conversation', () => {
     expect(state.choosing).toBeUndefined();
   });
 
+  // Dialogue spec, "A cutscene may close the chat": A written chat's answer that closes the chat.
+  it('ends at a node that closes the chat, not opening it again with the choice it came from', () => {
+    const c = given({
+      ...INTRO,
+      nodes: INTRO.nodes.map((n) => (n.id === 'job' ? { ...n, effects: [{ closeChat: true }, { set: 'regular', to: true }], next: 'ask' } : n)),
+    });
+    const offered = play(c, inPub(c), [look]).state;
+    const { state, events } = play(c, offered, [{ type: 'choose', option: 0 }]);
+    expect(events).toContainEqual({ type: 'chatClosed' });
+    expect(events.some((e) => e.type === 'choiceOffered' || e.type === 'chatStarted')).toBe(false);
+    expect(state.flags['regular']).toBe(true);
+    expect(state.chat).toBeUndefined();
+    expect(state.choosing).toBeUndefined();
+    expect(lines(events)).toEqual(['player: A job, please.', 'player: Afterwards.']);
+  });
+
   it('ends at a choice with no option to offer', () => {
     const c = given({ ...INTRO, entry: 'ask', nodes: INTRO.nodes.map((n) => (n.id === 'ask' ? { ...n, options: [n.options![2]] } : n)) });
     const { state, events } = play(c, inPub(c), [look]);

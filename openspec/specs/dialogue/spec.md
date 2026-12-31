@@ -40,12 +40,17 @@ A cutscene's chat that a talk with the same character follows SHALL stay in the 
 - THEN the drawer closes and the cat's line shows over him
 
 ### Requirement: A cutscene may close the chat
-A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing. An interaction that goes on to talk or chat but has a `closeChat` before it SHALL NOT lead into that chat: what comes before the talk plays in the room, and the drawer opens with the talk.
+A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing. An interaction that goes on to talk or chat but has a `closeChat` before it SHALL NOT lead into that chat: what comes before the talk plays in the room, and the drawer opens with the talk. A conversation's `action` node with a `closeChat` SHALL end the conversation where it would go on to a choice: the drawer SHALL NOT open again with the choice's options.
 
 #### Scenario: A cutscene that closes the chat
 - GIVEN a trigger whose cutscene has the character say a line, wait a second, close the chat and then say another (Gordon's munchies, then "CHEESE!!")
 - WHEN the character's answer sets it off
 - THEN the first line shows in the drawer, the drawer then closes and the conversation ends, and the next line shows over the character
+
+#### Scenario: A written chat's answer that closes the chat
+- GIVEN a conversation whose action node closes the chat and goes on to the choice it started from
+- WHEN the player picks the option that leads there
+- THEN the drawer closes and stays closed, with no options offered
 
 #### Scenario: An interaction that closes the chat before its talk
 - GIVEN an interaction that closes the chat, has the cat carry the glasses back to the bar with lines on the way, and then talks with the bartender
