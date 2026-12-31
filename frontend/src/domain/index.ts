@@ -343,7 +343,6 @@ export {
   type Spread,
   type KnowledgeCommon,
   type KnowledgeId,
-  type SpreadEligibility,
   commonActs,
   isCommonKnowledge,
   knowledgeActsFor,

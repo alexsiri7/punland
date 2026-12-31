@@ -2332,7 +2332,8 @@ export function closedQuestions(content: Content, state: GameState): Question[] 
 export function canGive(content: Content, character: string, knowledge: Knowledge, act?: string, state?: GameState): boolean {
   const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
   if (!c) return false;
-  const acts = knowledgeActsFor(c, knowledge, state ? gameSeed(state) : 'none');
+  const holdsSpread = state !== undefined && spreadOf(knowledge, gameSeed(state)).holders.includes(c.id);
+  const acts = knowledgeActsFor(c, knowledge, holdsSpread);
   if (acts === undefined) return false;
   return act === undefined || acts.length === 0 || (acts as readonly string[]).includes(act);
 }
@@ -2538,14 +2539,14 @@ export function answers(content: Content, state: GameState, character: string): 
 export function toldKnowledge(content: Content, state: GameState, character: string): string[] {
   const known = state.known ?? [];
   if (known.length === 0) return [];
-  const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
-  if (!c) return [];
   return Object.values(content.knowledge)
-    .filter((k) => {
-      if (!known.includes(k.id) || k.answers.length === 0) return false;
-      const acts = knowledgeActsFor(c, k, 'among');
-      return acts !== undefined && (acts.length === 0 || (acts as readonly string[]).includes(state.act));
-    })
+    .filter(
+      (k) =>
+        known.includes(k.id) &&
+        k.answers.length > 0 &&
+        (canGive(content, character, k, state.act) ||
+          (k.spread?.among ?? []).includes(character as CharacterId)),
+    )
     .map((k) => k.id);
 }
 

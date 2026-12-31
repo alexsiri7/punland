@@ -1,7 +1,6 @@
 import type { FloorPoint, FloorUnits } from "./geometry";
 import type { ChatStage } from "./chats";
 import type { WeeksConfig } from "./weeks";
-import { spreadOf } from "./spread";
 
 /**
  * Ids of things that are in the content. Only the content validators (src/content/validate.ts)
@@ -340,30 +339,16 @@ export function commonActs(knowledge: Knowledge): readonly ActId[] | undefined {
 }
 
 /**
- * How `knowledgeActsFor` handles `knowledge.spread`: `'none'` ignores spread (no game seed),
- * `'among'` accepts any character listed in `spread.among` (sheets and `toldKnowledge`), and a
- * numeric seed accepts only that game's `spreadOf` holders.
- */
-export type SpreadEligibility = "none" | "among" | number;
-
-/**
  * The acts in which `character` can give `knowledge`, or `undefined` when it cannot: `[]` means
- * every act; a non-empty list means only those acts.
+ * every act; a non-empty list means only those acts. `holdsSpread` is whether `character` holds
+ * `knowledge` through `knowledge.spread`.
  */
 export function knowledgeActsFor(
   character: Character,
   knowledge: Knowledge,
-  spread: SpreadEligibility = "none",
+  holdsSpread: boolean,
 ): readonly ActId[] | undefined {
-  if (character.knows?.includes(knowledge.id)) return [];
-  if (knowledge.spread) {
-    const holds =
-      spread === "among"
-        ? knowledge.spread.among.includes(character.id)
-        : typeof spread === "number" &&
-          spreadOf(knowledge, spread).holders.includes(character.id);
-    if (holds) return [];
-  }
+  if (character.knows?.includes(knowledge.id) || holdsSpread) return [];
   if (!isCommonKnowledge(knowledge)) return undefined;
   if ((character.doesNotKnow ?? []).includes(knowledge.id)) return undefined;
   return commonActs(knowledge) ?? [];

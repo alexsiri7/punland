@@ -628,7 +628,7 @@ function checkKnowledgeMatch(
   const expected = new Map<string, readonly string[]>();
   for (const k of Object.values(knowledgeById)) {
     if (k.answers.length === 0) continue;
-    const acts = knowledgeActsFor(character, k, 'among');
+    const acts = knowledgeActsFor(character, k, k.spread?.among.includes(character.id) ?? false);
     if (acts === undefined) continue;
     expected.set(k.id, [...acts].sort());
   }
