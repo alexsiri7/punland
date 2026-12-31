@@ -11,7 +11,6 @@ import {
   hotspot,
   hotspotIn,
   linesOf,
-  nodeLine,
   pickNext,
   seedSave,
   skipLines,
@@ -59,7 +58,7 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   // Her Act 1 chat is a written one: her question is there until her yes, and then it is settled.
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
-  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'show-working', 'start') })).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ret-guitar-1', 'start') })).toBeVisible();
   await pickNext(page, 'sheryl-caw-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
 
@@ -76,11 +75,10 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   await skipLines(page);
   await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
-  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'after-yes', 'start') })).toBeVisible();
-  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'show-working', 'start') })).toHaveCount(0);
-  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ask-vote-branch', 'start') })).toHaveCount(0);
-  await pickNext(page, 'sheryl-caw-act1', 'after-yes', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'after-yes'));
+  // Her chat is open at its first replies, none of them about her yes.
+  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ret-guitar-1', 'start') })).toHaveCount(0);
+  await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', 'ask-sheryl-branch', 'start') })).toHaveCount(0);
   // What the backend is told of it is what an Act 2 talk with her sends (below).
   expect(sent).toEqual([]);
 });

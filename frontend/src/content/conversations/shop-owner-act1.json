@@ -9,7 +9,7 @@
       "type": "choice",
       "options": [
         {
-          "text": "Can you fix my guitar?",
+          "text": "Excuse me. Can you fix my guitar?",
           "when": [
             {
               "has": "broken-guitar"
@@ -20,10 +20,10 @@
               }
             }
           ],
-          "next": "p-take"
+          "next": "p-take-1"
         },
         {
-          "text": "I brought something strong as wire for the string.",
+          "text": "I found a string.",
           "when": [
             {
               "has": "mane-string"
@@ -34,10 +34,10 @@
               }
             }
           ],
-          "next": "p-string-branch"
+          "next": "p-string-1"
         },
         {
-          "text": "Here's the twenty Punds for my guitar.",
+          "text": "Here's twenty Punds for my guitar.",
           "when": [
             {
               "flag": "guitar-strung"
@@ -73,7 +73,7 @@
               }
             }
           ],
-          "next": "p-out"
+          "next": "p-out-1"
         },
         {
           "text": "See you around.",
@@ -82,10 +82,61 @@
       ]
     },
     {
-      "id": "p-take",
+      "id": "p-take-1",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "I can mend her for twenty Punds, young sir. Small snag: we're out of strings. Bring me something strong as wire, and twenty Punds when you collect her.",
+      "text": "Lay her down gently, young sir. On the felt.",
+      "next": "p-take-c1"
+    },
+    {
+      "id": "p-take-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "She's missing a string.",
+          "next": "p-take-2"
+        }
+      ]
+    },
+    {
+      "id": "p-take-2",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "Please don't say it in front of her. I can mend her for twenty Punds.",
+      "next": "p-take-c2"
+    },
+    {
+      "id": "p-take-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I don't have twenty Punds yet.",
+          "next": "p-take-3"
+        }
+      ]
+    },
+    {
+      "id": "p-take-3",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "You may pay when you collect her. There is one small snag.",
+      "next": "p-take-c3"
+    },
+    {
+      "id": "p-take-c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Where? I'll be careful.",
+          "next": "p-take-4"
+        }
+      ]
+    },
+    {
+      "id": "p-take-4",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "I am completely out of strings. Bring me something strong as wire, young sir.",
       "next": "a-take"
     },
     {
@@ -122,6 +173,92 @@
       "next": null
     },
     {
+      "id": "p-out-1",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "A dog bought the very last pack, young sir. Carried them out in his mouth. I did offer him a bag.",
+      "next": "p-out-c1"
+    },
+    {
+      "id": "p-out-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "When do you get more?",
+          "next": "p-out-2"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "p-out-2",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "The supplier says Thursday. He has said Thursday before.",
+      "next": "start"
+    },
+    {
+      "id": "p-string-1",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "Good weight. Lovely tension. Who is the maker?",
+      "next": "p-string-c1"
+    },
+    {
+      "id": "p-string-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "The Mayor. It's from her mane.",
+          "next": "p-string-2"
+        }
+      ]
+    },
+    {
+      "id": "p-string-2",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "This is a hair? One hair? Good heavens. What does the woman eat?",
+      "next": "p-string-c2"
+    },
+    {
+      "id": "p-string-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I didn't ask.",
+          "next": "p-string-3"
+        }
+      ]
+    },
+    {
+      "id": "p-string-3",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "No. Quite right. Hold still, my dear. This won't take a moment.",
+      "next": "p-string-c3"
+    },
+    {
+      "id": "p-string-c3",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'm holding still.",
+          "next": "p-string-4"
+        }
+      ]
+    },
+    {
+      "id": "p-string-4",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "I was speaking to the guitar. There — she hasn't a wobble in her. Twenty Punds, young sir.",
+      "next": "p-string-branch"
+    },
+    {
       "id": "p-string-branch",
       "type": "branch",
       "if": [
@@ -129,15 +266,8 @@
           "has": "broken-guitar"
         }
       ],
-      "then": "p-string-with-guitar",
-      "else": "p-string-already-here"
-    },
-    {
-      "id": "p-string-with-guitar",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "A single hair? ...Remarkable. Twenty Punds and she's yours, young sir.",
-      "next": "a-string-with-guitar"
+      "then": "a-string-with-guitar",
+      "else": "a-string-already-here"
     },
     {
       "id": "a-string-with-guitar",
@@ -172,13 +302,6 @@
         }
       ],
       "next": "start"
-    },
-    {
-      "id": "p-string-already-here",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "A single hair? ...Remarkable. Twenty Punds and she's yours, young sir.",
-      "next": "a-string-already-here"
     },
     {
       "id": "a-string-already-here",
@@ -216,7 +339,24 @@
       "id": "p-pay-own",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "Twenty Punds. Here she is, young sir — strung and in tune.",
+      "text": "Thank you. Do have her home before dark.",
+      "next": "p-pay-own-c1"
+    },
+    {
+      "id": "p-pay-own-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I don't have a home yet.",
+          "next": "p-pay-own-2"
+        }
+      ]
+    },
+    {
+      "id": "p-pay-own-2",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "Then keep her out of the rain.",
       "next": "a-pay-own"
     },
     {
@@ -250,7 +390,24 @@
       "id": "p-pay-chef",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "Twenty Punds. Here she is, young sir — strung and in tune.",
+      "text": "Thank you. Do have her home before dark.",
+      "next": "p-pay-chef-c1"
+    },
+    {
+      "id": "p-pay-chef-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I don't have a home yet.",
+          "next": "p-pay-chef-2"
+        }
+      ]
+    },
+    {
+      "id": "p-pay-chef-2",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "Then keep her out of the rain.",
       "next": "a-pay-chef"
     },
     {
@@ -282,13 +439,6 @@
         }
       ],
       "next": null
-    },
-    {
-      "id": "p-out",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "A dog bought the very last pack, young sir.",
-      "next": "start"
     }
   ]
 }

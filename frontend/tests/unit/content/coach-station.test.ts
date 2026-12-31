@@ -17,6 +17,7 @@ import {
 } from '../../../src/domain';
 import { apply, isPresent } from '../../../src/rules';
 import { type Step, chooseNext, commandOf, nextsNow } from '../support/chat';
+import { ACT1_REPLIES } from './act1Replies';
 import { having, hotspotIn, lineAt, linesOf } from './files';
 
 // Act 1's opening as the story has it (story/CANON.md, #116): the Arrival in the coach station,
@@ -26,6 +27,8 @@ const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 /** Picks a reply of the written conversation going on by its target node id (null leaves). */
 const pick = (...targets: readonly (string | null)[]): Step => chooseNext(content, ...targets);
+/** Picks each reply of one of Act 1's written chats in turn. */
+const replies = (chat: keyof typeof ACT1_REPLIES): Step[] => ACT1_REPLIES[chat].map((next) => pick(next));
 /** Lionel talked down from his fifty-Pund flat to the room on Gutter Lane, the monitoring box ticked. */
 const HAGGLE: Step[] = [
   pick('r-haggle-2'),
@@ -311,11 +314,11 @@ describe("the crows' conditions", () => {
 
   it('shows "Fix the guitar" once Sheryl Caw has seen the broken guitar, and "Bring the working guitar" once it is fixed', () => {
     // Each talk opens a conversation, which takes the player's other input until it ends (#249).
-    const met = play(inPub, [activate('sheryl-caw'), pick('rules-1')]).state;
+    const met = play(inPub, [activate('sheryl-caw'), ...replies('crowsRules')]).state;
     expect(shown(met)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell']));
     for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here']) expect(shown(met)).not.toContain(id);
     // Asked what she wants, she sees the broken guitar.
-    const talked = play(met, [pick('ask-vote-branch'), pick(null)]).state;
+    const talked = play(met, [...replies('askSheryl'), pick(null)]).state;
     expect(shown(talked)).toContain('fix-guitar');
     // The music shop is not named before the cat has talked to its owner.
     for (const id of ['shop-mend', 'working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
@@ -329,8 +332,8 @@ describe("the crows' conditions", () => {
     const inShop = { ...inMusicShop(holding), addedGoals: holding.addedGoals, inventory: { carried: [...holding.inventory.carried, 'ingredient-money'], pickedUp: [] } };
     const { state, events } = play(inShop, [
       activate('shop-owner'),
-      pick('p-string-branch'),
-      pick('p-pay-branch'),
+      ...replies('stringGuitar'),
+      ...replies('payChef'),
     ]);
     expect(state.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));
     expect(shown(state)).toContain('working-guitar');
@@ -340,14 +343,14 @@ describe("the crows' conditions", () => {
   // Dialogue spec, "Objectives and triggers": Edgar Allan Caw and Russell Caw ask for their
   // conditions in the conversation, once the cat asks what it takes.
   it("adds Edgar's and Russell's conditions only once each has asked for it", () => {
-    const met = play(inPub, [activate('sheryl-caw'), pick('rules-1'), pick('start'), pick(null)]).state;
+    const met = play(inPub, [activate('sheryl-caw'), ...replies('crowsRules'), pick(null)]).state;
     const talked = play(met, [activate('second-crow'), pick(null), activate('third-crow'), pick(null)]).state;
     expect(shown(talked)).not.toContain('own-song');
     expect(shown(talked)).not.toContain('lives-here');
-    const edgar = play(talked, [activate('second-crow'), pick('ask-vote-branch'), pick(null)]).state;
+    const edgar = play(talked, [activate('second-crow'), ...replies('askEdgar'), pick(null)]).state;
     expect(shown(edgar)).toContain('own-song');
     expect(shown(edgar)).not.toContain('lives-here');
-    const russell = play(edgar, [activate('third-crow'), pick('ask-vote-branch'), pick(null)]).state;
+    const russell = play(edgar, [activate('third-crow'), ...replies('askRussell'), pick(null)]).state;
     // Russell asks for the approval of a long-standing Punlander.
     expect(shown(russell)).toEqual(expect.arrayContaining(['lives-here', 'get-approval']));
   });
@@ -538,8 +541,8 @@ describe('the guitar mended at the music shop', () => {
   it('the Mayor grants her official approval only once the cat has the keys to his flat, once', () => {
     // Without the flat key she asks for one, and has nothing to give.
     const noKey = play(atMayor, [activate('mayor')]).state;
-    expect(nextsNow(content, noKey)).not.toContain('m-give-seal');
-    const asked = play({ ...noKey, addedGoals: [...noKey.addedGoals, 'get-approval'] }, [pick(null), activate('mayor'), pick('m-stand'), pick('m-key-branch')]).state;
+    expect(nextsNow(content, noKey)).not.toContain('m-key-1');
+    const asked = play({ ...noKey, addedGoals: [...noKey.addedGoals, 'get-approval'] }, [pick(null), activate('mayor'), ...replies('mayorNeedsKey')]).state;
     expect(asked.addedGoals).toContain('get-address');
     expect(asked.inventory.carried).not.toContain('mayors-approval');
 
@@ -548,10 +551,10 @@ describe('the guitar mended at the music shop', () => {
       ...atMayor,
       inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
     };
-    const sealNode = content.conversations['mayor-act1']!.nodes['m-give-seal'];
+    const sealNode = content.conversations['mayor-act1']!.nodes['m-key-3'];
     const sealLine = sealNode?.type === 'line' ? sealNode.text : undefined;
     expect(sealLine).toBeTruthy();
-    const given = play(withKey, [activate('mayor'), pick('m-give-seal')]);
+    const given = play(withKey, [activate('mayor'), ...replies('mayorSeal')]);
     expect(given.events).toContainEqual({ type: 'said', by: 'mayor', line: sealLine });
     // Shown the key instead, she gives it too: her trigger.
     const shownKey = play(withKey, [{ type: 'select', item: 'gutter-lane-key' }, activate('mayor')]);
@@ -561,17 +564,17 @@ describe('the guitar mended at the music shop', () => {
       expect(state.goals).toContain('get-approval');
       // Once only.
       const after = nextsNow(content, play(state, [activate('mayor')]).state);
-      expect(after).not.toContain('m-give-seal');
-      expect(after).not.toContain('m-stand');
+      expect(after).not.toContain('m-key-1');
+      expect(after).not.toContain('m-stand-1');
     }
   });
 
   it('the guitar left with the owner first: he takes it, needs a string, strings it once handed the hair, and mends it once paid', () => {
     const talking = play(inMusicShop(act1), [activate('shop-owner')]).state;
     // Without the hair, only the guitar can be left; it can't be strung or paid for yet.
-    expect(nextsNow(content, talking)).not.toContain('p-string-branch');
+    expect(nextsNow(content, talking)).not.toContain('p-string-1');
     expect(nextsNow(content, talking)).not.toContain('p-pay-branch');
-    const left = play(talking, [pick('p-take')]).state;
+    const left = play(talking, replies('leaveGuitar')).state;
     expect(left.inventory.carried).not.toContain('broken-guitar');
     expect(left.inventory.carried).toContain('repair-ticket');
     expect(left.flags['guitar-at-shop']).toBe(true);
@@ -579,11 +582,11 @@ describe('the guitar mended at the music shop', () => {
     expect(left.goals).not.toContain('fix-guitar');
 
     const withHair = { ...left, inventory: { carried: ['map', 'repair-ticket', 'mane-string'], pickedUp: ['map'] } };
-    const strung = play(withHair, [activate('shop-owner'), pick('p-string-branch')]).state;
+    const strung = play(withHair, [activate('shop-owner'), ...replies('stringGuitar')]).state;
     expect(strung.goals).toContain('new-string');
     // Not without the twenty the repair costs.
     expect(nextsNow(content, { ...strung, stats: { ...strung.stats, money: 0 } })).not.toContain('p-pay-branch');
-    const mended = play(paid(strung), [pick('p-pay-branch')]).state;
+    const mended = play(paid(strung), replies('payOwn')).state;
     expect(mended.inventory.carried).toEqual(['map', 'guitar']);
     expect(mended.stats.money).toBe(0);
     expect(mended.flags['guitar-at-shop']).toBe(false);
@@ -595,10 +598,10 @@ describe('the guitar mended at the music shop', () => {
     const both = { ...inMusicShop(act1), inventory: { carried: ['broken-guitar', 'map', 'mane-string'], pickedUp: ['map'] } };
     const talking = play(both, [activate('shop-owner')]).state;
     // With the hair in hand, he doesn't just keep the guitar.
-    expect(nextsNow(content, talking)).not.toContain('p-take');
+    expect(nextsNow(content, talking)).not.toContain('p-take-1');
     // Paid from his own money, or with Gordon's twenty.
     for (const way of [paid(both), { ...both, stats: { ...both.stats, money: 0 }, inventory: { ...both.inventory, carried: [...both.inventory.carried, 'ingredient-money'] } }]) {
-      const mended = play(way, [activate('shop-owner'), pick('p-string-branch'), pick('p-pay-branch')]).state;
+      const mended = play(way, [activate('shop-owner'), ...replies('stringGuitar'), ...replies(way.stats.money === 0 ? 'payChef' : 'payOwn')]).state;
       expect(mended.inventory.carried).toEqual(['map', 'guitar']);
       expect(mended.stats.money).toBe(0);
       expect(mended.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));

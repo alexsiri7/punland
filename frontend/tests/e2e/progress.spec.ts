@@ -46,6 +46,7 @@ import {
   triggerLine,
   useItemOn,
   worlds,
+  pickEach,
 } from './play';
 
 // Acceptance tests for openspec/specs/progress/spec.md.
@@ -150,6 +151,7 @@ test('A stat changes', async ({ page }) => {
   const before = await statValues(page);
   await clickHotspot(page, content.shopOwner);
   await pickNext(page, 'shop-owner-act1', 'p-pay-branch', 'start');
+  await pickNext(page, 'shop-owner-act1', 'p-pay-own-2');
   // Paid as he thanks him, once the lines before are said.
   await expect.poll(() => statValues(page), { timeout: 30_000 }).not.toEqual(before);
   const after = await statValues(page);
@@ -208,8 +210,9 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goals).toHaveCount(3);
   await talkTo(page, content.sherylCaw);
   // Sheryl Caw tells him all three must agree, once he asks how playing here works.
-  await pickNext(page, 'sheryl-caw-act1', 'rules-1', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'rules-1'), { timeout: 15_000 });
+  await pickNext(page, 'sheryl-caw-act1', 'fm-1', 'start');
+  await expect(conversation(page)).toContainText(nodeLine('sheryl-caw-act1', 'fm-1'), { timeout: 15_000 });
+  await pickEach(page, 'sheryl-caw-act1', ['fm-2', 'fm-4']);
   await expectReached(page, 'meet-crows');
   // The three crows' goals show. Sheryl Caw's own condition shows once she has seen the broken
   // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
@@ -363,6 +366,8 @@ test('A song of his own', async ({ page }) => {
 });
 
 test('Someone who lives here', async ({ page }) => {
+  // Russell's whole answer, in a close-up drawn in software WebGL in CI.
+  test.slow();
   // Requirement: Act 1: the first show. Asked for his yes, the third crow wants a proper
   // local, which adds his condition (dialogue spec, "Act 1 conversations"); shown the
   // Mayor's approval once the cat has a job and a room in town, he vouches for him.
@@ -380,8 +385,9 @@ test('Someone who lives here', async ({ page }) => {
   await talkTo(page, content.thirdCrow);
   // He asks for his condition only once the cat asks for his yes.
   await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
-  await pickNext(page, 'third-crow-act1', 'ask-vote-branch', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ask-vote-1'));
+  await pickNext(page, 'third-crow-act1', 'ask-russell-branch', 'start');
+  await pickEach(page, 'third-crow-act1', ['ask-russell-2', 'ask-russell-3', 'ask-russell-6']);
+  await expect(conversation(page)).toContainText(nodeLine('third-crow-act1', 'ask-russell-6'));
   // Added once he has said it all.
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
   await pickNext(page, 'third-crow-act1', null, 'start');

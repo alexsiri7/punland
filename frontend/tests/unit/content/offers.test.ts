@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type GameState, newGame } from '../../../src/domain';
 import { apply, offers } from '../../../src/rules';
+import { chooseNext, commandOf } from '../support/chat';
+import { ACT1_REPLIES } from './act1Replies';
 import { having, linesOf, triggerIn } from './files';
 
 // Dialogue spec, "Never silent while a character holds what you need": when the AI can't answer,
@@ -76,7 +78,9 @@ describe('what a character still holds for the player without the AI', () => {
       // The player's open question, which the cop answers by marking the map (docs/CONVERSATIONS.md).
       { kind: 'say', trigger: 'answer-crows-pub', text: question('where-musicians') },
     ]);
-    const after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
+    let after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
+    // He draws the three crows as they talk it over, in his written chat.
+    for (const next of ACT1_REPLIES.mapMarked) after = settle(apply(content, after, commandOf(chooseNext(content, next), after)).state);
     expect(after.flags['crows-marked']).toBe(true);
     // Marked, the map only opens his chat again: no question is left to ask him.
     expect(offers(content, { ...after, talking: 'cop' }, 'cop').filter((o) => o.kind !== 'show')).toEqual([]);

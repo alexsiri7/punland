@@ -237,7 +237,7 @@
           "hold": 0.8
         },
         {
-          "pick": 1
+          "pick": 2
         },
         {
           "until": "answered",
@@ -287,7 +287,7 @@
           "hold": 0.4
         },
         {
-          "pick": 1
+          "pick": 3
         },
         {
           "until": "answered",
