@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from punland_api.app import create_app
 from punland_api.bundles import GAME_ID, GAME_ID_MAX, KEY_MAX, TTL, BundleSheets
 from punland_api.characters import load_characters
+from punland_api.facts import part_id
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 SITE = "https://punland.interstellarai.net/bundles/"
@@ -242,8 +243,9 @@ def test_a_character_too_long_to_remember_is_left_out() -> None:
 
 def test_a_bundle_loads_game_wide_says_lines() -> None:
     # Requirement: The game in words (#530, schema 1.44). A bundle's content/says.json is loaded
-    # alongside its character sheets and told to every character when its `when` holds.
+    # alongside its character sheets and told to every character while the game says it applies.
     humming = "Folk on Gull Rock are humming the cat's tune."
+    famous = [{"stat": "score", "atLeast": 600}]
     files = {
         "lighthouse/manifest.json": {
             "game": "lighthouse",
@@ -256,9 +258,7 @@ def test_a_bundle_loads_game_wide_says_lines() -> None:
                 "characters/bartender.json",
             ],
         },
-        "lighthouse/content/says.json": {
-            "says": [{"when": [{"stat": "score", "atLeast": 600}], "text": humming}]
-        },
+        "lighthouse/content/says.json": {"says": [{"when": famous, "text": humming}]},
         "lighthouse/characters/keeper.json": sheet("Keeper", KEEPER_SHEET),
         "lighthouse/characters/bartender.json": sheet("Bartender", BARTENDER_SHEET),
     }
@@ -266,7 +266,7 @@ def test_a_bundle_loads_game_wide_says_lines() -> None:
     client = bundle_client(model, Site(files))
     assert (
         post(
-            client, {"game": "lighthouse", "character": "keeper", "state": {"stats": {"score": 50}}}
+            client, {"game": "lighthouse", "character": "keeper", "state": {"plan": {}}}
         ).status_code
         == 200
     )
@@ -275,7 +275,11 @@ def test_a_bundle_loads_game_wide_says_lines() -> None:
         assert (
             post(
                 client,
-                {"game": "lighthouse", "character": character, "state": {"stats": {"score": 600}}},
+                {
+                    "game": "lighthouse",
+                    "character": character,
+                    "state": {"plan": {"says": [part_id(famous)]}},
+                },
             ).status_code
             == 200
         )

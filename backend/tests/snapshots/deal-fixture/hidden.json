@@ -1,0 +1,97 @@
+{
+  "when": "He has not been introduced: neither deal is on.",
+  "reply": "Can I come in?",
+  "facts": {
+    "carrying": [
+      "guitar"
+    ],
+    "wearing": [],
+    "picked_up": [],
+    "gathered": [],
+    "flags": {},
+    "stats": {
+      "fame": 0,
+      "skill": 1
+    },
+    "act": "one",
+    "goals": [],
+    "visited": [
+      "street"
+    ],
+    "world": "street",
+    "shown": [
+      "guitar",
+      "job"
+    ],
+    "fired": [],
+    "spent": [],
+    "pending": [],
+    "story": {
+      "active": [
+        "Fix the guitar",
+        "Get a job"
+      ],
+      "reached": [],
+      "carrying": [
+        "Guitar"
+      ],
+      "wearing": [],
+      "band": [],
+      "at": "The pub"
+    },
+    "known": [],
+    "talked": [],
+    "met": [],
+    "questions": [],
+    "closed": [],
+    "objectives": [
+      {
+        "id": "guitar",
+        "name": "Fix the guitar"
+      },
+      {
+        "id": "job",
+        "name": "Get a job"
+      }
+    ],
+    "helps": [],
+    "band": [],
+    "rankings": {},
+    "steps": 0,
+    "week": 0,
+    "stamps": {
+      "flags": {},
+      "talked": {},
+      "shown": {}
+    },
+    "deals": {
+      "doorman": [
+        {
+          "id": "audition",
+          "state": "hidden"
+        },
+        {
+          "id": "guest-list",
+          "state": "hidden"
+        }
+      ]
+    },
+    "plan": {
+      "situation": [],
+      "knows": [],
+      "must_not_reveal": [
+        "292f9342af38d18f"
+      ],
+      "must_say": [],
+      "briefs": [],
+      "goals": [],
+      "says": [],
+      "triggers": [],
+      "not_yet": {},
+      "deal_not_yet": {},
+      "answers": [],
+      "known": [],
+      "hints": []
+    }
+  }
+}

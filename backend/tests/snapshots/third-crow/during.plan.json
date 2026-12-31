@@ -1,0 +1,29 @@
+{
+  "situation": [
+    "52263d7fad700c96"
+  ],
+  "knows": [
+    "52263d7fad700c96"
+  ],
+  "must_not_reveal": [
+    "52263d7fad700c96"
+  ],
+  "must_say": [],
+  "briefs": [
+    "ec8310360807fd4f"
+  ],
+  "goals": [],
+  "says": [
+    "9aeba887afb6d334"
+  ],
+  "triggers": [],
+  "not_yet": {
+    "saw-approval": "09612b07b5ecb5a5"
+  },
+  "deal_not_yet": {},
+  "answers": [
+    "shop-strings"
+  ],
+  "known": [],
+  "hints": []
+}

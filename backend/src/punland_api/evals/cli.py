@@ -36,6 +36,7 @@ from .loader import (
     default_content_dir,
     default_evals_dir,
     load_cases,
+    write_states,
 )
 from .report import report_to_json, report_to_markdown, transcript_markdown
 from .runner import (
@@ -62,6 +63,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help="Validate all eval cases (including song cases) without calling the model.",
+    )
+    parser.add_argument(
+        "--write-states",
+        action="store_true",
+        help=(
+            "Copy the dialogue cases' states into plans.json for the game's engine to plan "
+            "(eval-plans.test.ts), and stop."
+        ),
     )
     parser.add_argument(
         "--filter",
@@ -224,6 +233,9 @@ def main(
     loaded_characters = characters if characters is not None else _load_eval_characters()
 
     try:
+        if args.write_states:
+            print(f"punland-evals: wrote the states of {write_states(evals_dir)} case(s)")
+            return 0
         all_cases = load_cases(evals_dir, loaded_characters)
     except EvalLoadError as exc:
         print(f"punland-evals: validation failed ({len(exc.errors)} error(s)):", file=sys.stderr)

@@ -1,0 +1,37 @@
+{
+  "situation": [
+    "52263d7fad700c96"
+  ],
+  "knows": [
+    "52263d7fad700c96"
+  ],
+  "must_not_reveal": [
+    "52263d7fad700c96"
+  ],
+  "must_say": [],
+  "briefs": [
+    "ec8310360807fd4f"
+  ],
+  "goals": [],
+  "says": [
+    "9aeba887afb6d334",
+    "c7ccfc5d075fefd0",
+    "1b2284e45aaae4cf",
+    "070f1f3d37225697",
+    "ffeb7685e81d3b71",
+    "fd33e2c0992a72dd",
+    "78982bd04ffda146",
+    "96fe475536e45e0e",
+    "826a7feb04321bb9"
+  ],
+  "triggers": [
+    "saw-approval"
+  ],
+  "not_yet": {},
+  "deal_not_yet": {},
+  "answers": [],
+  "known": [
+    "shop-strings"
+  ],
+  "hints": []
+}

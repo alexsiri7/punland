@@ -1,16 +1,16 @@
 """Characters as content data: one JSON file per character in content/characters/<id>.json.
 
-A character's optional `must_say` lists lines it must work into a conversation; one with
-`unless_carrying`, an item id from frontend/src/content/items.json, only while the cat
-doesn't carry that item, and one with `when`, engine conditions (facts.py), only while they
-all hold. Its optional `brief` lists what it knows only while their `when` holds, such as that
-the cat's guitar works now. Its optional `player_objective` is what the cat is trying to do, and
-its optional `triggers` are what it may set off in a conversation (dialogue spec, "Objectives and
+A character's optional `must_say` lists lines it must work into a conversation; one with `when`,
+engine conditions, only while they all hold, which the game works out (facts.py), and one with
+`unless_carrying`, an item id from frontend/src/content/items.json, only while the cat doesn't carry
+that item too. Its optional `brief` lists what it knows only while their `when` holds, such as that
+the cat's guitar works now. Its optional `player_objective` is what the cat is trying to do, and its
+optional `triggers` are what it may set off in a conversation (dialogue spec, "Objectives and
 triggers"): each an `id`, a `condition` in plain words the model judges, the engine conditions
-(`when`) that must hold for it to be offered, optional `notYet` entries (`{when?, text}`) told
-while `when` fails so the character refuses in character instead of promising what the game won't
-do, and the `line` it says as it fires. The game runs a fired trigger's effects itself, after
-checking it again.
+(`when`) that must hold for it to be offered, optional `notYet` entries (`{when?, text}`) told while
+`when` fails so the character refuses in character instead of promising what the game won't do, and
+the `line` it says as it fires. The game runs a fired trigger's effects itself, after checking it
+again.
 
 The NPC model (docs/CONVERSATIONS.md, "The NPC model"): its optional `goals` are what the
 character wants for itself, each while its `when` holds; its optional `knowledge` lists the
@@ -27,7 +27,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from importlib.resources import files
 
-from .facts import check_condition
+from .facts import Conditional, check_condition
 
 log = logging.getLogger(__name__)
 
@@ -36,14 +36,13 @@ TUNE_STORY = "tune-story"
 
 
 @dataclass(frozen=True)
-class MustSay:
+class MustSay(Conditional):
     line: str
-    unless_carrying: str | None = None
     when: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
-class SheetPart:
+class SheetPart(Conditional):
     """An act-aware part of a character's sheet (`situation`, `knowsText`, `mustNotReveal`),
     included in the prompt only while every condition of `when` holds (#532)."""
 
@@ -52,7 +51,7 @@ class SheetPart:
 
 
 @dataclass(frozen=True)
-class Brief:
+class Brief(Conditional):
     """What the character knows while every condition of `when` holds."""
 
     line: str
@@ -60,7 +59,7 @@ class Brief:
 
 
 @dataclass(frozen=True)
-class Says:
+class Says(Conditional):
     """A game-wide fact of the world told to every character while `when` holds."""
 
     text: str
@@ -68,7 +67,7 @@ class Says:
 
 
 @dataclass(frozen=True)
-class NotYet:
+class NotYet(Conditional):
     """Why a trigger or deal can't fire yet, told to the character while its own `when` holds."""
 
     text: str
@@ -89,11 +88,10 @@ class Trigger:
 
 @dataclass(frozen=True)
 class HintStep:
-    """One step in a goal's or deal's hint ladder (dialogue spec, 'Hints', schema 1.55, #553)."""
+    """One step in a goal's or deal's hint ladder (dialogue spec, 'Hints', schema 1.55, #553). When
+    it unlocks is the game's to work out: the turn's plan names the step to give."""
 
     text: str
-    after_steps: int | None = None
-    after_asks: int | None = None
 
 
 @dataclass(frozen=True)
@@ -103,10 +101,13 @@ class HintLadder:
     id: str
     name: str
     steps: tuple[HintStep, ...]
-    act: str | None = None
     deal_owner: str | None = None
     deal_id: str | None = None
-    reaches: str | None = None
+
+    @property
+    def key(self) -> str:
+        """What the game's plan calls it: the goal's id, or `<character>/<deal>` for a deal's."""
+        return self.id if self.deal_owner is None else f"{self.deal_owner}/{self.deal_id}"
 
 
 @dataclass(frozen=True)
@@ -126,7 +127,7 @@ class Deal:
 
 
 @dataclass(frozen=True)
-class Goal:
+class Goal(Conditional):
     """What the character wants for itself while every condition of `when` holds."""
 
     line: str
@@ -239,16 +240,13 @@ def _must_say(data: dict, source: str) -> tuple[MustSay, ...]:
     entries = data.get("must_say", [])
     if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
         raise ValueError(f"{source}: 'must_say' must be a list of objects")
-    return tuple(
-        MustSay(
-            line=_text(entry, "line", source),
-            unless_carrying=(
-                _text(entry, "unless_carrying", source) if "unless_carrying" in entry else None
-            ),
-            when=_when(entry, source),
-        )
-        for entry in entries
-    )
+    lines = []
+    for entry in entries:
+        when = _when(entry, source)
+        if "unless_carrying" in entry:
+            when += ({"not": {"has": _text(entry, "unless_carrying", source)}},)
+        lines.append(MustSay(line=_text(entry, "line", source), when=when))
+    return tuple(lines)
 
 
 TRIGGER_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -284,11 +282,11 @@ def _hints(
             raise ValueError(f"{source}: unknown hint 'after' field(s): {', '.join(sorted(extra))}")
         if "steps" not in after and "asks" not in after:
             raise ValueError(f"{source}: hint 'after' must give 'steps', 'asks' or both")
-        after_steps = _nonneg_int(after, "steps", source) if "steps" in after else None
-        after_asks = _nonneg_int(after, "asks", source) if "asks" in after else None
+        for unit in after:
+            _nonneg_int(after, unit, source)
         raw_text = _text(item, "text", source)
         text = sub(raw_text) if sub is not None else raw_text
-        steps.append(HintStep(text=text, after_steps=after_steps, after_asks=after_asks))
+        steps.append(HintStep(text=text))
     return tuple(steps)
 
 
@@ -672,7 +670,7 @@ def acts_hints_from_content(
     ladders: list[HintLadder] = []
     names: dict[str, str] = {}
 
-    def walk(goals: object, act_id: str) -> None:
+    def walk(goals: object) -> None:
         if not isinstance(goals, list):
             return
         for goal in goals:
@@ -683,13 +681,12 @@ def acts_hints_from_content(
             names[goal_id] = goal_name
             steps = _hints(goal, source)
             if steps:
-                ladders.append(HintLadder(id=goal_id, name=goal_name, steps=steps, act=act_id))
+                ladders.append(HintLadder(id=goal_id, name=goal_name, steps=steps))
             if "goals" in goal:
-                walk(goal["goals"], act_id)
+                walk(goal["goals"])
 
     for act in acts:
-        act_id = _text(act, "id", source)
-        walk(act.get("goals", []), act_id)
+        walk(act.get("goals", []))
     return tuple(ladders), names
 
 
@@ -717,7 +714,6 @@ def collect_hints(
                     steps=deal.hints,
                     deal_owner=char_id,
                     deal_id=deal.id,
-                    reaches=deal.reaches,
                 )
             )
     return tuple(out)

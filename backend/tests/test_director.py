@@ -114,7 +114,7 @@ def test_director_returns_validated_moves_and_news() -> None:
         Says(when=({"stat": "music", "atLeast": 100},), text="Folk hum the cat's tunes."),
     )
     with client(model, says=world_says) as c:
-        res = direct(c, {**BASE_BODY, "state": {"stats": {"music": 150}}})
+        res = direct(c, {**BASE_BODY, "state": {"plan": {"says": [world_says[0].part]}}})
     assert res.status_code == 200
     assert res.json() == {
         "moves": [
@@ -212,3 +212,22 @@ def test_long_news_is_split_into_whole_sentences() -> None:
     assert lines[1].endswith("borrowed amp.")
     (cut,) = news_lines([" ".join(["word"] * 80) + "."])
     assert len(cut) <= MAX_NEWS_CHARS and cut.endswith("word\u2026")
+
+
+def test_the_director_is_told_the_says_the_game_names_and_no_other() -> None:
+    # Requirement: The game says what applies (#547): ids the backend doesn't have are refused
+    # before the model is asked, and a game that sends no plan is directed on what always applies.
+    model = FakeDirector(json.dumps({"moves": [], "news": []}))
+    says = (
+        Says(when=({"flag": "raining"},), text="It is pouring all over town."),
+        Says(when=(), text="Punland has a pub."),
+    )
+    with client(model, says=says) as c:
+        plan = {"says": ["0123456789abcdef", says[0].part]}
+        refused = direct(c, {**BASE_BODY, "state": {"plan": plan}})
+        assert refused.status_code == 400
+        assert refused.json()["detail"]["unknown"] == {"says": ["0123456789abcdef"]}
+        assert model.calls == []
+        assert direct(c, {**BASE_BODY, "state": {}}).status_code == 200
+    [(messages, _)] = model.calls
+    assert json.loads(messages[1]["content"])["world_notes"] == ["Punland has a pub."]

@@ -1,0 +1,115 @@
+{
+  "when": "The act of the deal ended before he agreed.",
+  "reply": "Hello again.",
+  "facts": {
+    "carrying": [
+      "guitar"
+    ],
+    "wearing": [],
+    "picked_up": [],
+    "gathered": [],
+    "flags": {
+      "introduced": true
+    },
+    "stats": {
+      "fame": 0,
+      "skill": 1
+    },
+    "act": "two",
+    "goals": [],
+    "visited": [
+      "street"
+    ],
+    "world": "street",
+    "shown": [
+      "gig"
+    ],
+    "fired": [],
+    "spent": [
+      "doorman/audition"
+    ],
+    "pending": [],
+    "story": {
+      "active": [
+        "Play a gig"
+      ],
+      "reached": [],
+      "carrying": [
+        "Guitar"
+      ],
+      "wearing": [],
+      "band": [],
+      "at": "The pub"
+    },
+    "known": [],
+    "talked": [
+      "doorman"
+    ],
+    "met": [],
+    "questions": [],
+    "closed": [],
+    "objectives": [
+      {
+        "id": "gig",
+        "name": "Play a gig"
+      }
+    ],
+    "helps": [],
+    "band": [],
+    "rankings": {},
+    "steps": 0,
+    "week": 0,
+    "stamps": {
+      "flags": {},
+      "talked": {
+        "doorman": {
+          "step": 0,
+          "stats": {
+            "fame": 0,
+            "skill": 1
+          }
+        }
+      },
+      "shown": {},
+      "stated": {
+        "doorman/audition": {
+          "step": 0,
+          "stats": {
+            "fame": 0,
+            "skill": 1
+          }
+        }
+      }
+    },
+    "deals": {
+      "doorman": [
+        {
+          "id": "audition",
+          "state": "done",
+          "lapsed": true
+        },
+        {
+          "id": "guest-list",
+          "state": "hidden"
+        }
+      ]
+    },
+    "plan": {
+      "situation": [],
+      "knows": [],
+      "must_not_reveal": [
+        "292f9342af38d18f"
+      ],
+      "must_say": [],
+      "briefs": [],
+      "goals": [],
+      "says": [],
+      "triggers": [],
+      "not_yet": {},
+      "deal_not_yet": {},
+      "answers": [],
+      "known": [],
+      "hints": []
+    }
+  }
+}

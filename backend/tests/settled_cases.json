@@ -1,0 +1,1530 @@
+[
+ {
+  "character": "sheryl-caw",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "map"
+    ],
+    "flags": {
+     "crows-explained": true,
+     "talked-sheryl-caw": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "shown": [
+     "fix-guitar",
+     "working-guitar"
+    ],
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "pending": [
+     "sheryl-caw/saw-working-guitar"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "knows": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "6e3b988f70698740"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "saw-working-guitar"
+    ],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "map"
+    ],
+    "flags": {
+     "crows-explained": true,
+     "talked-sheryl-caw": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string",
+     "working-guitar",
+     "convince-sheryl"
+    ],
+    "shown": [
+     "fix-guitar",
+     "working-guitar"
+    ],
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar",
+     "sheryl-caw/saw-working-guitar"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "bb3faed3cbac907b"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "sheryl-caw",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "map"
+    ],
+    "flags": {
+     "crows-explained": true,
+     "talked-sheryl-caw": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "shown": [
+     "fix-guitar",
+     "working-guitar"
+    ],
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "pending": [
+     "sheryl-caw/saw-working-guitar"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "knows": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "6e3b988f70698740"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "saw-working-guitar"
+    ],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "map"
+    ],
+    "flags": {
+     "crows-explained": true,
+     "talked-sheryl-caw": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string",
+     "working-guitar",
+     "convince-sheryl"
+    ],
+    "fired": [
+     "sheryl-caw/saw-broken-guitar",
+     "sheryl-caw/saw-working-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar",
+     "sheryl-caw/saw-working-guitar"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "bb3faed3cbac907b"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "sheryl-caw",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "map"
+    ],
+    "flags": {
+     "crows-explained": true,
+     "talked-sheryl-caw": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "shown": [
+     "fix-guitar",
+     "working-guitar"
+    ],
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "pending": [
+     "sheryl-caw/saw-working-guitar"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "knows": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "6e3b988f70698740"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "saw-working-guitar"
+    ],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "own-song",
+     "map"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true
+    },
+    "act": "2",
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar",
+     "sheryl-caw/saw-working-guitar"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "82489e90c1be26bd"
+    ],
+    "goals": [],
+    "says": [
+     "938f52d3d47eb5ec",
+     "7aef6aa0b26841cb"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "sheryl-caw",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "map"
+    ],
+    "flags": {
+     "crows-explained": true,
+     "talked-sheryl-caw": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "shown": [
+     "fix-guitar",
+     "working-guitar"
+    ],
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "pending": [
+     "sheryl-caw/saw-working-guitar"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "knows": [
+     "ecb4cbbd3b3ad912"
+    ],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "6e3b988f70698740"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "saw-working-guitar"
+    ],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "own-song",
+     "map",
+     "incognito-glasses"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true
+    },
+    "act": "3",
+    "fired": [
+     "sheryl-caw/saw-broken-guitar"
+    ],
+    "spent": [
+     "sheryl-caw/saw-broken-guitar",
+     "sheryl-caw/saw-working-guitar"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "caa4c4236f65c8c2"
+    ],
+    "goals": [],
+    "says": [
+     "3e912e5fa51499cf"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "second-crow",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song"
+    ],
+    "flags": {
+     "crows-explained": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "shown": [
+     "own-song"
+    ],
+    "fired": [
+     "second-crow/asked-for-song"
+    ],
+    "spent": [
+     "second-crow/asked-for-song"
+    ],
+    "pending": [
+     "second-crow/heard-own-song"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "de1fce3b8a95bc74"
+    ],
+    "knows": [
+     "de1fce3b8a95bc74"
+    ],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "b38d28f5c12dbc00"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "heard-own-song"
+    ],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song"
+    ],
+    "flags": {
+     "crows-explained": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string",
+     "own-song",
+     "convince-edgar"
+    ],
+    "shown": [
+     "own-song"
+    ],
+    "fired": [
+     "second-crow/asked-for-song"
+    ],
+    "spent": [
+     "second-crow/asked-for-song",
+     "second-crow/heard-own-song"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "8b8e15cb6bdacd61"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "second-crow",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song"
+    ],
+    "flags": {
+     "crows-explained": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "fired": [
+     "second-crow/asked-for-song"
+    ],
+    "spent": [
+     "second-crow/asked-for-song"
+    ],
+    "pending": [
+     "second-crow/heard-own-song"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "de1fce3b8a95bc74"
+    ],
+    "knows": [
+     "de1fce3b8a95bc74"
+    ],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "b38d28f5c12dbc00"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "heard-own-song"
+    ],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "master-song",
+     "own-song"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true
+    },
+    "act": "2",
+    "fired": [
+     "second-crow/asked-for-song"
+    ],
+    "spent": [
+     "second-crow/asked-for-song",
+     "second-crow/asked-for-song-fixed",
+     "second-crow/heard-own-song"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "7aef6aa0b26841cb"
+    ],
+    "goals": [],
+    "says": [
+     "938f52d3d47eb5ec",
+     "7aef6aa0b26841cb"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "third-crow",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "crows-explained": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "shown": [
+     "lives-here"
+    ],
+    "fired": [
+     "third-crow/asked-for-proof"
+    ],
+    "spent": [
+     "third-crow/asked-for-proof"
+    ],
+    "pending": [
+     "third-crow/saw-approval"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "52263d7fad700c96"
+    ],
+    "knows": [
+     "52263d7fad700c96"
+    ],
+    "must_not_reveal": [
+     "52263d7fad700c96"
+    ],
+    "must_say": [],
+    "briefs": [
+     "ec8310360807fd4f"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {
+     "saw-approval": "09612b07b5ecb5a5"
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "crows-explained": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string",
+     "lives-here",
+     "convince-russell"
+    ],
+    "shown": [
+     "lives-here"
+    ],
+    "fired": [
+     "third-crow/asked-for-proof"
+    ],
+    "spent": [
+     "third-crow/asked-for-proof",
+     "third-crow/saw-approval",
+     "third-crow/saw-rosette"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "e0f5981472dd0c0f"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "third-crow",
+  "before": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "crows-explained": true
+    },
+    "act": "1",
+    "goals": [
+     "arrival",
+     "go-crows",
+     "meet-crows",
+     "fix-guitar",
+     "shop-mend",
+     "new-string"
+    ],
+    "fired": [
+     "third-crow/asked-for-proof"
+    ],
+    "spent": [
+     "third-crow/asked-for-proof"
+    ],
+    "pending": [
+     "third-crow/saw-approval"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "52263d7fad700c96"
+    ],
+    "knows": [
+     "52263d7fad700c96"
+    ],
+    "must_not_reveal": [
+     "52263d7fad700c96"
+    ],
+    "must_say": [],
+    "briefs": [
+     "abee1ddf1ceff076"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {
+     "saw-approval": "09612b07b5ecb5a5"
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar",
+     "own-song"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true
+    },
+    "act": "2",
+    "fired": [
+     "third-crow/asked-for-proof"
+    ],
+    "spent": [
+     "third-crow/asked-for-proof",
+     "third-crow/saw-approval",
+     "third-crow/saw-rosette"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "82489e90c1be26bd"
+    ],
+    "goals": [],
+    "says": [
+     "938f52d3d47eb5ec",
+     "7aef6aa0b26841cb"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "cop",
+  "before": {
+   "facts": {
+    "carrying": [
+     "map"
+    ],
+    "act": "arrive",
+    "spent": [],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [
+     "f75585ebcec0868f"
+    ],
+    "must_say": [],
+    "briefs": [
+     "6caad2948b3840be",
+     "5038e5e4da2b3342"
+    ],
+    "goals": [],
+    "says": [],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "map"
+    ],
+    "flags": {
+     "crows-marked": true
+    },
+    "act": "crows",
+    "spent": [],
+    "pending": [],
+    "known": [
+     "crows-pub"
+    ]
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [
+     "f75585ebcec0868f"
+    ],
+    "must_say": [],
+    "briefs": [
+     "eabd24a2f08ce846"
+    ],
+    "goals": [],
+    "says": [],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [
+     "crows-pub"
+    ],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "cop",
+  "before": {
+   "facts": {
+    "carrying": [
+     "map"
+    ],
+    "act": "arrive",
+    "spent": [],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [
+     "f75585ebcec0868f"
+    ],
+    "must_say": [],
+    "briefs": [
+     "6caad2948b3840be",
+     "5038e5e4da2b3342"
+    ],
+    "goals": [],
+    "says": [],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "map",
+     "guitar"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true
+    },
+    "act": "2",
+    "spent": [],
+    "pending": [],
+    "known": [
+     "crows-pub"
+    ]
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [
+     "f75585ebcec0868f"
+    ],
+    "must_say": [],
+    "briefs": [
+     "626181045c5e4ef0"
+    ],
+    "goals": [],
+    "says": [
+     "938f52d3d47eb5ec",
+     "7aef6aa0b26841cb"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [
+     "crows-pub"
+    ],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "mayor",
+  "before": {
+   "facts": {
+    "carrying": [
+     "broken-guitar"
+    ],
+    "act": "1",
+    "spent": [],
+    "pending": [
+     "mayor/gave-mane"
+    ]
+   },
+   "plan": {
+    "situation": [],
+    "knows": [
+     "9aeba887afb6d334"
+    ],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "9ea40b737839213d",
+     "ca752eb56950d161"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "asked-for-key"
+    ],
+    "not_yet": {
+     "gave-mane": "09612b07b5ecb5a5"
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "broken-guitar",
+     "mane-string"
+    ],
+    "flags": {
+     "mane-given": true
+    },
+    "act": "1",
+    "goals": [
+     "new-string"
+    ],
+    "fired": [
+     "mayor/gave-mane"
+    ],
+    "spent": [
+     "mayor/gave-mane",
+     "mayor/gave-mane-ticket"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [
+     "9aeba887afb6d334"
+    ],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "026ca6808b6a2afd"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "mayor",
+  "before": {
+   "facts": {
+    "carrying": [
+     "broken-guitar"
+    ],
+    "act": "1",
+    "spent": [],
+    "pending": [
+     "mayor/gave-mane"
+    ]
+   },
+   "plan": {
+    "situation": [],
+    "knows": [
+     "9aeba887afb6d334"
+    ],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "9ea40b737839213d",
+     "ca752eb56950d161"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "asked-for-key"
+    ],
+    "not_yet": {
+     "gave-mane": "09612b07b5ecb5a5"
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true
+    },
+    "act": "2",
+    "fired": [
+     "mayor/gave-mane"
+    ],
+    "spent": [
+     "mayor/gave-mane",
+     "mayor/gave-mane-ticket"
+    ],
+    "pending": []
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "b87236eae4656697"
+    ],
+    "goals": [],
+    "says": [
+     "938f52d3d47eb5ec",
+     "7aef6aa0b26841cb"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "shop-owner",
+  "before": {
+   "facts": {
+    "carrying": [
+     "broken-guitar"
+    ],
+    "flags": {
+     "string-sold-out": true
+    },
+    "act": "1",
+    "spent": [],
+    "pending": [
+     "shop-owner/mended-guitar"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "9aeba887afb6d334"
+    ],
+    "knows": [],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "8d6df2f4297743b6",
+     "b6da958b36df3be5",
+     "6609d60383f7c325"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "took-guitar"
+    ],
+    "not_yet": {
+     "mended-guitar": "09612b07b5ecb5a5"
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "string-sold-out": true,
+     "mane-given": true,
+     "guitar-strung": true
+    },
+    "act": "1",
+    "goals": [
+     "new-string",
+     "shop-mend",
+     "fix-guitar"
+    ],
+    "fired": [
+     "shop-owner/strung-guitar",
+     "shop-owner/mended-guitar"
+    ],
+    "spent": [
+     "shop-owner/strung-guitar",
+     "shop-owner/mended-guitar"
+    ],
+    "pending": [],
+    "known": [
+     "mem-mayor"
+    ],
+    "closed": [
+     "where-new-string"
+    ],
+    "deals": {
+     "shop-owner": [
+      {
+       "id": "redeem-jimi-guitar",
+       "state": "hidden"
+      }
+     ]
+    }
+   },
+   "plan": {
+    "situation": [
+     "9aeba887afb6d334"
+    ],
+    "knows": [],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "fa792cfb14e6bf92"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "shop-owner",
+  "before": {
+   "facts": {
+    "carrying": [
+     "broken-guitar"
+    ],
+    "flags": {
+     "string-sold-out": true
+    },
+    "act": "1",
+    "spent": [],
+    "pending": [
+     "shop-owner/mended-guitar"
+    ]
+   },
+   "plan": {
+    "situation": [
+     "9aeba887afb6d334"
+    ],
+    "knows": [],
+    "must_not_reveal": [
+     "9aeba887afb6d334"
+    ],
+    "must_say": [],
+    "briefs": [
+     "8d6df2f4297743b6",
+     "b6da958b36df3be5",
+     "6609d60383f7c325"
+    ],
+    "goals": [],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "took-guitar"
+    ],
+    "not_yet": {
+     "mended-guitar": "09612b07b5ecb5a5"
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true,
+     "string-sold-out": true,
+     "jimi-guitar-redeemed": true
+    },
+    "act": "2",
+    "fired": [
+     "shop-owner/mended-guitar"
+    ],
+    "spent": [
+     "shop-owner/mended-guitar"
+    ],
+    "pending": [],
+    "closed": [
+     "where-new-string"
+    ],
+    "deals": {
+     "shop-owner": [
+      {
+       "id": "redeem-jimi-guitar",
+       "state": "done"
+      }
+     ]
+    }
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "7aef6aa0b26841cb"
+    ],
+    "goals": [],
+    "says": [
+     "938f52d3d47eb5ec",
+     "7aef6aa0b26841cb"
+    ],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  }
+ },
+ {
+  "character": "bartender",
+  "before": {
+   "facts": {
+    "carrying": [
+     "broken-guitar"
+    ],
+    "flags": {
+     "milk-served": true
+    },
+    "act": "1",
+    "spent": [],
+    "pending": [
+     "bartender/offered-job"
+    ]
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [
+     "571f407a77a236cd",
+     "89a1d6f38aa626ba"
+    ],
+    "must_say": [],
+    "briefs": [
+     "5f43a38c6688c007",
+     "02918e20f1217376",
+     "f50cb25184af42f0"
+    ],
+    "goals": [
+     "89a1d6f38aa626ba"
+    ],
+    "says": [
+     "9aeba887afb6d334"
+    ],
+    "triggers": [
+     "offered-job"
+    ],
+    "not_yet": {
+     "invited-to-rehearsals": null,
+     "basement-rehearsals": null
+    },
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [],
+    "hints": []
+   }
+  },
+  "after": {
+   "facts": {
+    "carrying": [
+     "guitar"
+    ],
+    "flags": {
+     "first-show-played": true,
+     "crows-marked": true,
+     "mane-given": true,
+     "milk-served": true,
+     "drank-milk": true,
+     "job-offered": true
+    },
+    "act": "4-band",
+    "fired": [
+     "bartender/offered-job",
+     "bartender/hired",
+     "bartender/serve-milk"
+    ],
+    "spent": [
+     "bartender/offered-job",
+     "bartender/hired",
+     "bartender/prime-slot-plan",
+     "bartender/booked-prime-slot",
+     "bartender/serve-milk",
+     "bartender/milk-for-omelette",
+     "bartender/invited-to-rehearsals",
+     "bartender/basement-rehearsals",
+     "bartender/told-her-home",
+     "bartender/asked-about-her",
+     "bartender/thanked-bartender"
+    ],
+    "pending": [],
+    "known": [
+     "shop-strings",
+     "meet-mayor",
+     "trial-job",
+     "job-hired",
+     "prime-slot-ideas"
+    ],
+    "closed": [
+     "where-string",
+     "prove-local"
+    ]
+   },
+   "plan": {
+    "situation": [],
+    "knows": [],
+    "must_not_reveal": [],
+    "must_say": [],
+    "briefs": [
+     "caef1e261f22b8aa"
+    ],
+    "goals": [],
+    "says": [],
+    "triggers": [],
+    "not_yet": {},
+    "deal_not_yet": {},
+    "answers": [],
+    "known": [
+     "shop-strings",
+     "meet-mayor",
+     "trial-job",
+     "job-hired",
+     "prime-slot-ideas"
+    ],
+    "hints": []
+   }
+  }
+ }
+]

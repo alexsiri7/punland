@@ -19,7 +19,7 @@ from punland_api import dialogue_store
 from punland_api.app import create_app
 from punland_api.characters import load_characters
 from punland_api.conversation import Conversation, prepare
-from punland_api.facts import GameFacts
+from punland_api.facts import GameFacts, PromptPlan
 from punland_api.model import ModelUnusable, Reply, RequestyModel, ToolCall
 
 ANSWER = {"line": "Evening, kid.", "options": ["Hi.", "Milk?", "Bye."]}
@@ -167,50 +167,25 @@ def test_requesty_skips_a_tool_call_without_a_name() -> None:
 # --- Milk at the bar
 
 
-def test_the_bartender_is_offered_milk_until_she_has_poured_it() -> None:
+def test_the_bartender_is_never_offered_milk_she_has_poured() -> None:
     bartender = load_characters()["bartender"]
 
     def offered(**facts: Any) -> list[str]:
         prompt = prepare(bartender, Conversation(), "Milk, please.", facts=GameFacts(**facts))
         return [t.id for t in prompt.offered]
 
-    assert "serve-milk" in offered(act="1")
-    assert "serve-milk" not in offered(act="1", flags={"milk-served": True})
-    assert "serve-milk" not in offered(act="1", fired=["bartender/serve-milk"])
-
-
-def test_she_knows_a_repeat_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    bartender = load_characters()["bartender"]
-    holding_briefs = [
-        b.line
-        for b in bartender.brief
-        if b.when and {"flag": "milk-served"} in b.when and {"has": "glass-of-milk"} in b.when
-    ]
-    drunk_briefs = [b.line for b in bartender.brief if b.when and {"flag": "drank-milk"} in b.when]
-    assert holding_briefs and drunk_briefs
-
-    def system(**facts: Any) -> str:
-        prompt = prepare(bartender, Conversation(), "Another milk?", facts=GameFacts(**facts))
-        return prompt.messages[0]["content"]
-
-    holding = system(act="1", flags={"milk-served": True}, carrying=["glass-of-milk"])
-    for line in holding_briefs:
-        assert line in holding
-    for line in drunk_briefs:
-        assert line not in holding
-    drunk = system(act="1", flags={"milk-served": True, "drank-milk": True})
-    for line in drunk_briefs:
-        assert line in drunk
-    for line in holding_briefs:
-        assert line not in drunk
+    pouring = PromptPlan(triggers=["serve-milk"])
+    assert offered(plan=pouring) == ["serve-milk"]
+    assert offered(plan=pouring, fired=["bartender/serve-milk"]) == []
 
 
 def test_asked_for_milk_she_sets_off_serve_milk() -> None:
+    pouring = {"act": "1", "plan": {"triggers": ["serve-milk"]}}
     call = ToolCall("c1", "fire_trigger", json.dumps({"trigger": "serve-milk"}))
     model = Model(
         Reply(text=json.dumps({**ANSWER, "line": "One milk, coming up."}), tool_calls=(call,))
     )
-    result = turn(client_with(model), reply="Could I have a glass of milk?", state={"act": "1"})
+    result = turn(client_with(model), reply="Could I have a glass of milk?", state=pouring)
     assert result["fired"] == ["serve-milk"]
     assert result["line"] == "One milk, coming up."
     assert "reason" not in result

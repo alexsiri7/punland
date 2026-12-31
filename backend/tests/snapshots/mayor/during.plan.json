@@ -1,0 +1,27 @@
+{
+  "situation": [],
+  "knows": [
+    "9aeba887afb6d334"
+  ],
+  "must_not_reveal": [
+    "9aeba887afb6d334"
+  ],
+  "must_say": [],
+  "briefs": [
+    "9ea40b737839213d"
+  ],
+  "goals": [],
+  "says": [
+    "9aeba887afb6d334"
+  ],
+  "triggers": [],
+  "not_yet": {
+    "gave-mane": "09612b07b5ecb5a5"
+  },
+  "deal_not_yet": {},
+  "answers": [],
+  "known": [
+    "shop-strings"
+  ],
+  "hints": []
+}

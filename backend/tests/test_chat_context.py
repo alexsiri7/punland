@@ -108,7 +108,7 @@ def test_a_reply_always_offers_the_item_a_trigger_takes() -> None:
     # 2026-12-10: Edgar never got the Song Master's song, because no reply showed it).
     from punland_api.characters import character_from
     from punland_api.conversation import SHOW_LINE, Answer, conclude
-    from punland_api.facts import Story
+    from punland_api.facts import PromptPlan, Story
 
     edgar = character_from(
         {
@@ -131,6 +131,7 @@ def test_a_reply_always_offers_the_item_a_trigger_takes() -> None:
     facts = GameFacts(
         carrying=["map", "master-song"],
         story=Story(carrying=["Map", "The Song Master's song"]),
+        plan=PromptPlan(triggers=["heard-own-song"]),
     )
     answer = Answer(
         line="Sing it, then.", options=("Here goes.", "It's about a pub.", "Bye. (leave)")

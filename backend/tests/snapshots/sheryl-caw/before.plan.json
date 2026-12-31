@@ -1,0 +1,26 @@
+{
+  "situation": [
+    "ecb4cbbd3b3ad912"
+  ],
+  "knows": [
+    "ecb4cbbd3b3ad912"
+  ],
+  "must_not_reveal": [],
+  "must_say": [],
+  "briefs": [
+    "592c12396314a7ee"
+  ],
+  "goals": [],
+  "says": [
+    "9aeba887afb6d334"
+  ],
+  "triggers": [
+    "explained-rules",
+    "saw-broken-guitar"
+  ],
+  "not_yet": {},
+  "deal_not_yet": {},
+  "answers": [],
+  "known": [],
+  "hints": []
+}

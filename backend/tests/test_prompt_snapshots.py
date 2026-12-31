@@ -1,4 +1,5 @@
-"""What each Act 1 character is told before, during and after its goal (#527)."""
+"""What each Act 1 character is told before, during and after its goal (#527), and a character with
+deals in each state of theirs (#547)."""
 
 import pytest
 from prompt_snapshots import SNAPSHOTS, STATES, render

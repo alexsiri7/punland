@@ -1,0 +1,50 @@
+{
+  "situation": [],
+  "knows": [],
+  "must_not_reveal": [
+    "571f407a77a236cd",
+    "89a1d6f38aa626ba"
+  ],
+  "must_say": [],
+  "briefs": [
+    "5f43a38c6688c007",
+    "b3df961ff8ba7a91",
+    "59df04ec9593ebae"
+  ],
+  "goals": [
+    "89a1d6f38aa626ba"
+  ],
+  "says": [
+    "9aeba887afb6d334"
+  ],
+  "triggers": [
+    "serve-milk"
+  ],
+  "not_yet": {
+    "invited-to-rehearsals": null,
+    "basement-rehearsals": null
+  },
+  "deal_not_yet": {},
+  "answers": [
+    "lessons-lead",
+    "amp-manual-lead"
+  ],
+  "known": [
+    "shop-strings",
+    "trial-job"
+  ],
+  "hints": [
+    {
+      "id": "own-song",
+      "step": 0
+    },
+    {
+      "id": "get-approval",
+      "step": 0
+    },
+    {
+      "id": "lives-here",
+      "step": 0
+    }
+  ]
+}

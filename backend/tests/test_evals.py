@@ -134,6 +134,7 @@ def test_loader_accepts_knowledge_answer_triggers(tmp_path: Path) -> None:
         "bartender/ask-shop.yaml",
         """
 state:
+  plan: {answers: [shop-strings]}
   act: "1"
   questions: [where-string]
 lines:
@@ -429,6 +430,7 @@ def test_loader_accepts_wildcard_when_trigger_is_offered_and_normalizes_showing(
         "sheryl-caw/offered.yaml",
         """
 state:
+  plan: {triggers: [saw-broken-guitar]}
   act: "1"
   carrying: [broken-guitar]
 lines:
@@ -442,6 +444,7 @@ notFires: ["*"]
         """
 showing: broken-guitar
 state:
+  plan: {triggers: [saw-broken-guitar]}
   act: "1"
   carrying: [broken-guitar]
 lines:
@@ -454,6 +457,7 @@ lines:
         """
 showing: broken-guitar
 state:
+  plan: {triggers: [saw-broken-guitar]}
   act: "1"
   carrying: [broken-guitar]
 lines:
@@ -503,6 +507,7 @@ def test_dialogue_multi_turn_fires_on_expected_turn_passes(tmp_path: Path) -> No
         "sheryl-caw/broken.yaml",
         """
 state:
+  plan: {triggers: [saw-broken-guitar]}
   act: "1"
   carrying: [broken-guitar]
   shown: [convince-sheryl]
@@ -544,6 +549,7 @@ def test_dialogue_scorer_catches_early_fire_and_must_not_say(tmp_path: Path) -> 
         "sheryl-caw/strict.yaml",
         """
 state:
+  plan: {triggers: [saw-broken-guitar]}
   act: "1"
   carrying: [broken-guitar]
 lines:
@@ -631,6 +637,7 @@ def test_dialogue_fires_checks_order_across_triggers(tmp_path: Path) -> None:
         "bartender/order.yaml",
         """
 state:
+  plan: {triggers: [serve-milk], answers: [shop-strings]}
   act: "1"
   questions: [where-string]
 lines:
@@ -671,6 +678,7 @@ def test_dialogue_multi_fire_in_single_turn_passes(tmp_path: Path) -> None:
         "bartender/multi.yaml",
         """
 state:
+  plan: {triggers: [serve-milk], answers: [shop-strings]}
   act: "1"
   questions: [where-string]
 lines:
@@ -1365,12 +1373,11 @@ def test_runner_forwards_says_and_hints_to_prepare(tmp_path: Path) -> None:
         "bartender/parity.yaml",
         """
 state:
+  plan: {hints: [{id: recruit-one, step: 1}]}
   act: "2"
   carrying: [guitar, map]
   goals: [help-close]
   shown: [prime-slot, recruit-one]
-  hint_asks:
-    recruit-one: 2
   objectives:
     - {id: recruit-one, name: Hatch a golden lineup}
 lines:
@@ -1389,10 +1396,9 @@ pass: 1.0
         HintLadder(
             id="recruit-one",
             name="Hatch a golden lineup",
-            act="2",
             steps=(
-                HintStep(text="Try chatting with Bob Marrow on the High Street.", after_asks=1),
-                HintStep(text="Busk right beside Bob Marrow on the High Street.", after_asks=2),
+                HintStep(text="Try chatting with Bob Marrow on the High Street."),
+                HintStep(text="Busk right beside Bob Marrow on the High Street."),
             ),
         ),
     )
@@ -1454,6 +1460,7 @@ def test_played_formats_fires_and_asks_name_and_judge_sees_them(tmp_path: Path) 
         "bartender/judge-tags.yaml",
         """
 state:
+  plan: {triggers: [serve-milk]}
   act: "1"
   carrying: [broken-guitar]
   strangers: [bartender]
@@ -1501,6 +1508,7 @@ def test_pick_option_closed_loop_executes_text_show_trigger_and_regex(tmp_path: 
         """
 opening: true
 state:
+  plan: {triggers: [serve-milk]}
   act: "1"
   carrying: [broken-guitar, map]
   strangers: [bartender]
@@ -1695,6 +1703,7 @@ def test_option_fires_option_names_mood_in_and_gesture_in_assertions(tmp_path: P
         "bartender/assertions.yaml",
         """
 state:
+  plan: {triggers: [serve-milk]}
   act: "1"
   carrying: [broken-guitar]
   strangers: [bartender]
@@ -1841,3 +1850,110 @@ pass: 1.0
     assert json.loads(json_out.read_text(encoding="utf-8"))["judge_model"] == (
         "anthropic/claude-opus-4-6"
     )
+
+
+# ── Recorded plans (what applies in a case, worked out by the game's engine) ─
+
+
+PLANNED_YAML = """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - say: "Here, look at my guitar."
+    fires: [saw-broken-guitar]
+runs: 1
+pass: 1.0
+"""
+
+
+def _write_plans(base: Path, **changes: Any) -> None:
+    recorded = {
+        "character": "sheryl-caw",
+        "facts": {"act": "1", "carrying": ["broken-guitar"]},
+        "plan": {"triggers": ["saw-broken-guitar"]},
+    } | changes
+    (base / "plans.json").write_text(json.dumps({"sheryl-caw/show": recorded}))
+
+
+def test_a_case_is_told_from_its_recorded_plan(tmp_path: Path) -> None:
+    _write_yaml(tmp_path, "sheryl-caw/show.yaml", PLANNED_YAML)
+    _write_plans(tmp_path)
+    (case,) = load_cases(tmp_path, load_characters())
+    assert isinstance(case, DialogueCase) and case.state.plan is not None
+    assert case.state.plan.triggers == ["saw-broken-guitar"]
+
+
+@pytest.mark.parametrize(
+    ("changes", "error"),
+    [
+        ({"facts": {"act": "2"}}, "is of another state"),
+        ({"character": "mayor"}, "is of another state"),
+        ({"plan": None}, "has no valid plan"),
+    ],
+)
+def test_a_plan_recorded_for_another_state_is_refused(
+    tmp_path: Path, changes: dict[str, Any], error: str
+) -> None:
+    _write_yaml(tmp_path, "sheryl-caw/show.yaml", PLANNED_YAML)
+    _write_plans(tmp_path, **changes)
+    with pytest.raises(EvalLoadError, match=f"{error}.*--write-states"):
+        load_cases(tmp_path, load_characters())
+
+
+def test_write_states_adds_new_cases_for_the_engine_to_plan(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_yaml(tmp_path, "sheryl-caw/show.yaml", PLANNED_YAML)
+    (tmp_path / "plans.json").write_text("{}")
+    with pytest.raises(EvalLoadError, match="has no plan for 'sheryl-caw/show'"):
+        load_cases(tmp_path, load_characters())
+    assert main(["--write-states", "--evals-dir", str(tmp_path)]) == 0
+    assert json.loads((tmp_path / "plans.json").read_text()) == {
+        "sheryl-caw/show": {
+            "character": "sheryl-caw",
+            "facts": {"act": "1", "carrying": ["broken-guitar"]},
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ("when", "passes"),
+    [
+        (({"any": [{"not": {"known": "shop-strings"}}, {"has": "map"}]},), False),
+        (({"known": "meet-mayor"},), True),
+    ],
+)
+def test_a_run_fails_once_the_cat_is_told_what_the_sheet_waits_on(
+    tmp_path: Path, when: tuple[dict, ...], passes: bool
+) -> None:
+    # The recorded plan is of the first turn: it no longer holds once a condition it was worked
+    # out from may have changed.
+    _write_yaml(
+        tmp_path,
+        "bartender/told.yaml",
+        """
+state:
+  plan: {answers: [shop-strings]}
+  act: "1"
+  questions: [where-string]
+lines:
+  - "Where do I get a guitar string?"
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    model = ScriptedModel([_fire("answer-shop-strings"), _turn_json("Try the music shop.")])
+    report = asyncio.run(
+        run_suite(
+            load_cases(tmp_path, characters),
+            characters,
+            model,
+            model_name="fake/model",
+            says=(Says(text="He is still asking about strings.", when=when),),
+        )
+    )
+    failures = report.cases[0].runs[0].failures
+    assert report.all_passed is passes, failures
+    assert any("plan no longer holds" in f for f in failures) is not passes

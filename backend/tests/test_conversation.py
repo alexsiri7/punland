@@ -2,6 +2,8 @@
 
 import json
 
+from plans import planned
+
 from punland_api.characters import Character, MustSay, character_from
 from punland_api.conversation import (
     ANSWER_FORMAT,
@@ -12,6 +14,7 @@ from punland_api.conversation import (
     parse_answer,
     prepare,
 )
+from punland_api.facts import GameFacts
 
 COP = Character(id="cop", name="Cop", sheet="You walk the beat.", canned="Move along.")
 HM = Answer(line="Hm.", options=("One.", "Two.", "Three."))
@@ -38,18 +41,24 @@ def test_stray_goal_in_sheet_is_ignored() -> None:
     assert "The cat wants you to" not in prompt.messages[0]["content"]
 
 
-def test_must_say_lines_hold_for_what_the_cat_carries() -> None:
+def test_only_the_must_say_lines_that_apply_are_told() -> None:
     cop = Character(
         id="cop",
         name="Cop",
         sheet="You walk the beat.",
         canned="Move along.",
-        must_say=(MustSay("Pub's up the road."), MustSay("Take a map.", unless_carrying="map")),
+        must_say=(
+            MustSay("Pub's up the road."),
+            MustSay("Take a map.", when=({"not": {"has": "map"}},)),
+        ),
     )
-    without = prepare(cop, Conversation(), None).messages[0]["content"]
+    mapless = planned(cop, GameFacts(), "Take a map.")
+    without = prepare(cop, Conversation(), None, facts=mapless).messages[0]["content"]
     assert "You must say this, in your own words: Pub's up the road." in without
     assert "You must say this, in your own words: Take a map." in without
-    carrying = prepare(cop, Conversation(), None, frozenset({"map"})).messages[0]["content"]
+    carrying = prepare(cop, Conversation(), None, facts=planned(cop, GameFacts())).messages[0][
+        "content"
+    ]
     assert "Pub's up the road." in carrying
     assert "Take a map." not in carrying
 

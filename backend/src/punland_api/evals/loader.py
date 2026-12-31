@@ -27,11 +27,19 @@ from ..characters import (
 )
 from ..conversation import GESTURES, MOODS, Conversation, prepare
 from ..eligibility import ANSWER_PREFIX, DEAL_GIVE_PREFIX, DEAL_REVEAL_PREFIX, REFER_PREFIX
-from ..facts import GameFacts
+from ..facts import GameFacts, PromptPlan
 from ..song import HEARD_LINES, Pick
 from ..song import build_messages as build_song_messages
 
 SONG_DIR = "song"
+# What applies in each dialogue case, by case id: {character, facts, plan}. The facts are copied
+# from the YAML (`write_states`) and the plan worked out by the game's engine
+# (frontend/tests/unit/content/eval-plans.test.ts).
+PLANS_FILE = "plans.json"
+_REPLAN = (
+    "run `punland-evals --write-states`, then in frontend/ "
+    "`npx vitest run tests/unit/content/eval-plans.test.ts -u`"
+)
 DEFAULT_RUNS = 5
 DEFAULT_PASS_RATE = 0.8
 MIN_SONG_SCORE = 1
@@ -702,12 +710,32 @@ def _parse_seconds(data: dict[str, Any], ctx: str) -> float | None:
     return float(value)
 
 
+def _case_id(path: Path, data: dict[str, Any]) -> str:
+    return _optional_str(data, "id", str(path)) or f"{path.parent.name}/{path.stem}"
+
+
+def _with_plan(
+    facts: GameFacts, recorded: Any, character: str, state: Any, case_id: str, ctx: str
+) -> GameFacts:
+    """The case's facts with the plan recorded for them, refused when the case has changed since."""
+    if not isinstance(recorded, dict):
+        raise ValueError(f"{ctx}: {PLANS_FILE} has no plan for {case_id!r}: {_REPLAN}")
+    if recorded.get("character") != character or recorded.get("facts") != state:
+        raise ValueError(f"{ctx}: {PLANS_FILE} is of another state of {case_id!r}: {_REPLAN}")
+    try:
+        plan = PromptPlan.model_validate(recorded.get("plan"))
+    except ValidationError as exc:
+        raise ValueError(f"{ctx}: {PLANS_FILE} has no valid plan: {_REPLAN}: {exc}") from exc
+    return facts.model_copy(update={"plan": plan})
+
+
 def _load_dialogue_case(
     path: Path,
     data: dict[str, Any],
     dir_character: str,
     characters: dict[str, Character],
     content: EvalContent,
+    plans: dict[str, Any] | None,
 ) -> DialogueCase:
     ctx = str(path)
     _check_unknown_keys(data, _DIALOGUE_KEYS, ctx)
@@ -722,9 +750,12 @@ def _load_dialogue_case(
         known = ", ".join(sorted(characters)) or "(none)"
         raise ValueError(f"{ctx}: unknown character {char_id!r}; known: {known}")
 
-    case_id = _optional_str(data, "id", ctx) or f"{char_id}/{path.stem}"
+    case_id = _case_id(path, data)
     description = _optional_str(data, "description", ctx) or ""
-    state = _parse_game_facts(data.get("state", {}), characters, content, ctx)
+    raw_state = data.get("state", {})
+    state = _parse_game_facts(raw_state, characters, content, ctx)
+    if state.plan is None and plans is not None:
+        state = _with_plan(state, plans.get(case_id), char_id, raw_state, case_id, ctx)
     showing = _validate_showing(_optional_str(data, "showing", ctx), content, ctx)
     history = _parse_history(data.get("history"), ctx)
     settled = _parse_settled(data.get("settled"), character, ctx)
@@ -1001,6 +1032,45 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     return parsed
 
 
+def _case_files(evals_dir: Path) -> list[Path]:
+    return sorted(
+        path
+        for entry in evals_dir.iterdir()
+        if entry.is_dir() and not entry.name.startswith(".")
+        for path in entry.iterdir()
+        if path.is_file() and path.suffix in (".yaml", ".yml")
+    )
+
+
+def write_states(evals_dir: Path) -> int:
+    """Copy each dialogue case's character and state into the plans file, without their plans,
+    which are the game's to work out. How many there are."""
+    states = {}
+    for path in _case_files(evals_dir):
+        if path.parent.name != SONG_DIR:
+            data = _read_yaml(path)
+            states[_case_id(path, data)] = {
+                "character": path.parent.name,
+                "facts": data.get("state", {}),
+            }
+    text = json.dumps(states, ensure_ascii=False, indent=1)
+    (evals_dir / PLANS_FILE).write_text(text + "\n", encoding="utf-8")
+    return len(states)
+
+
+def _read_plans(evals_dir: Path) -> dict[str, Any] | None:
+    path = evals_dir / PLANS_FILE
+    if not path.is_file():
+        return None
+    try:
+        plans = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise EvalLoadError([f"{path}: failed to read: {exc}"]) from exc
+    if not isinstance(plans, dict):
+        raise EvalLoadError([f"{path}: expected an object of cases by id"])
+    return plans
+
+
 def load_cases(
     evals_dir: Path,
     characters: dict[str, Character],
@@ -1021,41 +1091,33 @@ def load_cases(
     if catalog.hint_givers:
         effective_characters = attach_gives_hints(effective_characters, catalog.hint_givers)
 
+    plans = _read_plans(evals_dir)
     cases: list[EvalCase] = []
-    errors: list[str] = []
+    errors = [
+        f"{entry}: case YAML must live under <character>/ or {SONG_DIR}/, not the root"
+        for entry in sorted(evals_dir.iterdir())
+        if entry.is_file() and entry.suffix in (".yaml", ".yml")
+    ]
     seen_ids: dict[str, Path] = {}
 
-    for entry in sorted(evals_dir.iterdir()):
-        if entry.is_file() and entry.suffix in (".yaml", ".yml"):
+    for path in _case_files(evals_dir):
+        folder = path.parent.name
+        try:
+            data = _read_yaml(path)
+            if folder == SONG_DIR:
+                case: EvalCase = _load_song_case(path, data, effective_characters, catalog)
+            else:
+                case = _load_dialogue_case(path, data, folder, effective_characters, catalog, plans)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        if case.id in seen_ids:
             errors.append(
-                f"{entry}: case YAML must live under <character>/ or {SONG_DIR}/, not the root"
+                f"{path}: duplicate case id {case.id!r} (already defined in {seen_ids[case.id]})"
             )
             continue
-        if not entry.is_dir() or entry.name.startswith("."):
-            continue
-        yaml_files = sorted(
-            p for p in entry.iterdir() if p.is_file() and p.suffix in (".yaml", ".yml")
-        )
-        for path in yaml_files:
-            try:
-                data = _read_yaml(path)
-                if entry.name == SONG_DIR:
-                    case: EvalCase = _load_song_case(path, data, effective_characters, catalog)
-                else:
-                    case = _load_dialogue_case(
-                        path, data, entry.name, effective_characters, catalog
-                    )
-            except ValueError as exc:
-                errors.append(str(exc))
-                continue
-            if case.id in seen_ids:
-                errors.append(
-                    f"{path}: duplicate case id {case.id!r} "
-                    f"(already defined in {seen_ids[case.id]})"
-                )
-                continue
-            seen_ids[case.id] = path
-            cases.append(case)
+        seen_ids[case.id] = path
+        cases.append(case)
 
     if errors:
         raise EvalLoadError(errors)

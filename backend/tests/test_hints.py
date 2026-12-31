@@ -11,6 +11,7 @@ import httpx
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
+from plans import planned
 
 from punland_api.annie import AnnieSheets
 from punland_api.app import create_app
@@ -29,8 +30,7 @@ from punland_api.characters import (
     gives_hints_from_content,
 )
 from punland_api.conversation import Conversation, hints_brief, prepare
-from punland_api.eligibility import unlocked_hints
-from punland_api.facts import DealFact, GameFacts, Objective, Stamp, Stamps
+from punland_api.facts import DealFact, GameFacts, Objective
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 
@@ -71,95 +71,53 @@ SHERYL = Character(
 FIX_GUITAR_LADDER = HintLadder(
     id="fix-guitar",
     name="Fix the guitar",
-    act="1",
     steps=(
-        HintStep(after_steps=5, text="Folk on the High Street mend broken instruments."),
-        HintStep(after_asks=2, text="Take it to Mr P. Ano at the music shop with a new string."),
+        HintStep(text="Folk on the High Street mend broken instruments."),
+        HintStep(text="Take it to Mr P. Ano at the music shop with a new string."),
     ),
 )
 
 
-def test_step_1_after_5_actions_and_step_2_after_2_asks_reach_hint_giver_only() -> None:
-    # Requirement: Hints (#553) — Step 1 after 5 actions and step 2 after 2 asks reach the
-    # bartender's prompt; non-hint-givers never get them.
+def test_the_planned_step_reaches_hint_givers_only() -> None:
+    # Requirement: Hints (#553) — the step the game gives now reaches the bartender's prompt;
+    # non-hint-givers never get one. When a step unlocks: frontend/tests/unit/hints.test.ts.
     ladders = (FIX_GUITAR_LADDER,)
-
-    # 4 actions after shown at step 0, 0 asks: nothing unlocked yet.
-    facts_before = GameFacts(
+    stuck = GameFacts(
         act="1",
         shown=["fix-guitar"],
         objectives=[Objective(id="fix-guitar", name="Fix the guitar")],
-        steps=4,
     )
-    prompt_before = prepare(
-        BARTENDER, Conversation(), "Any advice?", facts=facts_before, hints=ladders
-    )
-    assert "If he seems stuck on Fix the guitar" not in prompt_before.messages[0]["content"]
 
-    # 5 actions after shown at step 0: step 1 reaches bartender's prompt.
-    facts_step1 = facts_before.model_copy(update={"steps": 5})
-    prompt_step1 = prepare(
-        BARTENDER, Conversation(), "Any advice?", facts=facts_step1, hints=ladders
-    )
-    sys1 = prompt_step1.messages[0]["content"]
+    def told(character: Character, **hints: int) -> str:
+        facts = planned(character, stuck, hints={k.replace("_", "-"): v for k, v in hints.items()})
+        prompt = prepare(character, Conversation(), "Any advice?", facts=facts, hints=ladders)
+        return prompt.messages[0]["content"]
+
+    assert "If he seems stuck on Fix the guitar" not in told(BARTENDER)
+
+    first = told(BARTENDER, fix_guitar=0)
     assert (
         "If he seems stuck on Fix the guitar, you may say: "
         "Folk on the High Street mend broken instruments."
-    ) in sys1
-    assert "Mr P. Ano" not in sys1
+    ) in first
+    assert "Mr P. Ano" not in first
     # Goal covered by an active hint is not marked as "You can't help with that".
-    assert 'The cat is also trying to: "Fix the guitar". You can\'t help with that' not in sys1
+    assert 'The cat is also trying to: "Fix the guitar". You can\'t help with that' not in first
 
-    # Non-hint-giver never gets hints.
-    sheryl_prompt = prepare(SHERYL, Conversation(), "Any advice?", facts=facts_step1, hints=ladders)
-    assert "If he seems stuck on" not in sheryl_prompt.messages[0]["content"]
-    assert "Folk on the High Street" not in sheryl_prompt.messages[0]["content"]
-
-    # 2 asks to hint-givers: step 2 (highest unlocked step) replaces step 1.
-    facts_step2 = facts_step1.model_copy(update={"hint_asks": {"fix-guitar": 2}})
-    prompt_step2 = prepare(
-        BARTENDER, Conversation(), "Any advice?", facts=facts_step2, hints=ladders
-    )
-    sys2 = prompt_step2.messages[0]["content"]
+    second = told(BARTENDER, fix_guitar=1)
     assert (
         "If he seems stuck on Fix the guitar, you may say: "
         "Take it to Mr P. Ano at the music shop with a new string."
-    ) in sys2
-    assert "Folk on the High Street" not in sys2
+    ) in second
+    assert "Folk on the High Street" not in second
 
-    # Non-hint-giver still never gets hints at step 2.
-    sheryl_prompt2 = prepare(
-        SHERYL, Conversation(), "Any advice?", facts=facts_step2, hints=ladders
-    )
-    assert "If he seems stuck on" not in sheryl_prompt2.messages[0]["content"]
-    assert "Mr P. Ano" not in sheryl_prompt2.messages[0]["content"]
+    for step in (0, 1):
+        sheryl = told(SHERYL, fix_guitar=step)
+        assert "If he seems stuck on" not in sheryl
+        assert "Folk on the High Street" not in sheryl and "Mr P. Ano" not in sheryl
 
 
-def test_steps_count_from_when_goal_was_shown_and_stop_when_reached() -> None:
-    ladders = (FIX_GUITAR_LADDER,)
-    # Goal shown at step 3: at step 7 (4 elapsed), still locked; at step 8 (5 elapsed), unlocked.
-    shown_at_3 = GameFacts(
-        act="1",
-        shown=["fix-guitar"],
-        stamps=Stamps(shown={"fix-guitar": Stamp(step=3)}),
-        steps=7,
-    )
-    assert hints_brief(BARTENDER, shown_at_3, ladders) == []
-    assert hints_brief(BARTENDER, shown_at_3.model_copy(update={"steps": 8}), ladders) == [
-        "If he seems stuck on Fix the guitar, you may say: "
-        "Folk on the High Street mend broken instruments."
-    ]
-
-    # Once reached, hint is gone.
-    reached = shown_at_3.model_copy(update={"steps": 12, "goals": ["fix-guitar"]})
-    assert hints_brief(BARTENDER, reached, ladders) == []
-
-    # Different act: hint is not active.
-    other_act = shown_at_3.model_copy(update={"steps": 12, "act": "2"})
-    assert hints_brief(BARTENDER, other_act, ladders) == []
-
-
-def test_deal_hint_ladders_only_active_while_stated_or_ready() -> None:
+def test_a_deals_step_is_told_as_help_with_what_the_deal_is_for() -> None:
     russell = Character(
         id="third-crow",
         name="Russell Caw",
@@ -172,53 +130,22 @@ def test_deal_hint_ladders_only_active_while_stated_or_ready() -> None:
                 line="Fine, I vouch for you.",
                 reaches="lives-here",
                 hints=(
-                    HintStep(after_steps=4, text="Ask folk around the pub about steady work."),
-                    HintStep(after_asks=2, text="Show the bartender your mended guitar."),
+                    HintStep(text="Ask folk around the pub about steady work."),
+                    HintStep(text="Show the bartender your mended guitar."),
                 ),
             ),
         ),
     )
     all_hints = collect_hints((), {"third-crow": russell}, {"lives-here": "Prove I live here"})
 
-    # Unrevealed deal: no hint even at 10 steps.
-    unrevealed = GameFacts(
-        act="1",
-        steps=10,
-        deals={"third-crow": [DealFact(id="vouch", state="unrevealed")]},
-    )
-    assert unlocked_hints(BARTENDER, unrevealed, all_hints) == []
-
-    # Stated deal at step 10: at step 13 (3 elapsed) locked; at step 14 (4 elapsed) unlocked.
-    stated = GameFacts(
-        act="1",
-        steps=13,
-        stamps=Stamps(stated={"third-crow/vouch": Stamp(step=10)}),
-        deals={"third-crow": [DealFact(id="vouch", state="stated")]},
-    )
-    assert hints_brief(BARTENDER, stated, all_hints) == []
-    assert hints_brief(BARTENDER, stated.model_copy(update={"steps": 14}), all_hints) == [
-        "If he seems stuck on Prove I live here, you may say: "
-        "Ask folk around the pub about steady work."
-    ]
-
-    # Ready deal with 2 asks: step 2 unlocked; non-hint-giver Russell never gets hints.
-    ready_asked = stated.model_copy(
-        update={
-            "deals": {"third-crow": [DealFact(id="vouch", state="ready")]},
-            "hint_asks": {"lives-here": 2},
-        }
-    )
-    assert hints_brief(BARTENDER, ready_asked, all_hints) == [
+    assert hints_brief(BARTENDER, planned(BARTENDER, GameFacts()), all_hints) == []
+    vouch = GameFacts(deals={"third-crow": [DealFact(id="vouch", state="stated")]})
+    second = planned(BARTENDER, vouch, hints={"third-crow/vouch": 1})
+    assert hints_brief(BARTENDER, second, all_hints) == [
         "If he seems stuck on Prove I live here, you may say: "
         "Show the bartender your mended guitar."
     ]
-    assert hints_brief(russell, ready_asked, all_hints) == []
-
-    # Done deal: no hint.
-    done = ready_asked.model_copy(
-        update={"deals": {"third-crow": [DealFact(id="vouch", state="done")]}}
-    )
-    assert hints_brief(BARTENDER, done, all_hints) == []
+    assert hints_brief(russell, second, all_hints) == []
 
 
 def test_content_parsers_and_validation() -> None:
@@ -250,7 +177,6 @@ def test_content_parsers_and_validation() -> None:
     assert names == {"outer": "Outer goal", "inner": "Inner goal"}
     assert len(ladders) == 1
     assert ladders[0].id == "inner"
-    assert ladders[0].act == "1"
     assert len(ladders[0].steps) == 2
 
     chars_data = {
@@ -274,8 +200,7 @@ def test_content_parsers_and_validation() -> None:
     assert givers == frozenset({"bartender"})
     deals = deals_from_content(chars_data, "characters.json")
     assert len(deals["elvis"][0].hints) == 1
-    assert deals["elvis"][0].hints[0].after_steps == 3
-    assert deals["elvis"][0].hints[0].after_asks == 1
+    assert deals["elvis"][0].hints[0].text == "Play more shows."
 
     # Invalid hint specs raise ValueError.
     with pytest.raises(ValueError, match="steps.*asks"):
@@ -376,7 +301,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         )
     )
 
-    # Step 1 (5 actions) reaches bartender.
+    # Step 1 reaches bartender.
     res1 = client.post(
         "/dialogue/turn",
         headers=PLAYER,
@@ -384,7 +309,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
             "game": "hints-game",
             "character": "bartender",
             "reply": "Any tips?",
-            "state": {"act": "1", "shown": ["fix-guitar"], "steps": 5},
+            "state": {"act": "1", "plan": {"hints": [{"id": "fix-guitar", "step": 0}]}},
         },
     )
     assert res1.status_code == 200
@@ -393,7 +318,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         "Someone on the High Street mends instruments."
     ) in model.calls[-1]["messages"][0]["content"]
 
-    # Step 2 (2 asks) replaces step 1 for bartender.
+    # Step 2 replaces step 1 for bartender.
     res2 = client.post(
         "/dialogue/turn",
         headers=PLAYER,
@@ -401,12 +326,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
             "game": "hints-game",
             "character": "bartender",
             "reply": "Ask about: Fix the guitar",
-            "state": {
-                "act": "1",
-                "shown": ["fix-guitar"],
-                "steps": 5,
-                "hint_asks": {"fix-guitar": 2},
-            },
+            "state": {"act": "1", "plan": {"hints": [{"id": "fix-guitar", "step": 1}]}},
         },
     )
     assert res2.status_code == 200
@@ -422,12 +342,7 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
             "game": "hints-game",
             "character": "sheryl",
             "reply": "Ask about: Fix the guitar",
-            "state": {
-                "act": "1",
-                "shown": ["fix-guitar"],
-                "steps": 5,
-                "hint_asks": {"fix-guitar": 2},
-            },
+            "state": {"act": "1", "plan": {"hints": [{"id": "fix-guitar", "step": 1}]}},
         },
     )
     assert res3.status_code == 200
@@ -458,26 +373,3 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         frozenset({"bartender"}),
     )
     assert attached["bartender"].gives_hints is True
-
-
-def test_story_steps_alone_never_skip_a_step_of_the_ladder() -> None:
-    # Requirement: Hints, "The first ask gets the vaguest hint". Blind run 2026-12-27: the
-    # bartender recited the whole omelette the first time she was asked, its last step unlocked
-    # by story steps alone.
-    ladder = HintLadder(
-        id="cook",
-        name="Pass the cooking test",
-        act="1",
-        steps=(
-            HintStep(after_steps=3, after_asks=1, text="Vague."),
-            HintStep(after_steps=6, after_asks=2, text="Clearer."),
-            HintStep(after_steps=9, after_asks=3, text="The lot."),
-        ),
-    )
-
-    def told(asks: int, steps: int = 40) -> list[str]:
-        facts = GameFacts(act="1", shown=["cook"], steps=steps, hint_asks={"cook": asks})
-        return [step.text for _, _, step in unlocked_hints(BARTENDER, facts, (ladder,))]
-
-    assert told(asks=0, steps=2) == []
-    assert [told(asks) for asks in range(4)] == [["Vague."], ["Vague."], ["Clearer."], ["The lot."]]

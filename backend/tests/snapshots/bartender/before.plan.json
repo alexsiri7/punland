@@ -1,0 +1,35 @@
+{
+  "situation": [],
+  "knows": [],
+  "must_not_reveal": [
+    "571f407a77a236cd",
+    "89a1d6f38aa626ba"
+  ],
+  "must_say": [],
+  "briefs": [
+    "5f43a38c6688c007",
+    "f50cb25184af42f0",
+    "59df04ec9593ebae"
+  ],
+  "goals": [
+    "89a1d6f38aa626ba"
+  ],
+  "says": [
+    "9aeba887afb6d334"
+  ],
+  "triggers": [
+    "offered-job",
+    "serve-milk"
+  ],
+  "not_yet": {
+    "invited-to-rehearsals": null,
+    "basement-rehearsals": null
+  },
+  "deal_not_yet": {},
+  "answers": [
+    "shop-strings",
+    "lessons-lead"
+  ],
+  "known": [],
+  "hints": []
+}

@@ -13,6 +13,7 @@ from punland_api import auth
 from punland_api.annie import TTL, AnnieSheets, conversation_key
 from punland_api.app import create_app
 from punland_api.bundles import KEY_MAX
+from punland_api.facts import part_id
 
 # Games from Annie are played on the dev site, by its collaborators.
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94", site=auth.DEV)
@@ -232,7 +233,8 @@ def test_only_the_dev_site_plays_games_from_annie() -> None:
 def test_annie_export_loads_game_wide_says_lines() -> None:
     humming = "Folk on the High Street are humming the cat's tune."
     model = FakeModel()
-    annie = Annie(says=[{"when": [{"stat": "score", "atLeast": 600}], "text": humming}])
+    famous = [{"stat": "score", "atLeast": 600}]
+    annie = Annie(says=[{"when": famous, "text": humming}])
     c = client(model, annie, Clock())
     res = c.post(
         "/dialogue/turn",
@@ -240,7 +242,7 @@ def test_annie_export_loads_game_wide_says_lines() -> None:
         json={
             "character": "bartender",
             "annie": {"project": "p1", "token": TOKEN},
-            "state": {"stats": {"score": 600}},
+            "state": {"plan": {"says": [part_id(famous)]}},
         },
     )
     assert res.status_code == 200

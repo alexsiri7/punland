@@ -1,11 +1,16 @@
 """What each Act 1 character is told, state by state, as text (#527).
 
 backend/tests/snapshots/<character>/<state>.json is a game state and what the cat says in it;
-<state>.txt beside it is every prompt that turn sends the model. The story it is told from is the
+<state>.txt beside it is every prompt that turn sends the model. <state>.plan.json is what applies
+in that state, which the game works out: `npx vitest run tests/unit/content/prompt-snapshots.test.ts
+-u` in frontend/ writes it. The story it is told from is the
 copy in snapshots/story/, not the live one, so a story sync never changes a snapshot.
 
+snapshots/deal-fixture/ is every state a deal can be in, of a made-up doorman (DOORMAN), which
+frontend/tests/unit/deal-prompts.test.ts plays the game to and writes with its plan.
+
     python tests/prompt_snapshots.py               # the engine's prompts changed: write them again
-    python tests/prompt_snapshots.py --take-story  # copy the live story first
+    python tests/prompt_snapshots.py --take-story  # copy the live story first, then both again
 
 Then read `git diff tests/snapshots`: it is what the characters are told differently.
 """
@@ -14,6 +19,7 @@ import argparse
 import json
 import shutil
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from punland_api import characters
@@ -28,10 +34,16 @@ from punland_api.facts import GameFacts, with_names
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 STORY = SNAPSHOTS / "story"
 LIVE = Path(characters.__file__).parent
+DEAL_FIXTURE = "deal-fixture"
+DOORMAN = Path(__file__).parents[2] / "frontend/tests/fixtures/prompt/doorman.json"
 # Stands for the line the model gives, which the cat's options are asked for after.
 NPC_LINE = "(what the character says)"
 
-STATES = sorted(f"{path.parent.name}/{path.stem}" for path in SNAPSHOTS.glob("*/*.json"))
+STATES = sorted(
+    f"{path.parent.name}/{path.stem}"
+    for path in SNAPSHOTS.glob("*/*.json")
+    if not path.name.endswith(".plan.json")
+)
 
 
 def _validate_facts(
@@ -68,26 +80,44 @@ def _validate_facts(
     return facts
 
 
-def render(state: str) -> str:
-    """Every prompt of the state's turn, told from the story in snapshots/story/."""
-    turn = json.loads((SNAPSHOTS / f"{state}.json").read_text(encoding="utf-8"))
+def _from_story(state: str, turn: dict) -> tuple[characters.Character, dict[str, Any]]:
+    """The character and what else the turn is prepared from, of the story in snapshots/story/."""
     with patch.object(characters, "files", lambda _package: STORY):
         sheets = characters.load_characters()
         says = characters.load_says()
         hints = characters.load_hints(sheets)
         goal_ids = characters.load_goal_ids()
+    plan = json.loads((SNAPSHOTS / f"{state}.plan.json").read_text(encoding="utf-8"))
     facts = with_names(
-        _validate_facts(state, turn["facts"], sheets, goal_ids),
+        _validate_facts(state, {**turn["facts"], "plan": plan}, sheets, goal_ids),
         {cid: sheet.name for cid, sheet in sheets.items()},
     )
+    return sheets[state.split("/")[0]], {"facts": facts, "says": says, "hints": hints}
+
+
+def _from_doorman(turn: dict) -> tuple[characters.Character, dict[str, Any]]:
+    """The doorman and his facts, which already have their plan."""
+    source = json.loads(DOORMAN.read_text(encoding="utf-8"))
+    cid = source["character"]["id"]
+    deals = characters.deals_from_content({"characters": [source["character"]]}, str(DOORMAN))
+    sheet = characters.character_from(source["sheet"], cid, str(DOORMAN))
+    facts = GameFacts.model_validate(turn["facts"], extra="forbid")
+    return characters.attach_deals({cid: sheet}, deals)[cid], {"facts": facts}
+
+
+def render(state: str) -> str:
+    """Every prompt of the state's turn."""
+    turn = json.loads((SNAPSHOTS / f"{state}.json").read_text(encoding="utf-8"))
+    if state.startswith(f"{DEAL_FIXTURE}/"):
+        character, told = _from_doorman(turn)
+    else:
+        character, told = _from_story(state, turn)
     prompt = prepare(
-        sheets[state.split("/")[0]],
+        character,
         Conversation(),
         turn["reply"],
-        frozenset(facts.carrying),
-        facts,
-        says=says,
-        hints=hints,
+        frozenset(told["facts"].carrying),
+        **told,
     )
     tools = [fire_tool(prompt.offered)] if prompt.offered else []
     parts = [
