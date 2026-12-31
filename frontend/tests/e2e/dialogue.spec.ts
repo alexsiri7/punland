@@ -1,36 +1,25 @@
 import type { Page } from '@playwright/test';
-import tinaSheet from '../../src/content/characters/tina-turnip.json' with { type: 'json' };
-import { partId } from '../../src/domain';
 import { expect, test } from './fixtures';
 import {
-  arrive,
   characterPattern,
   choiceText,
   clickHotspot,
   content,
   continueGame,
   conversation,
-  enterPub,
   game,
-  hotspotIn,
-  inventoryItem,
-  itemText,
-  linesOf,
   lookFor,
-  nodeLine,
   pickNext,
   playerPosition,
   seedSave,
-  startOutsidePub,
-  talkTo,
   stubDialogue,
+  talkTo,
   type DialogueTurn,
-  pickEach,
 } from './play';
 
-// Acceptance tests for openspec/specs/dialogue/spec.md, from the player's side. The backend
-// is stubbed, so these cover the conversation panel (#8); the backend's own part of
-// "Coming back", "AI unavailable" and "Limit reached" is in backend/tests/test_dialogue.py.
+// Browser/WebGL smoke tests for openspec/specs/dialogue/spec.md.
+// Panel options, Show/Leave/typing, written chats, turn state payloads, and
+// AI-unavailable/limit flows are covered in tests/unit/content/dialogue-flow.test.ts.
 
 test.use({ actionTimeout: 5_000 });
 
@@ -45,222 +34,49 @@ function reply(line: string, extra: Partial<DialogueTurn> = {}): DialogueTurn {
   };
 }
 
-async function talkToBartender(page: Page): Promise<void> {
-  await startOutsidePub(page);
-  await enterPub(page);
-  await clickHotspot(page, content.bartender);
-  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
+async function seedInPub(page: Page): Promise<void> {
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows'],
+    stats: content.newStats,
+    flags: { arrived: true, 'crows-marked': true },
+    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+    visited: ['coach-station', 'opening', 'pub'],
+  });
+  await continueGame(page);
 }
 
-test('Starting a conversation', async ({ page }) => {
+test('Listening while the player chooses, picking an option, and typing a reply', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
-  // Requirement: Improvised conversations. Talking to a character shows an AI-written line.
-  const requests: unknown[] = [];
+  // Requirements: Improvised conversations, Three options or your own, Listening and varied talk (#499).
+  const replies: (string | null)[] = [];
   await stubDialogue(page, (body) => {
-    requests.push(body);
+    replies.push(body.reply);
+    if (body.reply === OPTIONS[0]) return reply('Work? Maybe.');
+    if (body.reply) return reply('A kazoo. Bold.');
     return reply('Another musician. Wipe your paws.');
   });
-  await talkToBartender(page);
+  await seedInPub(page);
+  await clickHotspot(page, content.bartender);
+  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
   await expect(conversation(page)).toHaveAccessibleName(content.bartender);
   await expect(conversation(page)).toContainText('Another musician. Wipe your paws.');
-  expect(requests).toEqual([
-    expect.objectContaining({ character: expect.stringMatching(content.bartender), reply: null }),
-  ]);
-});
 
-test('Picking an option', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Three options or your own. Each turn offers three suggested replies.
-  const replies: (string | null)[] = [];
-  await stubDialogue(page, (body) => {
-    replies.push(body.reply);
-    return reply(body.reply ? 'Work? Maybe.' : '');
-  });
-  await talkToBartender(page);
-  const options = conversation(page).getByRole('button', { name: new RegExp(OPTIONS.join('|')) });
-  await expect(options).toHaveCount(3);
-  await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
-  await expect(conversation(page)).toContainText(OPTIONS[0]);
-  await expect(conversation(page)).toContainText('Work? Maybe.');
-  expect(replies).toEqual([null, OPTIONS[0]]);
-});
-
-test('Picking an option that shows an item', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Options that leave or show. An option may hold up an item the cat carries as he
-  // says it, so the character never has to ask to see it.
-  const turns: { reply: string | null; showing?: string }[] = [];
-  const brokenGuitar = itemText('broken-guitar');
-  await stubDialogue(page, (body) => {
-    turns.push({ reply: body.reply, ...(body.showing !== undefined && { showing: body.showing }) });
-    if (body.showing) return reply('Strings gone. Shame.');
-    return reply('', { options: [{ text: "Here's my broken guitar", show: brokenGuitar }, { text: 'Nice pub.' }] });
-  });
-  await talkToBartender(page);
-  const show = conversation(page).getByRole('button', { name: /Here's my broken guitar/ });
-  await expect(show).toContainText(`(Show: ${brokenGuitar})`);
-  await show.click();
-  await expect(conversation(page)).toContainText('Strings gone. Shame.');
-  expect(turns).toEqual([{ reply: null }, { reply: "Here's my broken guitar", showing: brokenGuitar }]);
-});
-
-test('Picking an option that leaves', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Options that leave or show. An option may say goodbye: the cat says it as he
-  // goes, and the conversation ends without another turn.
-  const replies: (string | null)[] = [];
-  await stubDialogue(page, (body) => {
-    replies.push(body.reply);
-    return reply('', { options: [{ text: "OK, I'm going to go write my own song", leave: true }, { text: 'Nice pub.' }] });
-  });
-  await talkToBartender(page);
-  const goodbye = conversation(page).getByRole('button', { name: /write my own song/ });
-  await expect(goodbye).toContainText('(Leave)');
-  await goodbye.click();
-  await expect(conversation(page)).toBeHidden();
-  await expect(game(page)).toHaveAttribute('data-say', "OK, I'm going to go write my own song");
-  expect(replies).toEqual([null]);
-});
-
-test('Listening while the player chooses', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Listening and varied talk (#499). While the player's options are shown, the
-  // bartender listens (or stands idle, as drawn: the #game mirror's data-clips), not talking;
-  // she talks for her answer's line, then listens again.
-  await stubDialogue(page, (body) => reply(body.reply ? 'Work? Maybe.' : ''));
-  await talkToBartender(page);
   const listening = /(^| )bartender:(listen|idle)(\+[^ ]*)?( |$)/;
   await expect(conversation(page).getByRole('button', { name: OPTIONS[0] })).toBeVisible();
   await expect(game(page)).toHaveAttribute('data-clips', listening, { timeout: 15_000 });
+
   await conversation(page).getByRole('button', { name: OPTIONS[0] }).click();
   await expect(conversation(page)).toContainText('Work? Maybe.');
   await expect(game(page)).toHaveAttribute('data-clips', listening, { timeout: 15_000 });
-});
 
-test('Typing a reply', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Three options or your own. Each turn offers a field to type your own reply.
-  const replies: (string | null)[] = [];
-  await stubDialogue(page, (body) => {
-    replies.push(body.reply);
-    return reply(body.reply ? 'A kazoo. Bold.' : '');
-  });
-  await talkToBartender(page);
   await conversation(page).getByRole('textbox').fill('I play the kazoo.');
   await conversation(page).getByRole('textbox').press('Enter');
-  await expect(conversation(page)).toContainText('I play the kazoo.');
   await expect(conversation(page)).toContainText('A kazoo. Bold.');
-  expect(replies).toEqual([null, 'I play the kazoo.']);
-});
-
-test('Talking to the beetroot cop', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Act 1 conversations. Asked where the musicians go, the beetroot cop in the coach
-  // station names The Three Crows, and only ever shows the way on a map: with none, he sends the
-  // cat to the stand (tests/e2e/triggers.spec.ts has him mark one). A written chat, no AI turn in it.
-  test.setTimeout(120_000);
-  let turns = 0;
-  await stubDialogue(page, () => {
-    turns += 1;
-    return reply('Move along.');
-  });
-  await seedSave(page, { room: content.coachStation, act: '1', goals: ['arrival'], addedGoals: ['become-star'], stats: content.newStats, flags: { arrived: true } });
-  await continueGame(page);
-  await talkTo(page, content.cop);
-  await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
-  await pickNext(page, 'cop-act1', 'crows-where', 'start');
-  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'crows-where'));
-  await pickNext(page, 'cop-act1', 'mark-map-branch', 'crows-c1');
-  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-3'), { timeout: 30_000 });
-  await pickNext(page, 'cop-act1', null, 'start');
-  await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
-  expect(turns).toBe(0);
-});
-
-test('What a turn tells of the game', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: The game in words. The game tells the backend what the cat carries, the goals
-  // reached, the triggers fired and the story in words: Tina Turnip, waiting in the coach station.
-  test.setTimeout(120_000);
-  const asked: unknown[] = [];
-  await stubDialogue(page, (body) => {
-    asked.push(body);
-    return reply('Simply the best coach stop in town.');
-  });
-  await arrive(page);
-  const tina = characterPattern('tina-turnip');
-  await talkTo(page, tina);
-  await expect(conversation(page)).toContainText('Simply the best', { timeout: 30_000 });
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await clickHotspot(page, content.mapStand);
-  await expect(inventoryItem(page, content.mapItem)).toBeAttached();
-  await talkTo(page, tina);
-  await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => asked).toHaveLength(2);
-  const state = {
-    act: '1',
-    flags: { arrived: true, coach: 'gone' },
-    gathered: [],
-    // The goals of the acts before Act 1 on its path count as reached (#479).
-    goals: ['arrive-punland', 'ask-around', 'reach-crows', 'arrival'],
-    stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
-    visited: ['coach-station'],
-    world: 'street',
-  };
-  const turn = { game: null, character: 'tina-turnip', reply: null };
-  // What of her sheet applies: what she saw (its first situation), and none of Act 3's briefs.
-  const plan = { situation: [partId(tinaSheet.situation[0]!.when)], briefs: [] };
-  expect(asked).toMatchObject([
-    { ...turn, carrying: ['broken-guitar'], state: { ...state, carrying: ['broken-guitar'], picked_up: [], plan } },
-    {
-      ...turn,
-      carrying: ['broken-guitar', 'map'],
-      state: {
-        ...state,
-        carrying: ['broken-guitar', 'map'],
-        picked_up: ['map'],
-        fired: [],
-        plan,
-        story: { carrying: [itemText('broken-guitar'), itemText('map')] },
-      },
-    },
-  ]);
-  expect((asked[1] as { state: { flags: Record<string, unknown> } }).state.flags).not.toHaveProperty('crows-marked');
-});
-
-test('Talking to a crow', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Act 1 conversations. Each of the three crows is a character to talk to, and one
-  // of them is Sheryl Caw. The first one asked how playing here works explains that all three must
-  // agree; asked what they want, all three say, and say it again when asked again.
-  // Three full conversations in one test, the most of any test here: a
-  // tight fit for the default timeout on the CI runner's slower, shared CPU, with the pub walked from one end to the other between them.
-  test.setTimeout(300_000);
-  await startOutsidePub(page);
-  await enterPub(page);
-  for (const [crow, conv, nexts, answerNode, leaveNode] of [
-    [content.sherylCaw, 'sheryl-caw-act1', ['fm-1', 'fm-why-1'], 'fm-3', 'start'],
-    [content.secondCrow, 'second-crow-act1', ['reqs-1'], 'reqs-2', 'reqs-choice'],
-    [content.thirdCrow, 'third-crow-act1', ['recap-1'], 'recap-3', 'start'],
-  ] as const) {
-    await talkTo(page, crow);
-    // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
-    await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
-    // Each answer ends in replies again, one of which leaves.
-    await pickEach(page, conv, nexts);
-    await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 30_000 });
-    await pickNext(page, conv, null, leaveNode);
-    await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
-  }
+  expect(replies).toEqual([null, OPTIONS[0], 'I play the kazoo.']);
 });
 
 test('Only the conversation is played while it is open', async ({ page }) => {
@@ -275,8 +91,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
     asked.push(body.character);
     return reply('Caw?');
   });
-  await startOutsidePub(page);
-  await enterPub(page);
+  await seedInPub(page);
   // Vivienne Vulpes shares Sheryl's table by the fire: her button, in the room's view, before
   // Sheryl's close-up moves the camera.
   await lookFor(page, content.sherylCaw);
@@ -308,56 +123,10 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
-  // By her own button, from the keyboard. Out of the close-up's frame it was hidden: it shows
-  // again once the view is back on the room.
   await expect(vivienne).toBeVisible({ timeout: 15_000 });
   await vivienne.focus();
   await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(characterPattern('pub-patron-grey-fox'));
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   expect(asked).toEqual(['pub-patron-grey-fox']);
-});
-
-test('The bartender with the AI unavailable', async ({ page }) => {
-  // The close-up is drawn in software WebGL in CI: slower frames.
-  test.slow();
-  // Requirement: Leaving and failure, scenario "The bartender with the AI unavailable". She is too
-  // busy, and hints at showing her something instead (her triggers' items).
-  const canned = "Busy night, kid. Show me what you've got, or come back later.";
-  await stubDialogue(page, () => reply(canned, { options: [], ended: true }));
-  await talkToBartender(page);
-  await expect(conversation(page)).toContainText(canned);
-});
-
-test('AI unavailable', async ({ page }) => {
-  // Requirement: Leaving and failure. If the AI is unavailable the character says so in
-  // character and the player keeps playing.
-  // The backend answers with its canned line when it cannot reach the model (#6). A failed
-  // request to the backend itself would also log a console error, which the fixture fails on.
-  test.slow();
-  await stubDialogue(page, () => reply('Sorry, kid, my head is somewhere else tonight.', { options: [], ended: true }));
-  await talkToBartender(page);
-  await expect(conversation(page)).toContainText('Sorry, kid, my head is somewhere else tonight.');
-  await expect(conversation(page).getByRole('textbox')).toHaveCount(0);
-  // The three crows still bar the door until all have been talked to; a hotspot shows the
-  // player is not stuck instead, once Leave has put the drawer and its close-up away.
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(conversation(page)).toBeHidden();
-  await clickHotspot(page, content.wallOfFame);
-  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('pub', 'fame'))[0]!);
-});
-
-test('Limit reached', async ({ page }) => {
-  // Requirement: Spending limits. At the turn limit the character ends the conversation in character.
-  test.slow();
-  await stubDialogue(page, () => reply("That's enough chat for tonight, kid.", { options: [], ended: true }));
-  await talkToBartender(page);
-  await expect(conversation(page)).toContainText("That's enough chat for tonight, kid.");
-  await expect(conversation(page).getByRole('textbox')).toHaveCount(0);
-  // The three crows still bar the door until all have been talked to; a hotspot shows the
-  // player is not stuck instead, once Leave has put the drawer and its close-up away.
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(conversation(page)).toBeHidden();
-  await clickHotspot(page, content.wallOfFame);
-  await expect(game(page)).toHaveAttribute('data-say', linesOf(hotspotIn('pub', 'fame'))[0]!);
 });
