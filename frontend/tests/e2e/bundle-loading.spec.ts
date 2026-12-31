@@ -196,6 +196,8 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         steps: 1,
         week: 0,
         stamps: { flags: {}, talked: { keeper: { step: 1 } }, shown: {} },
+        // Engine-compiled prompt plan (#547): this bundle has no conditional lines.
+        plan: { says: [] },
       },
     },
   ]);
