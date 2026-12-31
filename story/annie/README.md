@@ -41,7 +41,7 @@ prompt compiler). To rebuild `sheets.json` alone from the repo's packaged charac
 calling Annie, run:
 
 ```bash
-node scripts/story-sync.mjs --sheets
+cd frontend && npx vitest run tests/unit/content/sheets.test.ts -u
 ```
 
 If a sync changes conditions touched by eval states in `backend/evals/`, regenerate
@@ -120,8 +120,10 @@ What stands between Annie and production:
 
 - **CI, for the folders a sync pull request changes.** The required `ci` check runs the content
   validators, unit and e2e tests when `frontend/` changes, and the backend's tests when `backend/`
-  does. A sync of character sheets alone changes only `backend/`, so it gets only the backend's
-  tests. All of these catch a story that is broken, not one that is hostile.
+  does. A sync of character sheets alone changes only `backend/` (and runs only the backend's tests)
+  when only prose changed; when a sheet's conditions changed, it also updates
+  `frontend/src/content/sheets.json` and runs the frontend's tests. All of these catch a story that
+  is broken, not one that is hostile.
 - **The bundle writer, where [`scripts/story-sync.mjs`](../../scripts/story-sync.mjs) is what
   writes the export.** It writes only to the places [`.annie-bundle`](../../.annie-bundle) maps, and
   refuses the whole bundle, before writing anything, if a path would leave them, enter `.git` or go
