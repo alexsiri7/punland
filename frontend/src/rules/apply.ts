@@ -1422,6 +1422,38 @@ function withoutChat(content: Content, effects: readonly Effect[], character: st
  * or a choice is offered (`choiceOffered`), for the player to pick from. Null for a conversation
  * or node the content doesn't have. `after`: the effects that wait for the conversation to end.
  */
+/** Normalizes a spoken or choice line for per-chat duplicate suppression. */
+function normalizeChoiceLine(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/^(?:hi|hey|hello|excuse me)[,.\s!?]+/, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Choice options shown to the player for a `choice` node: filters by `when` conditions and hides
+ * any non-leaving option whose text was already spoken by the player in a leading `{ say, to }`
+ * line (e.g. an opening cutscene line repeated in `start`), falling back if all options were hidden.
+ */
+function offeredChoiceOptions(
+  content: Content,
+  state: GameState,
+  node: Extract<Content['conversations'][string]['nodes'][string], { type: 'choice' }>,
+) {
+  const allowed = node.options.filter(({ when }) => allHold(content, state, when));
+  const said = state.saidInChat;
+  if (!said || said.length === 0) return allowed;
+  const seen = new Set(said);
+  const filtered = allowed.filter((o) => {
+    if (o.next === null) return true;
+    const norm = normalizeChoiceLine(withBandName(o.text, state.bandName));
+    return !norm || !seen.has(norm);
+  });
+  return filtered.length > 0 ? filtered : allowed;
+}
+
 function converse(
   content: Content,
   state: GameState,
@@ -1487,7 +1519,7 @@ function converse(
       // the talk, keeping the effects after the conversation in `improv.after`.
       return { state: next, improv: { conversation: conversation.id, node: node.id } };
     case 'choice': {
-      const options = node.options.filter(({ when }) => allHold(content, next, when));
+      const options = offeredChoiceOptions(content, next, node);
       if (options.length === 0) return { state: next, effects: [] };
       // An option that goes nowhere leaves, unless what waits for the conversation talks on.
       const leaves =
@@ -1517,7 +1549,7 @@ function choose(content: Content, state: GameState, option: number, events: Game
   const conversation = content.conversations[choosing.conversation];
   const node = conversation?.nodes[choosing.node];
   if (!conversation || node?.type !== 'choice') return state;
-  const picked = node.options.filter(({ when }) => allHold(content, state, when))[option];
+  const picked = offeredChoiceOptions(content, state, node)[option];
   if (!picked) return state;
   events.push({ type: 'chosen', option });
   const { choosing: _, ...rest } = state;
@@ -3613,10 +3645,10 @@ function talksTo(content: Content, effects: readonly Effect[]): CharacterId | un
 }
 
 function endChat(state: GameState, events: GameEvent[]): GameState {
-  if (state.chat === undefined && state.choosing === undefined) return state;
+  if (state.chat === undefined && state.choosing === undefined && state.saidInChat === undefined) return state;
   if (state.chat !== undefined) events.push({ type: 'chatEnded' });
-  // A choice offered goes with the chat.
-  const { chat, choosing: __, ...rest } = state;
+  // A choice offered and lines spoken in this chat go with the chat.
+  const { chat, choosing: __, saidInChat: ___, ...rest } = state;
   return parted(rest, chat);
 }
 
@@ -4696,7 +4728,9 @@ function say(
     ...(by === 'player' && body.to !== undefined && { to: body.to }),
     ...(body.stays && { stays: true as const }),
   });
-  return heardFrom(content, { ...state, saying: { line: text, by } }, by);
+  const norm = by === 'player' && body.to !== undefined ? normalizeChoiceLine(text) : '';
+  const saidInChat = norm ? [...(state.saidInChat ?? []), norm] : state.saidInChat;
+  return heardFrom(content, { ...state, saying: { line: text, by }, ...(saidInChat !== undefined && { saidInChat }) }, by);
 }
 
 /** Hearing a character's line counts as talking with them. */
