@@ -893,34 +893,60 @@ def test_a_character_who_opens_the_talk_with_a_line() -> None:
 
 # Requirement: The prompt from the NPC model (#547). Scenario: An id the sheet doesn't have.
 @pytest.mark.parametrize(
-    ("plan_patch", "deals_patch", "expected_key", "expected_id"),
+    ("character", "plan_patch", "deals_patch", "expected_key", "expected_id"),
     [
-        ({"says": ["deadbeef"]}, None, "says", "deadbeef"),
-        ({"situation": ["deadbeef"]}, None, "situation", "deadbeef"),
-        ({"knowsText": ["deadbeef"]}, None, "knowsText", "deadbeef"),
-        ({"mustNotReveal": ["deadbeef"]}, None, "mustNotReveal", "deadbeef"),
-        ({"must_say": ["deadbeef"]}, None, "must_say", "deadbeef"),
-        ({"goals": ["deadbeef"]}, None, "goals", "deadbeef"),
-        ({"brief": ["deadbeef"]}, None, "brief", "deadbeef"),
+        ("bartender", {"says": ["deadbeef"]}, None, "says", "deadbeef"),
+        ("bartender", {"situation": ["deadbeef"]}, None, "situation", "deadbeef"),
+        ("bartender", {"knowsText": ["deadbeef"]}, None, "knowsText", "deadbeef"),
+        ("bartender", {"mustNotReveal": ["deadbeef"]}, None, "mustNotReveal", "deadbeef"),
+        ("bartender", {"must_say": ["deadbeef"]}, None, "must_say", "deadbeef"),
+        ("bartender", {"goals": ["deadbeef"]}, None, "goals", "deadbeef"),
+        ("bartender", {"brief": ["deadbeef"]}, None, "brief", "deadbeef"),
         (
+            "bartender",
             {"triggers": [{"id": "no-such-trigger", "state": "open"}]},
             None,
             "triggers",
             "no-such-trigger",
         ),
         (
+            "bartender",
             {"triggers": [{"id": "serve-milk", "state": "notYet", "not_yet": "deadbeef"}]},
             None,
             "trigger_not_yet",
             "serve-milk:deadbeef",
         ),
-        ({"answers": ["no-such-knowledge"]}, None, "answers", "no-such-knowledge"),
-        ({"told": ["no-such-knowledge"]}, None, "told", "no-such-knowledge"),
-        ({"hints": [{"id": "no-such-goal", "step": 0}]}, None, "hints", "no-such-goal:0"),
-        ({}, {"bartender": [{"id": "no-such-deal", "state": "stated"}]}, "deals", "no-such-deal"),
+        ("bartender", {"answers": ["no-such-knowledge"]}, None, "answers", "no-such-knowledge"),
+        ("bartender", {"told": ["no-such-knowledge"]}, None, "told", "no-such-knowledge"),
+        (
+            "bartender",
+            {"hints": [{"id": "no-such-goal", "step": 0}]},
+            None,
+            "hints",
+            "no-such-goal:0",
+        ),
+        (
+            "bartender",
+            {},
+            {"bartender": [{"id": "no-such-deal", "state": "stated"}]},
+            "deals",
+            "no-such-deal",
+        ),
+        (
+            "shop-owner",
+            {},
+            {
+                "shop-owner": [
+                    {"id": "redeem-jimi-guitar", "state": "stated", "not_yet": "deadbeef"}
+                ]
+            },
+            "deal_not_yet",
+            "redeem-jimi-guitar:deadbeef",
+        ),
     ],
 )
 def test_unknown_plan_id_is_refused_with_400_without_calling_model_or_spending_turn(
+    character: str,
     plan_patch: dict,
     deals_patch: dict | None,
     expected_key: str,
@@ -937,7 +963,7 @@ def test_unknown_plan_id_is_refused_with_400_without_calling_model_or_spending_t
     res = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "bartender", "reply": "Hi.", "state": state},
+        json={"character": character, "reply": "Hi.", "state": state},
     )
     assert res.status_code == 400
     detail = res.json()["detail"]
@@ -947,10 +973,27 @@ def test_unknown_plan_id_is_refused_with_400_without_calling_model_or_spending_t
     ok = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "bartender", "reply": "Hi.", "state": {"plan": {}}},
+        json={"character": character, "reply": "Hi.", "state": {"plan": {}}},
     )
     assert ok.status_code == 200
     assert len(model.calls) == 1
+
+
+def test_trigger_not_yet_stripped_keeps_trigger_outstanding() -> None:
+    from punland_api.dialogue import unknown_ids
+    from punland_api.eligibility import has_unspent_triggers, not_yet_triggers, objective_done
+    from punland_api.facts import GameFacts, PromptPlan, TriggerPlan
+
+    goat = load_characters()["pub-regular-goat"]
+    other_spent = [f"pub-regular-goat/{t.id}" for t in goat.triggers if t.id != "billy-plan"]
+    facts = GameFacts(
+        spent=other_spent,
+        plan=PromptPlan(triggers=[TriggerPlan(id="billy-plan", state="notYet")]),
+    )
+    assert unknown_ids(facts, goat, (), ()) == {}
+    assert not_yet_triggers(goat, facts) == ()
+    assert has_unspent_triggers(goat, facts) is True
+    assert objective_done(goat, facts) is False
 
 
 # Requirement: The prompt from the NPC model (#547). Scenario: A game from before the plan.

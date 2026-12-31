@@ -326,6 +326,11 @@ def router(
                 dict.fromkeys(cid for cid in body.state.plan.says if cid not in valid_says)
             )
             if bad_says:
+                log.warning(
+                    "unknown week director says id(s) for %s: %s",
+                    body.game or "tune-story",
+                    json.dumps(bad_says, separators=(",", ":")),
+                )
                 raise HTTPException(
                     status_code=400,
                     detail={

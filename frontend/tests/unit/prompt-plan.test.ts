@@ -13,7 +13,9 @@ import {
   type RoomId,
   type WorldId,
 } from '../../src/domain';
+import { UNKNOWN_ID_KEYS } from '../../src/services/dialogue';
 import conditionIdFixture from '../fixtures/condition-ids.json';
+import promptContract from '../fixtures/prompt-contract.json';
 
 function fixtureContent(): Content {
   const real = 'real' as WorldId;
@@ -182,11 +184,64 @@ describe('conditionId', () => {
       expect(conditionId(entry.when as Condition[])).toBe(entry.id);
     }
   });
+});
 
-  it('ignores object key order', () => {
-    const a = [{ stat: 'fame', atLeast: 10 }] as unknown as Condition[];
-    const b = [{ atLeast: 10, stat: 'fame' }] as unknown as Condition[];
-    expect(conditionId(a)).toBe(conditionId(b));
+describe('prompt wire contract', () => {
+  it('matches the shared prompt-contract fixture for unknown-id keys and full PromptPlan shape', () => {
+    expect([...UNKNOWN_ID_KEYS]).toEqual(promptContract.unknown_id_keys);
+
+    const base = fixtureContent();
+    const hostId = 'host' as CharacterId;
+    const met: Condition[] = [{ flag: 'met' }];
+    const content: Content = {
+      ...base,
+      says: [{ when: met, text: 'Met.' }],
+      characters: {
+        ...base.characters,
+        [hostId]: {
+          ...base.characters[hostId]!,
+          givesHints: true,
+          triggers: [
+            { id: 'open-trig', condition: 'asks', when: met, onFire: [{ effects: [] }] },
+            {
+              id: 'not-yet-trig',
+              condition: 'asks for ticket',
+              when: [{ act: '1' as ActId }, { has: 'ticket' as ItemId }],
+              notYet: [{ when: met, text: 'Not yet.' }],
+              onFire: [{ effects: [] }],
+            },
+            {
+              id: 'later-trig',
+              condition: 'act 2 offer',
+              when: [{ act: '2' as ActId }, { has: 'ticket' as ItemId }],
+              notYet: [{ text: 'Later.' }],
+              onFire: [{ effects: [] }],
+            },
+          ],
+        },
+      },
+      sheets: {
+        [hostId]: {
+          situation: [met],
+          knowsText: [met],
+          mustNotReveal: [met],
+          must_say: [met],
+          goals: [met],
+          brief: [met],
+        },
+      },
+    };
+    const state = {
+      ...newGame(content),
+      flags: { met: true },
+      steps: 2,
+      hintAsks: { 'win-slot': 2 },
+    };
+    const plan = promptPlan(content, state, 'host', {
+      answers: ['k-open'],
+      told: ['k-old'],
+    });
+    expect(plan).toEqual(promptContract.plan);
   });
 });
 

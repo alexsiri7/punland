@@ -344,6 +344,28 @@ def _history_entries(conv: Conversation) -> list[HistoryEntry]:
     ]
 
 
+SHEET_CONDITION_LISTS: tuple[tuple[str, str], ...] = (
+    ("situation", "situation"),
+    ("knowsText", "knows_text"),
+    ("mustNotReveal", "must_not_reveal"),
+    ("must_say", "must_say"),
+    ("goals", "goals"),
+    ("brief", "brief"),
+)
+
+UNKNOWN_ID_KEYS: tuple[str, ...] = (
+    "says",
+    *(plan_key for plan_key, _ in SHEET_CONDITION_LISTS),
+    "answers",
+    "told",
+    "triggers",
+    "trigger_not_yet",
+    "hints",
+    "deals",
+    "deal_not_yet",
+)
+
+
 def unknown_ids(
     state: GameFacts | None,
     character: Character,
@@ -362,14 +384,8 @@ def unknown_ids(
             unknown[key] = bad
 
     _check("says", plan.says, {condition_id(s.when) for s in says if s.when})
-    for list_name, entries in (
-        ("situation", character.situation),
-        ("knowsText", character.knows_text),
-        ("mustNotReveal", character.must_not_reveal),
-        ("must_say", character.must_say),
-        ("goals", character.goals),
-        ("brief", character.brief),
-    ):
+    for list_name, sheet_attr in SHEET_CONDITION_LISTS:
+        entries = getattr(character, sheet_attr)
         _check(
             list_name, getattr(plan, list_name), {condition_id(e.when) for e in entries if e.when}
         )
@@ -463,6 +479,12 @@ async def _load_turn_context(
         raise HTTPException(status_code=404, detail="unknown character")
     bad = unknown_ids(body.state, character, world_says, game_hints)
     if bad:
+        log.warning(
+            "unknown prompt plan id(s) for %s/%s: %s",
+            game,
+            character.id,
+            json.dumps(bad, separators=(",", ":"), sort_keys=True),
+        )
         raise HTTPException(
             status_code=400,
             detail={"message": "unknown prompt plan id(s)", "unknown": bad},

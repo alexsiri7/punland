@@ -16,9 +16,11 @@ import {
   isValidSongScore,
   type MemorySongPick,
   type PromptPlan,
+  SHEET_CONDITION_LISTS,
   type StoryAsk,
   MOODS,
   type SongPick,
+  type TriggerPlan,
   type WeekDirectorInput,
   type WeekDirectorProposal,
 } from '../domain';
@@ -191,19 +193,21 @@ function noTurn(reason: FallbackReason): DialogueTurn {
   return { line: '', options: [], ended: true, reason };
 }
 
-const PLAN_STRING_LISTS = [
-  'says',
-  'situation',
-  'knowsText',
-  'mustNotReveal',
-  'must_say',
-  'goals',
-  'brief',
-  'answers',
-  'told',
+const PLAN_STRING_LISTS = ['says', ...SHEET_CONDITION_LISTS, 'answers', 'told'] as const;
+
+/** Wire keys returned in HTTP 400 `detail.unknown` (shared with `punland_api.dialogue.UNKNOWN_ID_KEYS`). */
+export const UNKNOWN_ID_KEYS = [
+  ...PLAN_STRING_LISTS,
+  'triggers',
+  'trigger_not_yet',
+  'hints',
+  'deals',
+  'deal_not_yet',
 ] as const;
 
-type UnknownMap = Readonly<Record<string, readonly string[]>>;
+type UnknownIdKey = (typeof UNKNOWN_ID_KEYS)[number];
+const UNKNOWN_ID_KEY_SET: ReadonlySet<string> = new Set(UNKNOWN_ID_KEYS);
+type UnknownMap = Partial<Record<UnknownIdKey, readonly string[]>>;
 
 async function readUnknownIds(res: Response): Promise<UnknownMap | null> {
   try {
@@ -211,11 +215,16 @@ async function readUnknownIds(res: Response): Promise<UnknownMap | null> {
     if (!isObject(payload) || !isObject(payload.detail) || !isObject(payload.detail.unknown)) return null;
     const raw = payload.detail.unknown;
     if (Array.isArray(raw)) return null;
-    const out: Record<string, string[]> = {};
+    const out: Partial<Record<UnknownIdKey, string[]>> = {};
     let any = false;
     for (const [key, value] of Object.entries(raw)) {
-      if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) {
-        out[key] = value;
+      if (
+        UNKNOWN_ID_KEY_SET.has(key) &&
+        Array.isArray(value) &&
+        value.length > 0 &&
+        value.every((v) => typeof v === 'string')
+      ) {
+        out[key as UnknownIdKey] = value;
         any = true;
       }
     }
@@ -246,13 +255,26 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
     if (copy.triggers?.length && (unknown.triggers?.length || unknown.trigger_not_yet?.length)) {
       const badTriggers = new Set(unknown.triggers ?? []);
       const badNotYet = new Set(unknown.trigger_not_yet ?? []);
-      const filtered = copy.triggers.filter(
-        (t) =>
-          !badTriggers.has(t.id) &&
-          !(t.not_yet !== undefined && (badNotYet.has(t.not_yet) || badNotYet.has(`${t.id}:${t.not_yet}`))),
-      );
-      if (filtered.length !== copy.triggers.length) {
-        copy.triggers = filtered;
+      const updated: TriggerPlan[] = [];
+      let triggersChanged = false;
+      for (const trigger of copy.triggers) {
+        if (badTriggers.has(trigger.id)) {
+          triggersChanged = true;
+          continue;
+        }
+        if (
+          trigger.not_yet !== undefined &&
+          (badNotYet.has(trigger.not_yet) || badNotYet.has(`${trigger.id}:${trigger.not_yet}`))
+        ) {
+          const { not_yet: _, ...rest } = trigger;
+          updated.push(rest);
+          triggersChanged = true;
+          continue;
+        }
+        updated.push(trigger);
+      }
+      if (triggersChanged) {
+        copy.triggers = updated;
         changed = true;
       }
     }
@@ -283,9 +305,10 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
     const badDealNotYet = new Set(unknown.deal_not_yet ?? []);
     const current = facts.deals[character]!;
     const updated: DealFact[] = [];
+    let dealsChanged = false;
     for (const deal of current) {
       if (badDeals.has(deal.id)) {
-        changed = true;
+        dealsChanged = true;
         continue;
       }
       if (
@@ -294,13 +317,14 @@ function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: stri
       ) {
         const { not_yet: _, ...rest } = deal;
         updated.push(rest);
-        changed = true;
+        dealsChanged = true;
         continue;
       }
       updated.push(deal);
     }
-    if (changed) {
+    if (dealsChanged) {
       nextDeals = { ...facts.deals, [character]: updated };
+      changed = true;
     }
   }
 
@@ -346,6 +370,7 @@ export class BackendDialogue {
     if (!unknown) return res;
     const stripped = stripUnknownIds(facts, unknown, character);
     if (!stripped) return res;
+    console.warn('Retrying request after stripping unknown prompt plan ids:', unknown);
     return send(stripped);
   }
 

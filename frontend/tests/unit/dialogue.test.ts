@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { GameSession } from '../../src/app/session';
+import { readContent } from '../../src/content';
+import { conditionId, type GameFacts, type KnowledgeId, newGame } from '../../src/domain';
+import { createDialoguePanel } from '../../src/presentation/ui/dialogue';
 import { BackendDialogue } from '../../src/services/dialogue';
+import promptContract from '../fixtures/prompt-contract.json';
+import { files } from './fixtures/content';
 
 const turn = { line: 'Evening.', options: [{ text: 'Hi.' }], ended: false };
 
@@ -150,7 +156,8 @@ describe('BackendDialogue', () => {
     expect(result).toEqual(turn);
   });
 
-  it('retries once without unknown ids on a 400 with detail.unknown, and gives offline on a second 400', async () => {
+  it('retries once without unknown ids on a 400 with detail.unknown, keeping triggers with stale not_yet outstanding, and gives offline on a second 400', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const baseFacts = {
       carrying: [],
       picked_up: [],
@@ -175,6 +182,13 @@ describe('BackendDialogue', () => {
       plan: {
         says: ['aaaaaaaa', 'bbbbbbbb'],
         situation: ['11111111', '22222222'],
+        knowsText: ['33333333', '44444444'],
+        mustNotReveal: ['55555555', '66666666'],
+        must_say: ['77777777', '88888888'],
+        goals: ['99999999', '10101010'],
+        brief: ['12121212', '13131313'],
+        answers: ['keep-ans', 'bad-ans'],
+        told: ['keep-told', 'bad-told'],
         triggers: [
           { id: 'keep-me', state: 'open' as const },
           { id: 'old-trig', state: 'open' as const },
@@ -186,6 +200,24 @@ describe('BackendDialogue', () => {
         ],
       },
     };
+    const unknownPayload: Record<string, string[]> = {
+      says: ['bbbbbbbb'],
+      situation: ['22222222'],
+      knowsText: ['44444444'],
+      mustNotReveal: ['66666666'],
+      must_say: ['88888888'],
+      goals: ['10101010'],
+      brief: ['13131313'],
+      answers: ['bad-ans'],
+      told: ['bad-told'],
+      triggers: ['old-trig'],
+      trigger_not_yet: ['stale-ny:cafebabe'],
+      hints: ['goal-b:3'],
+      deals: ['gone-deal'],
+      deal_not_yet: ['vouch:deadbeef'],
+    };
+    expect(Object.keys(unknownPayload)).toEqual(promptContract.unknown_id_keys);
+
     const bodies: Record<string, unknown>[] = [];
     const dialogue = new BackendDialogue({
       game: null,
@@ -198,15 +230,7 @@ describe('BackendDialogue', () => {
             JSON.stringify({
               detail: {
                 message: 'unknown ids',
-                unknown: {
-                  says: ['bbbbbbbb'],
-                  situation: ['22222222'],
-                  triggers: ['old-trig'],
-                  trigger_not_yet: ['stale-ny:cafebabe'],
-                  hints: ['goal-b:3'],
-                  deals: ['gone-deal'],
-                  deal_not_yet: ['vouch:deadbeef'],
-                },
+                unknown: unknownPayload,
               },
             }),
             { status: 400 },
@@ -217,15 +241,27 @@ describe('BackendDialogue', () => {
     });
     expect(await dialogue.turn('bartender', 'Hi.', [], baseFacts)).toEqual(turn);
     expect(bodies).toHaveLength(2);
+    expect(warn).toHaveBeenCalledTimes(1);
     expect(bodies[1]?.state).toMatchObject({
       deals: { bartender: [{ id: 'vouch', state: 'stated' }] },
       plan: {
         says: ['aaaaaaaa'],
         situation: ['11111111'],
-        triggers: [{ id: 'keep-me', state: 'open' }],
+        knowsText: ['33333333'],
+        mustNotReveal: ['55555555'],
+        must_say: ['77777777'],
+        goals: ['99999999'],
+        brief: ['12121212'],
+        answers: ['keep-ans'],
+        told: ['keep-told'],
+        triggers: [
+          { id: 'keep-me', state: 'open' },
+          { id: 'stale-ny', state: 'notYet' },
+        ],
         hints: [{ id: 'goal-a', step: 0 }],
       },
     });
+    expect((bodies[1]?.state as GameFacts).plan?.triggers?.[1]).not.toHaveProperty('not_yet');
 
     // A second 400 stops after one retry and returns offline.
     let attempts = 0;
@@ -267,9 +303,101 @@ describe('BackendDialogue', () => {
       reason: 'offline',
     });
     expect(plainAttempts).toBe(1);
+    warn.mockRestore();
+  });
+
+  it('sends the compiled prompt plan with holding condition ids, answers and told from a live session turn', async () => {
+    const json = structuredClone(files) as Record<string, any>;
+    const bartender = (json['content/characters.json'].characters as any[]).find(
+      (c) => c.id === 'bartender',
+    );
+    bartender.knows = ['k-open', 'k-told'];
+    bartender.triggers = [
+      {
+        id: 'serve-drink',
+        condition: 'the cat asks for a drink',
+        when: [{ flag: 'ready' }],
+        onFire: [{ effects: [] }],
+      },
+    ];
+    json['content/says.json'] = {
+      says: [{ when: [{ flag: 'news' }], text: 'Big news in town.' }],
+    };
+    json['content/knowledge.json'] = {
+      questions: [
+        { id: 'q-open', text: 'Where is the gig?', opensWhen: [{ flag: 'ready' }] },
+        { id: 'q-told', text: 'Who runs the pub?', opensWhen: [{ flag: 'ready' }] },
+      ],
+      knowledge: [
+        {
+          id: 'k-open',
+          answers: ['q-open'],
+          fact: 'The gig is on Friday.',
+          line: 'Friday night.',
+        },
+        {
+          id: 'k-told',
+          answers: ['q-told'],
+          fact: 'The bartender runs the pub.',
+          line: 'I run the place.',
+        },
+      ],
+    };
+    json['content/sheets.json'] = {
+      bartender: {
+        situation: [[{ flag: 'ready' }], [{ flag: 'nope' }]],
+        brief: [[{ flag: 'ready' }]],
+      },
+    };
+    const loaded = readContent(json);
+    if (!loaded.content) throw new Error(loaded.issues.map((p) => p.message).join('; '));
+    const wiredContent = loaded.content;
+
+    const pub = wiredContent.rooms.pub!;
+    const spot = pub.hotspots.find((h) => 'entity' in h.target && h.target.entity === 'bartender')!;
+    const session = new GameSession(
+      wiredContent,
+      {
+        ...newGame(wiredContent),
+        room: 'pub',
+        at: { ...spot.walkTo },
+        flags: { news: true, ready: true },
+        known: ['k-told' as KnowledgeId],
+      },
+      { save: async () => {} },
+    );
+    const received: (GameFacts | undefined)[] = [];
+    const panel = createDialoguePanel(
+      document,
+      session,
+      {
+        turn: async (_character, _reply, _carrying, facts) => {
+          received.push(facts);
+          return turn;
+        },
+      },
+      { left: () => {} },
+    );
+    document.body.append(panel.element);
+    try {
+      session.dispatch({ type: 'activate', hotspot: spot.id });
+      session.dispatch({ type: 'tick', dtMs: 5000 });
+      await vi.waitFor(() => expect(received).toHaveLength(1));
+      expect(received[0]?.plan).toEqual({
+        says: [conditionId([{ flag: 'news' }])],
+        situation: [conditionId([{ flag: 'ready' }])],
+        brief: [conditionId([{ flag: 'ready' }])],
+        triggers: [{ id: 'serve-drink', state: 'open' }],
+        answers: ['k-open'],
+        told: ['k-told'],
+      });
+    } finally {
+      panel.element.remove();
+    }
   });
 
   it('retries directWeek once without unknown says ids on a 400', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const facts = {
       carrying: [],
       picked_up: [],
@@ -318,6 +446,8 @@ describe('BackendDialogue', () => {
     );
     expect(res).toEqual({ moves: [], news: ['Quiet week.'] });
     expect(bodies).toHaveLength(2);
+    expect(warn).toHaveBeenCalledTimes(1);
     expect((bodies[1]?.state as { plan: { says: string[] } }).plan.says).toEqual(['aaaaaaaa']);
+    warn.mockRestore();
   });
 });

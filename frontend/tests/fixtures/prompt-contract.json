@@ -1,0 +1,38 @@
+{
+  "unknown_id_keys": [
+    "says",
+    "situation",
+    "knowsText",
+    "mustNotReveal",
+    "must_say",
+    "goals",
+    "brief",
+    "answers",
+    "told",
+    "triggers",
+    "trigger_not_yet",
+    "hints",
+    "deals",
+    "deal_not_yet"
+  ],
+  "plan": {
+    "says": ["6002483b"],
+    "situation": ["6002483b"],
+    "knowsText": ["6002483b"],
+    "mustNotReveal": ["6002483b"],
+    "must_say": ["6002483b"],
+    "goals": ["6002483b"],
+    "brief": ["6002483b"],
+    "triggers": [
+      { "id": "open-trig", "state": "open" },
+      { "id": "not-yet-trig", "state": "notYet", "not_yet": "6002483b" },
+      { "id": "later-trig", "state": "later" }
+    ],
+    "answers": ["k-open"],
+    "told": ["k-old"],
+    "hints": [
+      { "id": "win-slot", "step": 1 },
+      { "id": "get-vouch", "step": 0, "deal": "host/vouch" }
+    ]
+  }
+}

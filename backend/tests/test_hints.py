@@ -421,3 +421,33 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         frozenset({"bartender"}),
     )
     assert attached["bartender"].gives_hints is True
+
+
+def test_deal_hint_id_longer_than_64_characters_validates_and_unlocks() -> None:
+    owner_id = "character-with-a-fairly-long-identifier-name"
+    deal_id = "deal-with-a-fairly-long-identifier-name-without-reaches"
+    deal_key = f"{owner_id}/{deal_id}"
+    assert len(deal_key) > 64
+    deal = Deal(
+        id=deal_id,
+        asks="bring the rare vinyl record",
+        line="Thanks for the vinyl.",
+        hints=(HintStep(after_steps=1, text="Check the crate behind the counter."),),
+    )
+    owner = Character(
+        id=owner_id,
+        name="Vinyl Collector",
+        sheet="You collect rare records.",
+        canned="Busy.",
+        gives_hints=True,
+        deals=(deal,),
+    )
+    facts = GameFacts.model_validate(
+        {
+            "plan": {"hints": [{"id": deal_key, "step": 0, "deal": deal_key}]},
+        }
+    )
+    hits = unlocked_hints(owner, facts, collect_hints((), {owner_id: owner}))
+    assert len(hits) == 1
+    assert hits[0][0].id == deal_key
+    assert hits[0][2].text == "Check the crate behind the counter."

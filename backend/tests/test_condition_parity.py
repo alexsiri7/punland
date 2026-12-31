@@ -8,20 +8,31 @@ rendered lines follow the plan sent by the engine.
 """
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from plans import with_plan
 
-from punland_api.characters import character_from
+from punland_api.characters import Deal, HintLadder, HintStep, character_from
 from punland_api.conversation import Conversation, canned, prepare
+from punland_api.dialogue import UNKNOWN_ID_KEYS, unknown_ids
 from punland_api.eligibility import answers, offered_triggers
-from punland_api.facts import GameFacts, PromptPlan, check_condition, condition_id
+from punland_api.facts import (
+    DealFact,
+    GameFacts,
+    HintPlan,
+    PromptPlan,
+    TriggerPlan,
+    check_condition,
+    condition_id,
+)
 
 FIXTURES = Path(__file__).parents[2] / "frontend/tests/fixtures"
 CONDITION_ID_CASES = json.loads((FIXTURES / "condition-ids.json").read_text(encoding="utf-8"))
 CONDITION_CASES = json.loads((FIXTURES / "conditions.json").read_text(encoding="utf-8"))
 ANSWER_CASES = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"))
+PROMPT_CONTRACT = json.loads((FIXTURES / "prompt-contract.json").read_text(encoding="utf-8"))
 
 
 # Requirement: The prompt from the NPC model (#547). Condition ids agree byte-for-byte with TS.
@@ -32,6 +43,73 @@ ANSWER_CASES = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"
 )
 def test_condition_id_matches_engine(case: dict) -> None:
     assert condition_id(case["when"]) == case["id"]
+
+
+def test_prompt_contract_schema_and_unknown_keys_match_engine() -> None:
+    # Shared wire contract (frontend/tests/fixtures/prompt-contract.json): binds every PromptPlan
+    # field (including must_say and hints[].deal) and every detail.unknown key across TS and Python.
+    raw_plan = PROMPT_CONTRACT["plan"]
+    assert set(raw_plan.keys()) == set(PromptPlan.model_fields.keys())
+    plan = PromptPlan.model_validate(raw_plan, extra="forbid")
+    for raw_trigger in raw_plan["triggers"]:
+        TriggerPlan.model_validate(raw_trigger, extra="forbid")
+    for raw_hint in raw_plan["hints"]:
+        HintPlan.model_validate(raw_hint, extra="forbid")
+    assert plan.must_say
+    assert any(h.deal is not None for h in plan.hints)
+
+    assert list(UNKNOWN_ID_KEYS) == PROMPT_CONTRACT["unknown_id_keys"]
+    sheet = character_from(
+        {
+            "name": "Host",
+            "sheet": "You are the host.",
+            "canned": "Busy.",
+            "triggers": [{"id": "known-trig", "condition": "asks"}],
+        },
+        "host",
+        "host.json",
+    )
+    sheet = replace(
+        sheet,
+        deals=(
+            Deal(
+                id="known-deal",
+                asks="a ticket",
+                line="Here.",
+            ),
+        ),
+    )
+    bad_state = GameFacts(
+        plan=PromptPlan(
+            says=["deadbeef"],
+            situation=["deadbeef"],
+            knowsText=["deadbeef"],
+            mustNotReveal=["deadbeef"],
+            must_say=["deadbeef"],
+            goals=["deadbeef"],
+            brief=["deadbeef"],
+            answers=["bad-k"],
+            told=["bad-k"],
+            triggers=[
+                TriggerPlan(id="bad-trig", state="open"),
+                TriggerPlan(id="known-trig", state="notYet", not_yet="deadbeef"),
+            ],
+            hints=[HintPlan(id="bad-goal", step=0)],
+        ),
+        deals={
+            "host": [
+                DealFact(id="bad-deal", state="stated"),
+                DealFact(id="known-deal", state="stated", not_yet="deadbeef"),
+            ]
+        },
+    )
+    got = unknown_ids(
+        bad_state,
+        sheet,
+        (),
+        (HintLadder(id="other", name="Other", steps=(HintStep(after_steps=1, text="Tip."),)),),
+    )
+    assert set(got.keys()) == set(PROMPT_CONTRACT["unknown_id_keys"])
 
 
 # Requirement: What the character knows now. `check_condition` accepts every valid condition

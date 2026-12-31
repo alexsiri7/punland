@@ -156,7 +156,8 @@ class TriggerPlan(BaseModel):
 class HintPlan(BaseModel):
     """Engine-unlocked hint ladder step (`domain/prompt.ts`, #547)."""
 
-    id: Id
+    # Goal id (<=64) or `<character>/<deal>` when a deal has no `reaches` (<=130, `hints.ts`).
+    id: Annotated[str, Field(max_length=130)]
     step: int = Field(ge=0)
     deal: Annotated[str, Field(max_length=130)] | None = None
 
