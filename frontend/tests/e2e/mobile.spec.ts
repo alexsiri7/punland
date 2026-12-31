@@ -291,7 +291,7 @@ test('Opening the map with a tap', async ({ page }) => {
   await holdItem(page, content.mapItem, 'tap');
   await expect(page.locator('.inventory-held')).toBeVisible();
   await tapHotspot(page, content.cop);
-  await expect(game(page)).toHaveAttribute('data-say', nodeLine('cop-act1', 'has-map-mark'), { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', nodeLine('cop-act1', 'map-hold-it-flat'), { timeout: 15_000 });
   await finishMarking(page);
   await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });

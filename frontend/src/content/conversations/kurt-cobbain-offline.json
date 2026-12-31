@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-kurt-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-acts1-2"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-acts1-2",
       "type": "branch",
       "if": [
         {
@@ -37,32 +37,32 @@
           }
         }
       ],
-      "then": "act1-2-kurt-open",
-      "else": "act3-kurt-cleared-open"
+      "then": "acts1-2-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-2-kurt-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "Whatever. Never mind. Unless you actually mean it.",
-      "next": "act1-2-kurt-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-kurt-t1",
+      "id": "acts1-2-why-coach-station",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "I like watching coaches leave. Doesn't matter where they're going. Not that I care.",
-      "next": "act1-2-kurt-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-kurt-t2",
+      "id": "acts1-2-music-taste",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "Anything that wasn't written for a yoghurt advert. Which rules out half this town.",
-      "next": "act1-2-kurt-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-kurt-deal-join-fx",
+      "id": "acts1-2-join-band",
       "type": "action",
       "effects": [
         {
@@ -72,7 +72,7 @@
       "next": null
     },
     {
-      "id": "act1-2-kurt-deal-switch-inst",
+      "id": "acts1-2-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -82,20 +82,20 @@
       "next": null
     },
     {
-      "id": "act1-2-kurt-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Why do you hang out at the coach station?",
-          "next": "act1-2-kurt-t1"
+          "next": "acts1-2-why-coach-station"
         },
         {
           "text": "What kind of music do you like?",
-          "next": "act1-2-kurt-t2"
+          "next": "acts1-2-music-taste"
         },
         {
           "text": "Join my band?",
-          "next": "act1-2-kurt-deal-join-fx",
+          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -139,7 +139,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act1-2-kurt-deal-switch-inst",
+          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -159,21 +159,21 @@
       ]
     },
     {
-      "id": "act3-kurt-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "A reporter. Whatever. If you're writing about Bark Anthony, don't quote me.",
-      "next": "act3-kurt-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-kurt-felix-t1",
+      "id": "disguised-bark-songs",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "Over-produced feelings. Totally fake. Nobody ever sees him write a word \u2014 whatever.",
-      "next": "act3-kurt-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-kurt-felix-deal-join-fx",
+      "id": "disguised-join-band",
       "type": "action",
       "effects": [
         {
@@ -183,7 +183,7 @@
       "next": null
     },
     {
-      "id": "act3-kurt-felix-deal-switch-",
+      "id": "disguised-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -193,16 +193,16 @@
       "next": null
     },
     {
-      "id": "act3-kurt-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you think of Bark's new songs?",
-          "next": "act3-kurt-felix-t1"
+          "next": "disguised-bark-songs"
         },
         {
           "text": "Join my band?",
-          "next": "act3-kurt-felix-deal-join-fx",
+          "next": "disguised-join-band",
           "when": [
             {
               "act": "2"
@@ -246,7 +246,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-kurt-felix-deal-switch-",
+          "next": "disguised-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -266,21 +266,21 @@
       ]
     },
     {
-      "id": "act3-kurt-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "Never bought Bark's feelings songs anyway. Whatever. Go play your set.",
-      "next": "act3-kurt-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-kurt-cleared-t1",
+      "id": "cleared-glad-youre-here",
       "type": "line",
       "speaker": "kurt-cobbain",
       "text": "I'm just standing near the stage. Not that I care.",
-      "next": "act3-kurt-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-kurt-cleared-deal-join-",
+      "id": "cleared-join-band",
       "type": "action",
       "effects": [
         {
@@ -290,7 +290,7 @@
       "next": null
     },
     {
-      "id": "act3-kurt-cleared-deal-switc",
+      "id": "cleared-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -300,16 +300,16 @@
       "next": null
     },
     {
-      "id": "act3-kurt-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Glad you're here, Kurt.",
-          "next": "act3-kurt-cleared-t1"
+          "next": "cleared-glad-youre-here"
         },
         {
           "text": "Join my band?",
-          "next": "act3-kurt-cleared-deal-join-",
+          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -353,7 +353,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-kurt-cleared-deal-switc",
+          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"

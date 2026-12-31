@@ -42,29 +42,29 @@ describe("Gordon's chat", () => {
 
   it('gives the job brief, the recipe card and the shopping money as the cat asks for a job', () => {
     const parents = ['become-star', 'play-crows', 'convince-russell', 'convince-edgar', 'convince-sheryl', 'fix-guitar', 'get-job', 'do-chores', 'cook-for-chef'];
-    const asked = play(inRoom('kitchen', { addedGoals: parents }), [activate('gordon-ram-sey'), ...picks(['g-brief-1'])]).state;
+    const asked = play(inRoom('kitchen', { addedGoals: parents }), [activate('gordon-ram-sey'), ...picks(['job-can-you-cook'])]).state;
     const state = throughSingles(content, asked, (from, step) => play(from, [step]).state);
     expect(state.flags['chef-briefed']).toBe(true);
     expect(state.known).toContain('gordon-wants-omelette');
     expect(state.inventory.carried).toEqual(expect.arrayContaining(['recipe-card', 'ingredient-money']));
-    expect(nextsNow(content, state)).toContain('g-ing');
-    expect(nextsNow(content, state)).not.toContain('g-brief-1');
+    expect(nextsNow(content, state)).toContain('where-to-get-ingredients');
+    expect(nextsNow(content, state)).not.toContain('job-can-you-cook');
   });
 
   it('sends the omelette in the pan back for a plate', () => {
     const { state } = play(cooking(['omelette-pan']), [
       activate('gordon-ram-sey'),
-      ...picks(['g-pan-return-1']),
+      ...picks(['no-plate-what-is-it-in']),
     ]);
     expect(state.flags['gordon-demanded-plate']).toBe(true);
     expect(state.goals).not.toContain('cook-for-chef');
     expect(state.choosing).toBeFalsy();
   });
 
-  it.each(['g-plate-5a', 'g-plate-5b'])('takes the plated omelette once the whole chat is said (by %s), and does not open again after the cutscene', (reply) => {
+  it.each(['its-the-steam', 'having-a-moment'])('takes the plated omelette once the whole chat is said (by %s), and does not open again after the cutscene', (reply) => {
     const { state, events } = play(cooking(['herb-omelette']), [
       activate('gordon-ram-sey'),
-      ...picks(['g-plate-1', reply]),
+      ...picks(['tasting-quiet', reply]),
     ]);
     expect(state.goals).toContain('cook-for-chef');
     expect(state.inventory.carried).not.toContain('herb-omelette');
@@ -81,19 +81,19 @@ describe("the crows' chat", () => {
     const { state } = play(inRoom('pub', {}), [activate(crow), ...picks(ACT1_REPLIES.crowsRules)]);
     expect(state.flags['crows-explained']).toBe(true);
     expect(state.goals).toContain('meet-crows');
-    expect(nextsNow(content, state)).toEqual(expect.arrayContaining(['reqs-1']));
+    expect(nextsNow(content, state)).toEqual(expect.arrayContaining(['needs-working-guitar']));
   });
 
   it.each(['sheryl-caw', 'second-crow', 'third-crow'])("tells all three crows' conditions from %s, then only repeats them, until all three are met", (crow) => {
     const explained = inRoom('pub', { flags: { ...newGame(content).flags, 'crows-explained': true } });
     const { state } = play(explained, [activate(crow), ...picks(ACT1_REPLIES.crowsNeeds)]);
     expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
-    expect(nextsNow(content, state)).toContain('recap-1');
-    expect(nextsNow(content, state)).not.toContain('reqs-1');
-    const recapped = play(state, picks(['recap-1'])).state;
+    expect(nextsNow(content, state)).toContain('recap-guitar');
+    expect(nextsNow(content, state)).not.toContain('needs-working-guitar');
+    const recapped = play(state, picks(['recap-guitar'])).state;
     expect(recapped.choosing).toEqual(state.choosing);
     // All three met: nothing left to ask them again.
     const met = play({ ...recapped, goals: [...recapped.goals, 'working-guitar', 'own-song', 'lives-here'] }, picks([null])).state;
-    expect(nextsNow(content, play(met, [activate(crow)]).state)).not.toContain('recap-1');
+    expect(nextsNow(content, play(met, [activate(crow)]).state)).not.toContain('recap-guitar');
   });
 });

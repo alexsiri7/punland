@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-mariah-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-acts1-2"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-acts1-2",
       "type": "branch",
       "if": [
         {
@@ -37,32 +37,32 @@
           }
         }
       ],
-      "then": "act1-2-mariah-open",
-      "else": "act3-mariah-cleared-open"
+      "then": "acts1-2-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-2-mariah-open",
+      "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "Darling, if you're going to stand near me, do it from my good side. Which is both, obviously.",
-      "next": "act1-2-mariah-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-mariah-t1",
+      "id": "acts1-2-high-notes",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "Pure breeding, darling, and five octaves of root-vegetable discipline. Only bats and true stars can hear the top one.",
-      "next": "act1-2-mariah-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-mariah-t2",
+      "id": "acts1-2-other-musicians",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "I don't know them, darling. And frankly, they're lucky I pretend not to.",
-      "next": "act1-2-mariah-hub"
+      "next": "acts1-2-questions"
     },
     {
-      "id": "act1-2-mariah-deal-join-fx",
+      "id": "acts1-2-join-band",
       "type": "action",
       "effects": [
         {
@@ -72,7 +72,7 @@
       "next": null
     },
     {
-      "id": "act1-2-mariah-deal-switch-in",
+      "id": "acts1-2-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -82,20 +82,20 @@
       "next": null
     },
     {
-      "id": "act1-2-mariah-hub",
+      "id": "acts1-2-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do you hit those high notes?",
-          "next": "act1-2-mariah-t1"
+          "next": "acts1-2-high-notes"
         },
         {
           "text": "Do you know the other musicians in town?",
-          "next": "act1-2-mariah-t2"
+          "next": "acts1-2-other-musicians"
         },
         {
           "text": "Join my band?",
-          "next": "act1-2-mariah-deal-join-fx",
+          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -134,7 +134,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act1-2-mariah-deal-switch-in",
+          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -154,21 +154,21 @@
       ]
     },
     {
-      "id": "act3-mariah-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "The Punland Echo? Make sure you spell Carrot with two R's, darling \u2014 and don't ask me about that dog.",
-      "next": "act3-mariah-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-mariah-felix-t1",
+      "id": "disguised-bark-songs",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "Suspiciously sensitive for a dog who couldn't stay in key last winter. Nobody's ever seen him write a note, darling.",
-      "next": "act3-mariah-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-mariah-felix-deal-join-",
+      "id": "disguised-join-band",
       "type": "action",
       "effects": [
         {
@@ -178,7 +178,7 @@
       "next": null
     },
     {
-      "id": "act3-mariah-felix-deal-switc",
+      "id": "disguised-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -188,16 +188,16 @@
       "next": null
     },
     {
-      "id": "act3-mariah-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you make of Bark Anthony's new songs?",
-          "next": "act3-mariah-felix-t1"
+          "next": "disguised-bark-songs"
         },
         {
           "text": "Join my band?",
-          "next": "act3-mariah-felix-deal-join-",
+          "next": "disguised-join-band",
           "when": [
             {
               "act": "2"
@@ -236,7 +236,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-mariah-felix-deal-switc",
+          "next": "disguised-switch-instrument",
           "when": [
             {
               "act": "2"
@@ -256,21 +256,21 @@
       ]
     },
     {
-      "id": "act3-mariah-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "I always knew that dog couldn't hit a high note honestly, darling. Go take your stage back.",
-      "next": "act3-mariah-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-mariah-cleared-t1",
+      "id": "cleared-thanks",
       "type": "line",
       "speaker": "mariah-carrot",
       "text": "Don't thank me, darling \u2014 just stay in key.",
-      "next": "act3-mariah-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-mariah-cleared-deal-joi",
+      "id": "cleared-join-band",
       "type": "action",
       "effects": [
         {
@@ -280,7 +280,7 @@
       "next": null
     },
     {
-      "id": "act3-mariah-cleared-deal-swi",
+      "id": "cleared-switch-instrument",
       "type": "action",
       "effects": [
         {
@@ -290,16 +290,16 @@
       "next": null
     },
     {
-      "id": "act3-mariah-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks, Mariah.",
-          "next": "act3-mariah-cleared-t1"
+          "next": "cleared-thanks"
         },
         {
           "text": "Join my band?",
-          "next": "act3-mariah-cleared-deal-joi",
+          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -338,7 +338,7 @@
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "act3-mariah-cleared-deal-swi",
+          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"

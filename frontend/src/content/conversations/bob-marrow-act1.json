@@ -22,7 +22,7 @@
               }
             }
           ],
-          "next": "jam-1"
+          "next": "jam-let-me-hear-it"
         },
         {
           "text": "Excuse me. Could I busk beside you?",
@@ -47,7 +47,7 @@
               ]
             }
           ],
-          "next": "busk-ask"
+          "next": "if-city-hall-unmarked"
         },
         {
           "text": "What's that growing on your head?",
@@ -58,7 +58,7 @@
               }
             }
           ],
-          "next": "herbs-1"
+          "next": "herbs-what-grows"
         },
         {
           "text": "Are you a long-standing citizen?",
@@ -72,7 +72,7 @@
               }
             }
           ],
-          "next": "long-standing-1"
+          "next": "citizen-long-growing"
         },
         {
           "text": "The chef loved those herbs.",
@@ -84,7 +84,7 @@
               "goal": "cook-for-chef"
             }
           ],
-          "next": "after-cooked"
+          "next": "glad-herbs-helped"
         },
         {
           "text": "Good playing with you.",
@@ -93,7 +93,7 @@
               "flag": "busked-with-bob"
             }
           ],
-          "next": "after-jam"
+          "next": "any-time-brother"
         },
         {
           "text": "See you around.",
@@ -102,7 +102,7 @@
       ]
     },
     {
-      "id": "busk-ask",
+      "id": "if-city-hall-unmarked",
       "type": "branch",
       "if": [
         {
@@ -111,88 +111,88 @@
           }
         }
       ],
-      "then": "busk-permit-1",
-      "else": "busk-already-marked"
+      "then": "permit-got-yours",
+      "else": "if-has-permit"
     },
     {
-      "id": "busk-permit-1",
+      "id": "permit-got-yours",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "I'd like that, brother. Got your permit?",
-      "next": "busk-permit-c1"
+      "next": "permit-music-needs-one"
     },
     {
-      "id": "busk-permit-c1",
+      "id": "permit-music-needs-one",
       "type": "line",
       "speaker": "player",
       "text": "I didn't know music needed permission.",
-      "next": "busk-permit-2"
+      "next": "permit-for-the-pavement"
     },
     {
-      "id": "busk-permit-2",
+      "id": "permit-for-the-pavement",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Music doesn't. The pavement does.",
-      "next": "busk-permit-c2"
+      "next": "permit-ask-his-or-mine"
     },
     {
-      "id": "busk-permit-c2",
+      "id": "permit-ask-his-or-mine",
       "type": "choice",
       "options": [
         {
           "text": "Do you have one?",
-          "next": "busk-permit-3"
+          "next": "permit-sitting-on-it"
         },
         {
           "text": "Where do I get my own?",
-          "next": "busk-permit-5"
+          "next": "permit-from-city-hall"
         }
       ]
     },
     {
-      "id": "busk-permit-3",
+      "id": "permit-sitting-on-it",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Oh, yeah. I'm sitting on it.",
-      "next": "busk-permit-c3"
+      "next": "permit-ask-to-see-it"
     },
     {
-      "id": "busk-permit-c3",
+      "id": "permit-ask-to-see-it",
       "type": "choice",
       "options": [
         {
           "text": "Could I see it?",
-          "next": "busk-permit-4"
+          "next": "permit-have-to-get-up"
         },
         {
           "text": "Where do I get my own?",
-          "next": "busk-permit-5"
+          "next": "permit-from-city-hall"
         }
       ]
     },
     {
-      "id": "busk-permit-4",
+      "id": "permit-have-to-get-up",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "I'd have to get up, brother.",
-      "next": "busk-permit-c4"
+      "next": "permit-where-to-get-mine"
     },
     {
-      "id": "busk-permit-c4",
+      "id": "permit-where-to-get-mine",
       "type": "line",
       "speaker": "player",
       "text": "Where do I get my own?",
-      "next": "busk-permit-5"
+      "next": "permit-from-city-hall"
     },
     {
-      "id": "busk-permit-5",
+      "id": "permit-from-city-hall",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "City Hall. Here, pass me your map.",
-      "next": "busk-permit-mark"
+      "next": "mark-city-hall-on-map"
     },
     {
-      "id": "busk-permit-mark",
+      "id": "mark-city-hall-on-map",
       "type": "action",
       "effects": [
         {
@@ -200,54 +200,54 @@
           "to": true
         }
       ],
-      "next": "busk-permit-c5"
+      "next": "permit-little-sun-on-map"
     },
     {
-      "id": "busk-permit-c5",
+      "id": "permit-little-sun-on-map",
       "type": "line",
       "speaker": "player",
       "text": "You drew a little sun on it.",
-      "next": "busk-permit-6"
+      "next": "permit-nice-walk"
     },
     {
-      "id": "busk-permit-6",
+      "id": "permit-nice-walk",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "It's a nice walk.",
-      "next": "busk-guitar-check"
+      "next": "if-has-guitar"
     },
     {
-      "id": "busk-guitar-check",
+      "id": "if-has-guitar",
       "type": "branch",
       "if": [
         {
           "has": "guitar"
         }
       ],
-      "then": "busk-has-guitar",
-      "else": "busk-no-guitar"
+      "then": "bring-permit-back",
+      "else": "needs-guitar-too"
     },
     {
-      "id": "busk-has-guitar",
+      "id": "bring-permit-back",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Bring that permit back and we'll play a tune together.",
       "next": "start"
     },
     {
-      "id": "busk-no-guitar",
+      "id": "needs-guitar-too",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "You'll want a guitar, too. One that works.",
-      "next": "busk-no-guitar-c1"
+      "next": "reply-to-needs-guitar"
     },
     {
-      "id": "busk-no-guitar-c1",
+      "id": "reply-to-needs-guitar",
       "type": "choice",
       "options": [
         {
           "text": "Does it have to work the whole time?",
-          "next": "busk-no-guitar-2"
+          "next": "works-while-you-play"
         },
         {
           "text": "I'll get both.",
@@ -256,65 +256,65 @@
       ]
     },
     {
-      "id": "busk-no-guitar-2",
+      "id": "works-while-you-play",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Mostly while you're playing it.",
       "next": "start"
     },
     {
-      "id": "busk-already-marked",
+      "id": "if-has-permit",
       "type": "branch",
       "if": [
         {
           "has": "busking-permit"
         }
       ],
-      "then": "busk-need-guitar",
-      "else": "busk-still-no-permit"
+      "then": "permit-sorted-needs-guitar",
+      "else": "still-needs-permit"
     },
     {
-      "id": "busk-still-no-permit",
+      "id": "still-needs-permit",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "You still need a busking permit from City Hall, brother.",
       "next": "start"
     },
     {
-      "id": "busk-need-guitar",
+      "id": "permit-sorted-needs-guitar",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Permit's sorted — just bring a guitar that plays.",
       "next": "start"
     },
     {
-      "id": "herbs-1",
+      "id": "herbs-what-grows",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Basil, mostly. Thyme round the back. Bit of mint.",
-      "next": "herbs-learn"
+      "next": "learn-bob-grows-herbs"
     },
     {
-      "id": "herbs-learn",
+      "id": "learn-bob-grows-herbs",
       "type": "action",
       "effects": [
         {
           "learn": "bob-grows-herbs"
         }
       ],
-      "next": "herbs-c1"
+      "next": "herbs-ask-water-or-mint"
     },
     {
-      "id": "herbs-c1",
+      "id": "herbs-ask-water-or-mint",
       "type": "choice",
       "options": [
         {
           "text": "Do you water them?",
-          "next": "herbs-2"
+          "next": "herbs-rain-waters-them"
         },
         {
           "text": "The mint's in your eye.",
-          "next": "herbs-3"
+          "next": "herbs-good-year-for-mint"
         },
         {
           "text": "All natural.",
@@ -323,33 +323,33 @@
       ]
     },
     {
-      "id": "herbs-2",
+      "id": "herbs-rain-waters-them",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "I stand outside. It rains.",
       "next": "start"
     },
     {
-      "id": "herbs-3",
+      "id": "herbs-good-year-for-mint",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Yeah. It's been a good year for mint.",
       "next": "start"
     },
     {
-      "id": "long-standing-1",
+      "id": "citizen-long-growing",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Long-growing, brother. Mostly sideways.",
-      "next": "long-standing-c1"
+      "next": "citizen-ask-always-here"
     },
     {
-      "id": "long-standing-c1",
+      "id": "citizen-ask-always-here",
       "type": "choice",
       "options": [
         {
           "text": "Have you always lived on this street?",
-          "next": "long-standing-2"
+          "next": "citizen-moved-from-drain"
         },
         {
           "text": "Fair enough.",
@@ -358,49 +358,49 @@
       ]
     },
     {
-      "id": "long-standing-2",
+      "id": "citizen-moved-from-drain",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "I started over by that drain. Like it better here, though.",
       "next": "start"
     },
     {
-      "id": "jam-1",
+      "id": "jam-let-me-hear-it",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Look at you! Let me hear it.",
-      "next": "jam-c1"
+      "next": "jam-the-chord-i-know"
     },
     {
-      "id": "jam-c1",
+      "id": "jam-the-chord-i-know",
       "type": "line",
       "speaker": "player",
       "text": "This is the chord I know best.",
-      "next": "jam-2"
+      "next": "jam-stay-on-that"
     },
     {
-      "id": "jam-2",
+      "id": "jam-stay-on-that",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Oh, that's lovely. Stay on that till it feels like another one.",
-      "next": "jam-c2"
+      "next": "jam-played-a-wrong-one"
     },
     {
-      "id": "jam-c2",
+      "id": "jam-played-a-wrong-one",
       "type": "line",
       "speaker": "player",
       "text": "I played a wrong one.",
-      "next": "jam-3"
+      "next": "jam-real-nice"
     },
     {
-      "id": "jam-3",
+      "id": "jam-real-nice",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "You played it like you meant it. That was real nice, brother.",
-      "next": "jam-effects"
+      "next": "play-the-jam"
     },
     {
-      "id": "jam-effects",
+      "id": "play-the-jam",
       "type": "action",
       "effects": [
         {
@@ -457,14 +457,14 @@
       "next": null
     },
     {
-      "id": "after-cooked",
+      "id": "glad-herbs-helped",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Glad they helped, brother.",
       "next": "start"
     },
     {
-      "id": "after-jam",
+      "id": "any-time-brother",
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Any time, brother.",

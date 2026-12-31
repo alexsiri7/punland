@@ -19,11 +19,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-fox-felix-open",
-      "else": "stage-if-2"
+      "then": "disguised-greeting",
+      "else": "if-dry-chips"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-dry-chips",
       "type": "branch",
       "if": [
         {
@@ -35,11 +35,11 @@
           }
         }
       ],
-      "then": "act1-dry-chips-open",
-      "else": "stage-if-3"
+      "then": "dry-chips-greeting",
+      "else": "if-after-egg"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-after-egg",
       "type": "branch",
       "if": [
         {
@@ -51,11 +51,11 @@
           "flag": "egg-laid"
         }
       ],
-      "then": "act1-2-after-egg-open",
-      "else": "stage-if-4"
+      "then": "after-egg-greeting",
+      "else": "if-act2"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-act2",
       "type": "branch",
       "if": [
         {
@@ -67,32 +67,32 @@
           }
         }
       ],
-      "then": "act2-fox-open",
-      "else": "act3-fox-cleared-open"
+      "then": "act2-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-dry-chips-open",
+      "id": "dry-chips-greeting",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Dry chips, my friend. A tragedy. They put a NO FOXES sign on the Co-op and now a gentleman can't even buy vinegar.",
-      "next": "act1-dry-chips-hub"
+      "next": "dry-chips-questions"
     },
     {
-      "id": "act1-dry-chips-t1",
+      "id": "dry-chips-citizen",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Long-standing? Only while I'm waiting outside the Co-op for vinegar, my friend. Otherwise I prefer a barstool.",
-      "next": "act1-dry-chips-hub"
+      "next": "dry-chips-questions"
     },
     {
-      "id": "act1-dry-chips-trig-follow-t",
+      "id": "dry-chips-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
-      "next": "act1-dry-chips-trig-follow-t-2"
+      "next": "dry-chips-no-loxes-sign-result"
     },
     {
-      "id": "act1-dry-chips-trig-follow-t-2",
+      "id": "dry-chips-no-loxes-sign-result",
       "type": "action",
       "effects": [
         {
@@ -100,15 +100,15 @@
           "to": true
         }
       ],
-      "next": "act1-dry-chips-hub"
+      "next": "dry-chips-questions"
     },
     {
-      "id": "act1-dry-chips-hub",
+      "id": "dry-chips-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-dry-chips-t1",
+          "next": "dry-chips-citizen",
           "when": [
             {
               "act": "1"
@@ -130,7 +130,7 @@
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "act1-dry-chips-trig-follow-t",
+          "next": "dry-chips-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -165,35 +165,35 @@
       ]
     },
     {
-      "id": "act1-2-after-egg-open",
+      "id": "after-egg-greeting",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Still laughing about that security chick, my friend. One glance at a fox and she laid breakfast on the linoleum. Chips are still dry, though.",
-      "next": "act1-2-after-egg-hub"
+      "next": "after-egg-questions"
     },
     {
-      "id": "act1-2-after-egg-t1",
+      "id": "after-egg-citizen",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Long-standing? Only while I'm waiting outside the Co-op for vinegar, my friend. Otherwise I prefer a barstool.",
-      "next": "act1-2-after-egg-hub"
+      "next": "after-egg-questions"
     },
     {
-      "id": "act1-2-after-egg-t2",
+      "id": "after-egg-vinegar",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Not a drop. They armoured the sign in chrome before I finished chewing.",
-      "next": "act1-2-after-egg-hub"
+      "next": "after-egg-questions"
     },
     {
-      "id": "act1-2-after-egg-trig-follow",
+      "id": "after-egg-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
-      "next": "act1-2-after-egg-trig-follow-2"
+      "next": "after-egg-no-loxes-sign-result"
     },
     {
-      "id": "act1-2-after-egg-trig-follow-2",
+      "id": "after-egg-no-loxes-sign-result",
       "type": "action",
       "effects": [
         {
@@ -201,15 +201,15 @@
           "to": true
         }
       ],
-      "next": "act1-2-after-egg-hub"
+      "next": "after-egg-questions"
     },
     {
-      "id": "act1-2-after-egg-hub",
+      "id": "after-egg-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-2-after-egg-t1",
+          "next": "after-egg-citizen",
           "when": [
             {
               "act": "1"
@@ -231,11 +231,11 @@
         },
         {
           "text": "Did you ever get your vinegar?",
-          "next": "act1-2-after-egg-t2"
+          "next": "after-egg-vinegar"
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "act1-2-after-egg-trig-follow",
+          "next": "after-egg-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -270,28 +270,28 @@
       ]
     },
     {
-      "id": "act2-fox-open",
+      "id": "act2-greeting",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Evening, my friend. Still eating dry chips, still banned from the Co-op. Consistency is a virtue.",
-      "next": "act2-fox-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-fox-t1",
+      "id": "act2-business",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Lively. Half the town's humming your songs, and the other half is pretending they don't.",
-      "next": "act2-fox-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-fox-trig-follow-to-coop",
+      "id": "act2-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
-      "next": "act2-fox-trig-follow-to-coop-2"
+      "next": "act2-no-loxes-sign-result"
     },
     {
-      "id": "act2-fox-trig-follow-to-coop-2",
+      "id": "act2-no-loxes-sign-result",
       "type": "action",
       "effects": [
         {
@@ -299,19 +299,19 @@
           "to": true
         }
       ],
-      "next": "act2-fox-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "act2-fox-hub",
+      "id": "act2-questions",
       "type": "choice",
       "options": [
         {
           "text": "How's business on the High Street?",
-          "next": "act2-fox-t1"
+          "next": "act2-business"
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "act2-fox-trig-follow-to-coop",
+          "next": "act2-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -346,28 +346,28 @@
       ]
     },
     {
-      "id": "act3-fox-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Punland Echo? Sly move interviewing the street-level locals, friend. Mind the chips.",
-      "next": "act3-fox-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-fox-felix-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Spends like a lottery winner, writes like somebody else. That's off the record, friend.",
-      "next": "act3-fox-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-fox-felix-trig-follow-t",
+      "id": "disguised-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
-      "next": "act3-fox-felix-trig-follow-t-2"
+      "next": "disguised-no-loxes-sign-result"
     },
     {
-      "id": "act3-fox-felix-trig-follow-t-2",
+      "id": "disguised-no-loxes-sign-result",
       "type": "action",
       "effects": [
         {
@@ -375,19 +375,19 @@
           "to": true
         }
       ],
-      "next": "act3-fox-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-fox-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "Heard any gossip about Bark Anthony?",
-          "next": "act3-fox-felix-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "act3-fox-felix-trig-follow-t",
+          "next": "disguised-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -422,28 +422,28 @@
       ]
     },
     {
-      "id": "act3-fox-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "Knew it was you under those glasses the whole time, my friend. ...Alright, no I didn't. Good show tonight!",
-      "next": "act3-fox-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-fox-cleared-t1",
+      "id": "cleared-see-you-at-pub",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "First round's on whoever brings vinegar.",
-      "next": "act3-fox-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-fox-cleared-trig-follow",
+      "id": "cleared-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
       "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
-      "next": "act3-fox-cleared-trig-follow-2"
+      "next": "cleared-no-loxes-sign-result"
     },
     {
-      "id": "act3-fox-cleared-trig-follow-2",
+      "id": "cleared-no-loxes-sign-result",
       "type": "action",
       "effects": [
         {
@@ -451,19 +451,19 @@
           "to": true
         }
       ],
-      "next": "act3-fox-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-fox-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "See you at the pub, Foxy.",
-          "next": "act3-fox-cleared-t1"
+          "next": "cleared-see-you-at-pub"
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "act3-fox-cleared-trig-follow",
+          "next": "cleared-no-loxes-sign",
           "when": [
             {
               "act": "1"

@@ -31,11 +31,11 @@ const pick = (...targets: readonly (string | null)[]): Step => chooseNext(conten
 const replies = (chat: keyof typeof ACT1_REPLIES): Step[] => ACT1_REPLIES[chat].map((next) => pick(next));
 /** Lionel talked down from his fifty-Pund flat to the room on Gutter Lane, the monitoring box ticked. */
 const HAGGLE: Step[] = [
-  pick('r-haggle-2'),
-  pick('r-haggle-cozy'),
-  pick('r-haggle-monitor'),
-  pick('r-haggle-stare'),
-  pick('r-haggle-some-read', 'r-haggle-zero-deal'),
+  pick('piano-flat'),
+  pick('gutter-lane-room'),
+  pick('monitoring-discount'),
+  pick('stares-at-paws'),
+  pick('read-a-tenant-pays', 'puts-it-on-tab'),
 ];
 const leave: Command = { type: 'leave' };
 /** Takes a free map and has the cop mark The Three Crows on it: what the road up to the pub needs. */
@@ -538,7 +538,7 @@ describe('the guitar mended at the music shop', () => {
   it('the Mayor grants her official approval only once the cat has the keys to his flat, once', () => {
     // Without the flat key she asks for one, and has nothing to give.
     const noKey = play(atMayor, [activate('mayor')]).state;
-    expect(nextsNow(content, noKey)).not.toContain('m-key-1');
+    expect(nextsNow(content, noKey)).not.toContain('key-gutter-lane');
     const asked = play({ ...noKey, addedGoals: [...noKey.addedGoals, 'get-approval'] }, [pick(null), activate('mayor'), ...replies('mayorNeedsKey')]).state;
     expect(asked.addedGoals).toContain('get-address');
     expect(asked.inventory.carried).not.toContain('mayors-approval');
@@ -548,7 +548,7 @@ describe('the guitar mended at the music shop', () => {
       ...atMayor,
       inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
     };
-    const sealNode = content.conversations['mayor-act1']!.nodes['m-key-3'];
+    const sealNode = content.conversations['mayor-act1']!.nodes['key-heres-the-seal'];
     const sealLine = sealNode?.type === 'line' ? sealNode.text : undefined;
     expect(sealLine).toBeTruthy();
     const given = play(withKey, [activate('mayor'), ...replies('mayorSeal')]);
@@ -561,16 +561,16 @@ describe('the guitar mended at the music shop', () => {
       expect(state.goals).toContain('get-approval');
       // Once only.
       const after = nextsNow(content, play(state, [activate('mayor')]).state);
-      expect(after).not.toContain('m-key-1');
-      expect(after).not.toContain('m-stand-1');
+      expect(after).not.toContain('key-gutter-lane');
+      expect(after).not.toContain('standing-a-while');
     }
   });
 
   it('the guitar left with the owner first: he takes it, needs a string, strings it once handed the hair, and mends it once paid', () => {
     const talking = play(inMusicShop(act1), [activate('shop-owner')]).state;
     // Without the hair, only the guitar can be left; it can't be strung or paid for yet.
-    expect(nextsNow(content, talking)).not.toContain('p-string-1');
-    expect(nextsNow(content, talking)).not.toContain('p-pay-branch');
+    expect(nextsNow(content, talking)).not.toContain('hair-who-is-the-maker');
+    expect(nextsNow(content, talking)).not.toContain('if-has-twenty');
     const left = play(talking, replies('leaveGuitar')).state;
     expect(left.inventory.carried).not.toContain('broken-guitar');
     expect(left.inventory.carried).toContain('repair-ticket');
@@ -582,7 +582,7 @@ describe('the guitar mended at the music shop', () => {
     const strung = play(withHair, [activate('shop-owner'), ...replies('stringGuitar')]).state;
     expect(strung.goals).toContain('new-string');
     // Not without the twenty the repair costs.
-    expect(nextsNow(content, { ...strung, stats: { ...strung.stats, money: 0 } })).not.toContain('p-pay-branch');
+    expect(nextsNow(content, { ...strung, stats: { ...strung.stats, money: 0 } })).not.toContain('if-has-twenty');
     const mended = play(paid(strung), replies('payOwn')).state;
     expect(mended.inventory.carried).toEqual(['map', 'guitar']);
     expect(mended.stats.money).toBe(0);
@@ -595,7 +595,7 @@ describe('the guitar mended at the music shop', () => {
     const both = { ...inMusicShop(act1), inventory: { carried: ['broken-guitar', 'map', 'mane-string'], pickedUp: ['map'] } };
     const talking = play(both, [activate('shop-owner')]).state;
     // With the hair in hand, he doesn't just keep the guitar.
-    expect(nextsNow(content, talking)).not.toContain('p-take-1');
+    expect(nextsNow(content, talking)).not.toContain('repair-lay-her-down');
     // Paid from his own money, or with Gordon's twenty.
     for (const way of [paid(both), { ...both, stats: { ...both.stats, money: 0 }, inventory: { ...both.inventory, carried: [...both.inventory.carried, 'ingredient-money'] } }]) {
       const mended = play(way, [activate('shop-owner'), ...replies('stringGuitar'), ...replies(way.stats.money === 0 ? 'payChef' : 'payOwn')]).state;
@@ -618,13 +618,13 @@ describe('the guitar mended at the music shop', () => {
 describe('Lionel Rent-chie in the Co-op', () => {
   it('asked for a room without a job, he sends the cat to find one; with one, he is talked down to the room on Gutter Lane', () => {
     const inCoop: GameState = { ...newGame(content), act: '1', room: 'co-op', at: { ...content.rooms['co-op']!.start }, goals: ['arrival', 'go-crows', 'meet-crows'] };
-    const refused = play(inCoop, [activate('landlord'), pick('r-room'), pick('r-price-branch'), pick(null)]).state;
+    const refused = play(inCoop, [activate('landlord'), pick('lovely-places'), pick('if-hired'), pick(null)]).state;
     expect(refused.addedGoals).toContain('get-job');
     expect(refused.flags['room-rented']).toBeUndefined();
     // The rent is whatever the cat has on him, and nothing when he is broke.
     for (const money of [0, 7]) {
       const hired = { ...refused, goals: [...refused.goals, 'hired'], stats: { ...refused.stats, money } };
-      const rented = play(hired, [activate('landlord'), pick('r-haggle-1'), ...HAGGLE]).state;
+      const rented = play(hired, [activate('landlord'), pick('luxury-flat'), ...HAGGLE]).state;
       expect(rented.inventory.carried).toContain('gutter-lane-key');
       expect(rented.flags['room-rented']).toBe(true);
       expect(rented.goals).toContain('get-address');

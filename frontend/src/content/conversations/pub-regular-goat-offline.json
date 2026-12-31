@@ -19,11 +19,11 @@
           }
         }
       ],
-      "then": "act2-billy-feed-open",
-      "else": "stage-if-2"
+      "then": "online-feed-greeting",
+      "else": "if-disguised"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-disguised",
       "type": "branch",
       "if": [
         {
@@ -38,11 +38,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "act3-billy-felix-open",
-      "else": "stage-if-3"
+      "then": "disguised-greeting",
+      "else": "if-before-plate"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-before-plate",
       "type": "branch",
       "if": [
         {
@@ -54,11 +54,11 @@
           }
         }
       ],
-      "then": "act1-billy-open",
-      "else": "stage-if-4"
+      "then": "before-plate-greeting",
+      "else": "if-plate-licked"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-plate-licked",
       "type": "branch",
       "if": [
         {
@@ -68,11 +68,11 @@
           "flag": "plate-cleaned"
         }
       ],
-      "then": "act1-billy-cleaned-open",
-      "else": "stage-if-5"
+      "then": "plate-licked-greeting",
+      "else": "if-page-made"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-page-made",
       "type": "branch",
       "if": [
         {
@@ -82,56 +82,56 @@
           "goal": "make-page"
         }
       ],
-      "then": "act2-billy-after-page-open",
-      "else": "act3-billy-cleared-open"
+      "then": "page-made-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "act1-billy-open",
+      "id": "before-plate-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Beer mats aren't what they used to be. Too dry. Got any leftovers on you, lad?",
-      "next": "act1-billy-hub"
+      "next": "before-plate-questions"
     },
     {
-      "id": "act1-billy-t1",
+      "id": "before-plate-beer-mat",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Kitchen won't let me near the scraps anymore. A goat's got to improvise.",
-      "next": "act1-billy-hub"
+      "next": "before-plate-questions"
     },
     {
-      "id": "act1-billy-t2",
+      "id": "before-plate-citizen",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "I've been propping up this bar stool for twelve years. Does leaning count?",
-      "next": "act1-billy-hub"
+      "next": "before-plate-questions"
     },
     {
-      "id": "act1-billy-k-bird-place-plot",
+      "id": "before-plate-page-online",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "act1-billy-k-bird-place-plot-2"
+      "next": "before-plate-page-online-result"
     },
     {
-      "id": "act1-billy-k-bird-place-plot-2",
+      "id": "before-plate-page-online-result",
       "type": "action",
       "effects": [
         {
           "learn": "bird-place-plot"
         }
       ],
-      "next": "act1-billy-hub"
+      "next": "before-plate-questions"
     },
     {
-      "id": "act1-billy-trig-billy-plan",
+      "id": "before-plate-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "act1-billy-trig-billy-plan-f"
+      "next": "before-plate-reach-the-top-result"
     },
     {
-      "id": "act1-billy-trig-billy-plan-f",
+      "id": "before-plate-reach-the-top-result",
       "type": "action",
       "effects": [
         {
@@ -157,19 +157,19 @@
           "addGoal": "top-charts"
         }
       ],
-      "next": "act1-billy-hub"
+      "next": "before-plate-questions"
     },
     {
-      "id": "act1-billy-hub",
+      "id": "before-plate-questions",
       "type": "choice",
       "options": [
         {
           "text": "Why are you eating a beer mat?",
-          "next": "act1-billy-t1"
+          "next": "before-plate-beer-mat"
         },
         {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-billy-t2",
+          "next": "before-plate-citizen",
           "when": [
             {
               "act": "1"
@@ -191,7 +191,7 @@
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "act1-billy-k-bird-place-plot",
+          "next": "before-plate-page-online",
           "when": [
             {
               "not": {
@@ -210,7 +210,7 @@
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "act1-billy-trig-billy-plan",
+          "next": "before-plate-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -242,52 +242,52 @@
       ]
     },
     {
-      "id": "act1-billy-cleaned-open",
+      "id": "plate-licked-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Still tasting that gravy, lad. Best plate I've had all week. Don't tell Gordon \u2014 I deny everything.",
-      "next": "act1-billy-cleaned-hub"
+      "next": "plate-licked-questions"
     },
     {
-      "id": "act1-billy-cleaned-t1",
+      "id": "plate-licked-secret-safe",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Good lad. Bring another one if the kitchen's not looking.",
-      "next": "act1-billy-cleaned-hub"
+      "next": "plate-licked-questions"
     },
     {
-      "id": "act1-billy-cleaned-t2",
+      "id": "plate-licked-citizen",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "I've been propping up this bar stool for twelve years. Does leaning count?",
-      "next": "act1-billy-cleaned-hub"
+      "next": "plate-licked-questions"
     },
     {
-      "id": "act1-billy-cleaned-k-bird-pl",
+      "id": "plate-licked-page-online",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "act1-billy-cleaned-k-bird-pl-2"
+      "next": "plate-licked-page-online-result"
     },
     {
-      "id": "act1-billy-cleaned-k-bird-pl-2",
+      "id": "plate-licked-page-online-result",
       "type": "action",
       "effects": [
         {
           "learn": "bird-place-plot"
         }
       ],
-      "next": "act1-billy-cleaned-hub"
+      "next": "plate-licked-questions"
     },
     {
-      "id": "act1-billy-cleaned-trig-bill",
+      "id": "plate-licked-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "act1-billy-cleaned-trig-bill-2"
+      "next": "plate-licked-reach-the-top-result"
     },
     {
-      "id": "act1-billy-cleaned-trig-bill-2",
+      "id": "plate-licked-reach-the-top-result",
       "type": "action",
       "effects": [
         {
@@ -313,19 +313,19 @@
           "addGoal": "top-charts"
         }
       ],
-      "next": "act1-billy-cleaned-hub"
+      "next": "plate-licked-questions"
     },
     {
-      "id": "act1-billy-cleaned-hub",
+      "id": "plate-licked-questions",
       "type": "choice",
       "options": [
         {
           "text": "Your secret's safe with me.",
-          "next": "act1-billy-cleaned-t1"
+          "next": "plate-licked-secret-safe"
         },
         {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-billy-cleaned-t2",
+          "next": "plate-licked-citizen",
           "when": [
             {
               "act": "1"
@@ -347,7 +347,7 @@
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "act1-billy-cleaned-k-bird-pl",
+          "next": "plate-licked-page-online",
           "when": [
             {
               "not": {
@@ -366,7 +366,7 @@
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "act1-billy-cleaned-trig-bill",
+          "next": "plate-licked-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -398,45 +398,45 @@
       ]
     },
     {
-      "id": "act2-billy-feed-open",
+      "id": "online-feed-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "@OldBridgeBilly, at your service. Nice phone, lad \u2014 used to have one just like it before it went missing.",
-      "next": "act2-billy-feed-hub"
+      "next": "online-feed-questions"
     },
     {
-      "id": "act2-billy-feed-t1",
+      "id": "online-feed-set-up-page",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Same as a bridge, lad: pick your spot, sound foundations, name on the front. Use the empty plot in the corner, inside the fence.",
-      "next": "act2-billy-feed-hub"
+      "next": "online-feed-questions"
     },
     {
-      "id": "act2-billy-feed-k-bird-place",
+      "id": "online-feed-page-online",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "act2-billy-feed-k-bird-place-2"
+      "next": "online-feed-page-online-result"
     },
     {
-      "id": "act2-billy-feed-k-bird-place-2",
+      "id": "online-feed-page-online-result",
       "type": "action",
       "effects": [
         {
           "learn": "bird-place-plot"
         }
       ],
-      "next": "act2-billy-feed-hub"
+      "next": "online-feed-questions"
     },
     {
-      "id": "act2-billy-feed-trig-billy-p",
+      "id": "online-feed-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "act2-billy-feed-trig-billy-p-2"
+      "next": "online-feed-reach-the-top-result"
     },
     {
-      "id": "act2-billy-feed-trig-billy-p-2",
+      "id": "online-feed-reach-the-top-result",
       "type": "action",
       "effects": [
         {
@@ -462,19 +462,19 @@
           "addGoal": "top-charts"
         }
       ],
-      "next": "act2-billy-feed-hub"
+      "next": "online-feed-questions"
     },
     {
-      "id": "act2-billy-feed-hub",
+      "id": "online-feed-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do I set up a page on The Bird Place?",
-          "next": "act2-billy-feed-t1"
+          "next": "online-feed-set-up-page"
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "act2-billy-feed-k-bird-place",
+          "next": "online-feed-page-online",
           "when": [
             {
               "not": {
@@ -493,7 +493,7 @@
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "act2-billy-feed-trig-billy-p",
+          "next": "online-feed-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -525,45 +525,45 @@
       ]
     },
     {
-      "id": "act2-billy-after-page-open",
+      "id": "page-made-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Sound work on that page, lad. Good foundations. Now build the band up and top the Punland Charts.",
-      "next": "act2-billy-after-page-hub"
+      "next": "page-made-questions"
     },
     {
-      "id": "act2-billy-after-page-t1",
+      "id": "page-made-find-musicians",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Not my department, lad. Ask the bartender \u2014 she hears everything that goes on in this town.",
-      "next": "act2-billy-after-page-hub"
+      "next": "page-made-questions"
     },
     {
-      "id": "act2-billy-after-page-k-bird",
+      "id": "page-made-page-online",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "act2-billy-after-page-k-bird-2"
+      "next": "page-made-page-online-result"
     },
     {
-      "id": "act2-billy-after-page-k-bird-2",
+      "id": "page-made-page-online-result",
       "type": "action",
       "effects": [
         {
           "learn": "bird-place-plot"
         }
       ],
-      "next": "act2-billy-after-page-hub"
+      "next": "page-made-questions"
     },
     {
-      "id": "act2-billy-after-page-trig-b",
+      "id": "page-made-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "act2-billy-after-page-trig-b-2"
+      "next": "page-made-reach-the-top-result"
     },
     {
-      "id": "act2-billy-after-page-trig-b-2",
+      "id": "page-made-reach-the-top-result",
       "type": "action",
       "effects": [
         {
@@ -589,19 +589,19 @@
           "addGoal": "top-charts"
         }
       ],
-      "next": "act2-billy-after-page-hub"
+      "next": "page-made-questions"
     },
     {
-      "id": "act2-billy-after-page-hub",
+      "id": "page-made-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do I find musicians for my band?",
-          "next": "act2-billy-after-page-t1"
+          "next": "page-made-find-musicians"
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "act2-billy-after-page-k-bird",
+          "next": "page-made-page-online",
           "when": [
             {
               "not": {
@@ -620,7 +620,7 @@
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "act2-billy-after-page-trig-b",
+          "next": "page-made-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -652,45 +652,45 @@
       ]
     },
     {
-      "id": "act3-billy-felix-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Press? Don't put my beer mat in the paper. Keep it brief, lad.",
-      "next": "act3-billy-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-billy-felix-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Shoddy foundations, lad. Flashy paint, hollow beams. Won't hold up in a stiff breeze.",
-      "next": "act3-billy-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-billy-felix-k-bird-plac",
+      "id": "disguised-page-online",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "act3-billy-felix-k-bird-plac-2"
+      "next": "disguised-page-online-result"
     },
     {
-      "id": "act3-billy-felix-k-bird-plac-2",
+      "id": "disguised-page-online-result",
       "type": "action",
       "effects": [
         {
           "learn": "bird-place-plot"
         }
       ],
-      "next": "act3-billy-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-billy-felix-trig-billy-",
+      "id": "disguised-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "act3-billy-felix-trig-billy--2"
+      "next": "disguised-reach-the-top-result"
     },
     {
-      "id": "act3-billy-felix-trig-billy--2",
+      "id": "disguised-reach-the-top-result",
       "type": "action",
       "effects": [
         {
@@ -716,19 +716,19 @@
           "addGoal": "top-charts"
         }
       ],
-      "next": "act3-billy-felix-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "act3-billy-felix-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you make of Bark Anthony?",
-          "next": "act3-billy-felix-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "act3-billy-felix-k-bird-plac",
+          "next": "disguised-page-online",
           "when": [
             {
               "not": {
@@ -747,7 +747,7 @@
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "act3-billy-felix-trig-billy-",
+          "next": "disguised-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -779,45 +779,45 @@
       ]
     },
     {
-      "id": "act3-billy-cleared-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Cleared! Good. Save me my usual stool downstairs \u2014 and tell Gordon I didn't touch his plates.",
-      "next": "act3-billy-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-billy-cleared-t1",
+      "id": "cleared-see-you-at-show",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Wouldn't miss it, lad.",
-      "next": "act3-billy-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-billy-cleared-k-bird-pl",
+      "id": "cleared-page-online",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "act3-billy-cleared-k-bird-pl-2"
+      "next": "cleared-page-online-result"
     },
     {
-      "id": "act3-billy-cleared-k-bird-pl-2",
+      "id": "cleared-page-online-result",
       "type": "action",
       "effects": [
         {
           "learn": "bird-place-plot"
         }
       ],
-      "next": "act3-billy-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-billy-cleared-trig-bill",
+      "id": "cleared-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "act3-billy-cleared-trig-bill-2"
+      "next": "cleared-reach-the-top-result"
     },
     {
-      "id": "act3-billy-cleared-trig-bill-2",
+      "id": "cleared-reach-the-top-result",
       "type": "action",
       "effects": [
         {
@@ -843,19 +843,19 @@
           "addGoal": "top-charts"
         }
       ],
-      "next": "act3-billy-cleared-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "act3-billy-cleared-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "See you at the show, Billy.",
-          "next": "act3-billy-cleared-t1"
+          "next": "cleared-see-you-at-show"
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "act3-billy-cleared-k-bird-pl",
+          "next": "cleared-page-online",
           "when": [
             {
               "not": {
@@ -874,7 +874,7 @@
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "act3-billy-cleared-trig-bill",
+          "next": "cleared-reach-the-top",
           "when": [
             {
               "act": "2"

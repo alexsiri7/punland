@@ -344,7 +344,7 @@ export interface GraphBuildOptions {
  * Computes the set of node IDs reachable in `conv` under `state`:
  * - Resolves leading stage-routing `branch` chains directly to the active stage entry (hiding inactive stages).
  * - Follows only the true/false arm of `branch` nodes and only `choice` options whose `when` holds.
- * - Always keeps nodes matching `playedTexts` (e.g. cutscene entry points like `star-reply`) and `pinnedNodes`.
+ * - Always keeps nodes matching `playedTexts` (e.g. cutscene entry points like `star-are-you-sure`) and `pinnedNodes`.
  */
 export function reachableNodeIds(
   conv: Conversation,
@@ -373,7 +373,7 @@ export function reachableNodeIds(
   }
   enqueue(entryNode);
 
-  // Also seed any node that just played (e.g. `star-reply` entered via `converse: { at }`) and pinned nodes.
+  // Also seed any node that just played (e.g. `star-are-you-sure` entered via `converse: { at }`) and pinned nodes.
   for (const node of Object.values(conv.nodes)) {
     if (node.type === 'line' && playedTexts.has(node.text)) enqueue(node.id);
     else if (node.type === 'choice' && node.options.some((o) => playedTexts.has(o.text))) enqueue(node.id);
@@ -413,7 +413,7 @@ export function buildConversationGraph(
 ): { cards: BeatCard[]; edges: GraphEdge[]; cardOfNode: Map<string, string>; totalCards: number } {
   const inCounts = incomingCounts(conv);
   const allIds = Object.keys(conv.nodes);
-  // Secondary entries: nodes with 0 incoming edges (like `star-reply` entered via `converse: { at }`).
+  // Secondary entries: nodes with 0 incoming edges (like `star-are-you-sure` entered via `converse: { at }`).
   const roots = [conv.entry, ...allIds.filter((id) => id !== conv.entry && (inCounts.get(id) ?? 0) === 0)];
 
   // Determine which nodes start a new card: roots, nodes with >1 incoming edge, branches, or ungrouped nodes.

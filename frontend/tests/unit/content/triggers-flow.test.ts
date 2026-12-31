@@ -15,7 +15,7 @@ const withoutTheModel = (line: string, reason: NonNullable<DialogueTurn['reason'
 });
 
 const russellsOtherGoals = ['get-approval', 'do-chores', 'hired', 'get-job', 'get-address'];
-const BUSK_PERMIT = ['busk-permit-5'] as const;
+const BUSK_PERMIT = ['permit-from-city-hall'] as const;
 
 let current: HeadlessGame | null = null;
 afterEach(() => {
@@ -124,10 +124,10 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
     const g = await inThePub(['broken-guitar', 'map'], {}, [], () => ({ line: 'Caw.', options: OPTIONS, ended: false }));
     expect(g.session.state.addedGoals).not.toContain('fix-guitar');
     await g.clickHotspot('sheryl-caw');
-    await g.pickNode('sheryl-caw-act1', 'reqs-1', 'start');
-    expect(g.conversation()?.textContent).toContain(nodeText(g, 'sheryl-caw-act1', 'reqs-1'));
+    await g.pickNode('sheryl-caw-act1', 'needs-working-guitar', 'start');
+    expect(g.conversation()?.textContent).toContain(nodeText(g, 'sheryl-caw-act1', 'needs-working-guitar'));
     expect(g.session.state.addedGoals).toContain('fix-guitar');
-    await g.pickNode('sheryl-caw-act1', null, 'reqs-choice');
+    await g.pickNode('sheryl-caw-act1', null, 'ask-sheryl-or-radio');
     expect(g.conversation()).toBeNull();
     expect(g.turns).toHaveLength(0);
   });
@@ -136,23 +136,23 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
     const g = await inThePub();
     await g.clickHotspot('second-crow');
     expect(g.session.state.addedGoals).not.toContain('own-song');
-    await g.pickNode('second-crow-act1', 'reqs-1', 'start');
-    expect(g.conversation()?.textContent).toContain(nodeText(g, 'second-crow-act1', 'reqs-2'));
+    await g.pickNode('second-crow-act1', 'needs-working-guitar', 'start');
+    expect(g.conversation()?.textContent).toContain(nodeText(g, 'second-crow-act1', 'needs-original-song'));
     expect(g.session.state.addedGoals).toContain('own-song');
     g.destroy();
 
     const g2 = await inThePub(['guitar', 'master-song'], {}, ['bring-cheese']);
     await g2.clickHotspot('second-crow');
-    await g2.pickNode('second-crow-act1', 'ret-song-1', 'start');
-    expect(g2.conversation()?.textContent).toContain(nodeText(g2, 'second-crow-act1', 'ret-song-5'));
+    await g2.pickNode('second-crow-act1', 'song-who-wrote-it', 'start');
+    expect(g2.conversation()?.textContent).toContain(nodeText(g2, 'second-crow-act1', 'song-good'));
     expect(g2.session.state.goals).toContain('convince-edgar');
   });
 
   it("Russell sees the Mayor's approval and vouches for the cat (chat + offline item)", async () => {
     const g = await inThePub(['guitar', 'mayors-approval', 'gutter-lane-key'], { 'room-rented': true }, russellsOtherGoals);
     await g.clickHotspot('third-crow');
-    await g.pickNode('third-crow-act1', 'ret-seal-1', 'start');
-    expect(g.conversation()?.textContent).toContain(nodeText(g, 'third-crow-act1', 'ret-seal-5'));
+    await g.pickNode('third-crow-act1', 'approval-whos-it-from', 'start');
+    expect(g.conversation()?.textContent).toContain(nodeText(g, 'third-crow-act1', 'approval-russell-says-yes'));
     expect(g.session.state.goals).toContain('convince-russell');
     g.destroy();
 
@@ -176,13 +176,13 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
   it('Bob Marrow marks City Hall and bartender hints music shop without AI', async () => {
     const g = await atTheBar({}, 'high-street');
     await g.clickHotspot('bob-marrow');
-    await g.pickNode('bob-marrow-act1', 'herbs-1', 'start');
-    expect(g.conversation()?.textContent).toContain(nodeText(g, 'bob-marrow-act1', 'herbs-1'));
-    expect(g.conversation()?.textContent).not.toContain(nodeText(g, 'bob-marrow-act1', 'busk-permit-1'));
-    await g.pickNode('bob-marrow-act1', 'start', 'herbs-c1');
-    await g.pickNode('bob-marrow-act1', 'busk-ask', 'start');
+    await g.pickNode('bob-marrow-act1', 'herbs-what-grows', 'start');
+    expect(g.conversation()?.textContent).toContain(nodeText(g, 'bob-marrow-act1', 'herbs-what-grows'));
+    expect(g.conversation()?.textContent).not.toContain(nodeText(g, 'bob-marrow-act1', 'permit-got-yours'));
+    await g.pickNode('bob-marrow-act1', 'start', 'herbs-ask-water-or-mint');
+    await g.pickNode('bob-marrow-act1', 'if-city-hall-unmarked', 'start');
     await g.pickNodes('bob-marrow-act1', BUSK_PERMIT);
-    await g.pickNode('bob-marrow-act1', 'start', 'busk-no-guitar-c1');
+    await g.pickNode('bob-marrow-act1', 'start', 'reply-to-needs-guitar');
     await g.pickNode('bob-marrow-act1', null, 'start');
     await g.skipCue();
     expect(g.session.state.flags['mayor-lead']).toBe(true);
@@ -209,8 +209,8 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
     await g.skipCue();
     expect(g.session.state.inventory.carried).toContain('map');
     await g.clickHotspot('cop');
-    await g.pickNode('cop-act1', 'crows-where', 'start');
-    await g.pickNode('cop-act1', 'mark-map-branch', 'crows-c1');
+    await g.pickNode('cop-act1', 'crows-pub-up-the-road', 'start');
+    await g.pickNode('cop-act1', 'if-has-map', 'crows-ask-all-or-the-way');
     await g.skipCue();
     expect(g.session.state.flags['crows-marked']).toBe(true);
     g.destroy();
@@ -238,7 +238,7 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
     await g.skipCue();
     expect(g.session.state.inventory.carried).toContain('mane-string');
     await g.clickHotspot('mayor');
-    await g.pickNode('mayor-act1', 'm-key-1', 'start');
+    await g.pickNode('mayor-act1', 'key-gutter-lane', 'start');
     await g.skipCue();
     expect(g.session.state.inventory.carried).toContain('mayors-approval');
     g.destroy();
@@ -252,7 +252,7 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
   it('Mr P. Ano takes the guitar, strings it with mane hair, and returns it for twenty (chat + offline)', async () => {
     const g = await inTheMusicShop(['broken-guitar', 'map']);
     await g.clickHotspot('shop-owner');
-    await g.pickNode('shop-owner-act1', 'p-take-1', 'start');
+    await g.pickNode('shop-owner-act1', 'repair-lay-her-down', 'start');
     await g.skipCue();
     expect(g.session.state.inventory.carried).toContain('repair-ticket');
     expect(g.session.state.inventory.carried).not.toContain('broken-guitar');
@@ -260,7 +260,7 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
 
     const g2 = await inTheMusicShop(['map', 'repair-ticket', 'mane-string'], { 'guitar-at-shop': true, 'mane-given': true });
     await g2.clickHotspot('shop-owner');
-    await g2.pickNode('shop-owner-act1', 'p-string-1', 'start');
+    await g2.pickNode('shop-owner-act1', 'hair-who-is-the-maker', 'start');
     await g2.pickNode('shop-owner-act1', null, 'start');
     expect(g2.session.state.inventory.carried).not.toContain('mane-string');
     expect(g2.session.state.goals).toContain('new-string');
@@ -268,7 +268,7 @@ describe('Act 1 triggers, written chats, and offline fallbacks (real content + p
 
     const g3 = await inTheMusicShop(['map', 'repair-ticket'], { 'guitar-at-shop': true, 'mane-given': true, 'guitar-strung': true });
     await g3.clickHotspot('shop-owner');
-    await g3.pickNode('shop-owner-act1', 'p-pay-branch', 'start');
+    await g3.pickNode('shop-owner-act1', 'if-has-twenty', 'start');
     await g3.skipCue();
     expect(g3.session.state.inventory.carried).toContain('guitar');
     expect(g3.session.state.inventory.carried).not.toContain('repair-ticket');

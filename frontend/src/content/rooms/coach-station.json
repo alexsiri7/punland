@@ -190,7 +190,7 @@
           "effects": [
             {
               "converse": "cop-act1",
-              "at": "has-map-mark"
+              "at": "map-hold-it-flat"
             }
           ]
         },
@@ -1181,7 +1181,7 @@
         },
         {
           "converse": "cop-act1",
-          "at": "star-reply"
+          "at": "star-are-you-sure"
         }
       ]
     },

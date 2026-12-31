@@ -16,7 +16,7 @@
               }
             }
           ],
-          "next": "fm-1"
+          "next": "rules-you-ask-us"
         },
         {
           "text": "My guitar works now.",
@@ -33,7 +33,7 @@
               }
             }
           ],
-          "next": "ret-guitar-1"
+          "next": "guitar-let-me-hear"
         },
         {
           "text": "I've brought you an original song.",
@@ -50,7 +50,7 @@
               }
             }
           ],
-          "next": "ret-song-1"
+          "next": "song-who-wrote-it"
         },
         {
           "text": "I have my approval. It's in writing.",
@@ -67,7 +67,7 @@
               }
             }
           ],
-          "next": "ret-seal-1"
+          "next": "approval-whos-it-from"
         },
         {
           "text": "Sheryl, would you say yes to me playing?",
@@ -86,7 +86,7 @@
               }
             }
           ],
-          "next": "ask-sheryl-branch"
+          "next": "if-sheryl-not-asked"
         },
         {
           "text": "Edgar, would you let me play downstairs?",
@@ -105,7 +105,7 @@
               }
             }
           ],
-          "next": "ask-edgar-branch"
+          "next": "if-edgar-not-asked"
         },
         {
           "text": "Russell, what would make you say yes?",
@@ -124,7 +124,7 @@
               }
             }
           ],
-          "next": "ask-russell-branch"
+          "next": "if-russell-not-asked"
         },
         {
           "text": "Excuse me, are either of you a long-standing citizen?",
@@ -138,7 +138,7 @@
               }
             }
           ],
-          "next": "long-standing-1"
+          "next": "citizen-sheryl-sits"
         },
         {
           "text": "I'll leave you to your drinks.",
@@ -147,63 +147,63 @@
       ]
     },
     {
-      "id": "fm-1",
+      "id": "rules-you-ask-us",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "The Holding Pen? You ask us.",
-      "next": "fm-c1"
+      "next": "rules-ask-can-i-play"
     },
     {
-      "id": "fm-c1",
+      "id": "rules-ask-can-i-play",
       "type": "line",
       "speaker": "player",
       "text": "Can I play downstairs?",
-      "next": "fm-2"
+      "next": "rules-russell-says-no"
     },
     {
-      "id": "fm-2",
+      "id": "rules-russell-says-no",
       "type": "line",
       "speaker": "third-crow",
       "text": "No.",
-      "next": "fm-3"
+      "next": "rules-all-three-say-yes"
     },
     {
-      "id": "fm-3",
+      "id": "rules-all-three-say-yes",
       "type": "line",
       "speaker": "second-crow",
       "text": "All three of us have to say yes.",
-      "next": "fm-c2"
+      "next": "names-ask-who-you-are"
     },
     {
-      "id": "fm-c2",
+      "id": "names-ask-who-you-are",
       "type": "line",
       "speaker": "player",
       "text": "Who are the three of you?",
-      "next": "fm-4"
+      "next": "names-sheryl"
     },
     {
-      "id": "fm-4",
+      "id": "names-sheryl",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Sheryl Caw. You'll have seen me behind people.",
-      "next": "fm-5"
+      "next": "names-edgar"
     },
     {
-      "id": "fm-5",
+      "id": "names-edgar",
       "type": "line",
       "speaker": "second-crow",
       "text": "Edgar Allan Caw.",
-      "next": "fm-6"
+      "next": "names-russell"
     },
     {
-      "id": "fm-6",
+      "id": "names-russell",
       "type": "line",
       "speaker": "third-crow",
       "text": "Russell Caw. I was here first.",
-      "next": "fm-action"
+      "next": "meet-the-crows"
     },
     {
-      "id": "fm-action",
+      "id": "meet-the-crows",
       "type": "action",
       "effects": [
         {
@@ -229,87 +229,87 @@
           "learn": "mem-crows"
         }
       ],
-      "next": "fm-c3"
+      "next": "ask-what-you-do-or-yeses"
     },
     {
-      "id": "fm-c3",
+      "id": "ask-what-you-do-or-yeses",
       "type": "choice",
       "options": [
         {
           "text": "What do you do here?",
-          "next": "fm-7"
+          "next": "why-foment-the-arts"
         },
         {
           "text": "So I need three yeses.",
-          "next": "fm-10"
+          "next": "yeses-yes"
         }
       ]
     },
     {
-      "id": "fm-7",
+      "id": "why-foment-the-arts",
       "type": "line",
       "speaker": "second-crow",
       "text": "We foment the arts.",
-      "next": "fm-8"
+      "next": "why-here-to-sit-down"
     },
     {
-      "id": "fm-8",
+      "id": "why-here-to-sit-down",
       "type": "line",
       "speaker": "third-crow",
       "text": "I'm here to sit down.",
-      "next": "fm-9"
+      "next": "why-nobody-new-lately"
     },
     {
-      "id": "fm-9",
+      "id": "why-nobody-new-lately",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "We haven't discovered anyone in a while.",
-      "next": "fm-9b"
+      "next": "why-back-on-tv"
     },
     {
-      "id": "fm-9b",
+      "id": "why-back-on-tv",
       "type": "line",
       "speaker": "third-crow",
       "text": "You want to be on TV again.",
-      "next": "fm-9c"
+      "next": "why-good-on-tv"
     },
     {
-      "id": "fm-9c",
+      "id": "why-good-on-tv",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "I was good on TV.",
-      "next": "fm-c4"
+      "next": "why-so-three-yeses"
     },
     {
-      "id": "fm-c4",
+      "id": "why-so-three-yeses",
       "type": "line",
       "speaker": "player",
       "text": "So I need three yeses.",
-      "next": "fm-10"
+      "next": "yeses-yes"
     },
     {
-      "id": "fm-10",
+      "id": "yeses-yes",
       "type": "line",
       "speaker": "second-crow",
       "text": "Yes.",
-      "next": "fm-c5"
+      "next": "yeses-is-that-one"
     },
     {
-      "id": "fm-c5",
+      "id": "yeses-is-that-one",
       "type": "line",
       "speaker": "player",
       "text": "Is that one of them?",
-      "next": "fm-11"
+      "next": "yeses-no"
     },
     {
-      "id": "fm-11",
+      "id": "yeses-no",
       "type": "line",
       "speaker": "second-crow",
       "text": "No.",
       "next": "start"
     },
     {
-      "id": "ask-sheryl-branch",
+      "id": "if-sheryl-not-asked",
       "type": "branch",
       "if": [
         {
@@ -321,61 +321,61 @@
           }
         }
       ],
-      "then": "ask-sheryl-1",
-      "else": "ask-sheryl-short"
+      "then": "sheryl-is-that-your-guitar",
+      "else": "sheryl-reminder"
     },
     {
-      "id": "ask-sheryl-1",
+      "id": "sheryl-is-that-your-guitar",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "I'd love to. Is that your guitar?",
-      "next": "ask-sheryl-c1"
+      "next": "sheryl-its-broken"
     },
     {
-      "id": "ask-sheryl-c1",
+      "id": "sheryl-its-broken",
       "type": "line",
       "speaker": "player",
       "text": "Yes. It's broken.",
-      "next": "ask-sheryl-2"
+      "next": "sheryl-can-you-play-it"
     },
     {
-      "id": "ask-sheryl-2",
+      "id": "sheryl-can-you-play-it",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Can you play it like that?",
-      "next": "ask-sheryl-c2"
+      "next": "sheryl-i-can-hold-it"
     },
     {
-      "id": "ask-sheryl-c2",
+      "id": "sheryl-i-can-hold-it",
       "type": "line",
       "speaker": "player",
       "text": "I can hold it.",
-      "next": "ask-sheryl-3"
+      "next": "sheryl-needs-working-guitar"
     },
     {
-      "id": "ask-sheryl-3",
+      "id": "sheryl-needs-working-guitar",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "I need a guitar that works, darling.",
-      "next": "ask-sheryl-action"
+      "next": "add-goal-fix-guitar"
     },
     {
-      "id": "ask-sheryl-action",
+      "id": "add-goal-fix-guitar",
       "type": "action",
       "effects": [
         {
           "addGoal": "fix-guitar"
         }
       ],
-      "next": "ask-sheryl-c3"
+      "next": "sheryl-ask-was-musician"
     },
     {
-      "id": "ask-sheryl-c3",
+      "id": "sheryl-ask-was-musician",
       "type": "choice",
       "options": [
         {
           "text": "Were you a musician too?",
-          "next": "ask-sheryl-4"
+          "next": "sheryl-sang-behind-stars"
         },
         {
           "text": "All right. I'll get it fixed.",
@@ -384,35 +384,35 @@
       ]
     },
     {
-      "id": "ask-sheryl-4",
+      "id": "sheryl-sang-behind-stars",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "I sang behind some very big stars.",
-      "next": "ask-sheryl-c4"
+      "next": "sheryl-ask-what-stars-like"
     },
     {
-      "id": "ask-sheryl-c4",
+      "id": "sheryl-ask-what-stars-like",
       "type": "line",
       "speaker": "player",
       "text": "What were they like?",
-      "next": "ask-sheryl-5"
+      "next": "sheryl-wonderful-from-back"
     },
     {
-      "id": "ask-sheryl-5",
+      "id": "sheryl-wonderful-from-back",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "From the back, wonderful.",
       "next": "start"
     },
     {
-      "id": "ask-sheryl-short",
+      "id": "sheryl-reminder",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "I need a guitar that works, darling.",
       "next": "start"
     },
     {
-      "id": "ask-edgar-branch",
+      "id": "if-edgar-not-asked",
       "type": "branch",
       "if": [
         {
@@ -421,77 +421,77 @@
           }
         }
       ],
-      "then": "ask-edgar-1",
-      "else": "ask-edgar-short"
+      "then": "edgar-what-would-you-play",
+      "else": "edgar-reminder"
     },
     {
-      "id": "ask-edgar-1",
+      "id": "edgar-what-would-you-play",
       "type": "line",
       "speaker": "second-crow",
       "text": "What would you play?",
-      "next": "ask-edgar-c1"
+      "next": "edgar-song-from-the-radio"
     },
     {
-      "id": "ask-edgar-c1",
+      "id": "edgar-song-from-the-radio",
       "type": "line",
       "speaker": "player",
       "text": "A song from the radio. I know all of it.",
-      "next": "ask-edgar-2"
+      "next": "edgar-so-does-the-radio"
     },
     {
-      "id": "ask-edgar-2",
+      "id": "edgar-so-does-the-radio",
       "type": "line",
       "speaker": "second-crow",
       "text": "So does the radio.",
-      "next": "ask-edgar-c2"
+      "next": "edgar-ask-what-instead"
     },
     {
-      "id": "ask-edgar-c2",
+      "id": "edgar-ask-what-instead",
       "type": "line",
       "speaker": "player",
       "text": "What should I play instead?",
-      "next": "ask-edgar-3"
+      "next": "edgar-needs-original-song"
     },
     {
-      "id": "ask-edgar-3",
+      "id": "edgar-needs-original-song",
       "type": "line",
       "speaker": "second-crow",
       "text": "An original song. No covers.",
-      "next": "ask-edgar-action"
+      "next": "add-goal-own-song"
     },
     {
-      "id": "ask-edgar-action",
+      "id": "add-goal-own-song",
       "type": "action",
       "effects": [
         {
           "addGoal": "own-song"
         }
       ],
-      "next": "ask-edgar-c3"
+      "next": "edgar-dont-have-one"
     },
     {
-      "id": "ask-edgar-c3",
+      "id": "edgar-dont-have-one",
       "type": "line",
       "speaker": "player",
       "text": "I don't have one yet.",
-      "next": "ask-edgar-4"
+      "next": "edgar-can-wait"
     },
     {
-      "id": "ask-edgar-4",
+      "id": "edgar-can-wait",
       "type": "line",
       "speaker": "second-crow",
       "text": "No. I can wait.",
       "next": "start"
     },
     {
-      "id": "ask-edgar-short",
+      "id": "edgar-reminder",
       "type": "line",
       "speaker": "second-crow",
       "text": "An original song. No covers.",
       "next": "start"
     },
     {
-      "id": "ask-russell-branch",
+      "id": "if-russell-not-asked",
       "type": "branch",
       "if": [
         {
@@ -500,74 +500,74 @@
           }
         }
       ],
-      "then": "ask-russell-1",
-      "else": "ask-russell-short"
+      "then": "russell-being-from-here",
+      "else": "russell-reminder"
     },
     {
-      "id": "ask-russell-1",
+      "id": "russell-being-from-here",
       "type": "line",
       "speaker": "third-crow",
       "text": "Being from here.",
-      "next": "ask-russell-c1"
+      "next": "russell-from-literal-village"
     },
     {
-      "id": "ask-russell-c1",
+      "id": "russell-from-literal-village",
       "type": "line",
       "speaker": "player",
       "text": "I'm from Literal Village.",
-      "next": "ask-russell-2"
+      "next": "russell-needs-a-local"
     },
     {
-      "id": "ask-russell-2",
+      "id": "russell-needs-a-local",
       "type": "line",
       "speaker": "third-crow",
       "text": "Then somebody from here has to approve you.",
-      "next": "ask-russell-c2"
+      "next": "russell-ask-could-sheryl"
     },
     {
-      "id": "ask-russell-c2",
+      "id": "russell-ask-could-sheryl",
       "type": "line",
       "speaker": "player",
       "text": "Could Sheryl do it?",
-      "next": "ask-russell-3"
+      "next": "russell-sheryl-left"
     },
     {
-      "id": "ask-russell-3",
+      "id": "russell-sheryl-left",
       "type": "line",
       "speaker": "third-crow",
       "text": "Sheryl left.",
-      "next": "ask-russell-4"
+      "next": "russell-sheryl-on-tour"
     },
     {
-      "id": "ask-russell-4",
+      "id": "russell-sheryl-on-tour",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "I was on tour.",
-      "next": "ask-russell-5"
+      "next": "russell-gone-nine-days"
     },
     {
-      "id": "ask-russell-5",
+      "id": "russell-gone-nine-days",
       "type": "line",
       "speaker": "third-crow",
       "text": "She was gone nine days.",
-      "next": "ask-russell-c3"
+      "next": "russell-ask-who-then"
     },
     {
-      "id": "ask-russell-c3",
+      "id": "russell-ask-who-then",
       "type": "line",
       "speaker": "player",
       "text": "Who should I ask, then?",
-      "next": "ask-russell-6"
+      "next": "russell-needs-it-in-writing"
     },
     {
-      "id": "ask-russell-6",
+      "id": "russell-needs-it-in-writing",
       "type": "line",
       "speaker": "third-crow",
       "text": "A Punlander of long standing. And I want it in writing.",
-      "next": "ask-russell-action"
+      "next": "add-goal-approval"
     },
     {
-      "id": "ask-russell-action",
+      "id": "add-goal-approval",
       "type": "action",
       "effects": [
         {
@@ -580,35 +580,35 @@
       "next": "start"
     },
     {
-      "id": "ask-russell-short",
+      "id": "russell-reminder",
       "type": "line",
       "speaker": "third-crow",
       "text": "A Punlander of long standing. In writing.",
       "next": "start"
     },
     {
-      "id": "ret-guitar-1",
+      "id": "guitar-let-me-hear",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Let me hear it.",
-      "next": "ret-guitar-2"
+      "next": "guitar-thats-it-working"
     },
     {
-      "id": "ret-guitar-2",
+      "id": "guitar-thats-it-working",
       "type": "line",
       "speaker": "player",
       "text": "That's it working.",
-      "next": "ret-guitar-3"
+      "next": "guitar-sheryl-says-yes"
     },
     {
-      "id": "ret-guitar-3",
+      "id": "guitar-sheryl-says-yes",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "It's a yes. Will you want anyone behind you?",
-      "next": "ret-guitar-action"
+      "next": "guitar-goal-done"
     },
     {
-      "id": "ret-guitar-action",
+      "id": "guitar-goal-done",
       "type": "action",
       "effects": [
         {
@@ -618,59 +618,59 @@
           "reachGoal": "working-guitar"
         }
       ],
-      "next": "ret-guitar-c1"
+      "next": "guitar-theres-a-wall"
     },
     {
-      "id": "ret-guitar-c1",
+      "id": "guitar-theres-a-wall",
       "type": "line",
       "speaker": "player",
       "text": "No, thank you. There's a wall.",
-      "next": "ret-guitar-4"
+      "next": "guitar-i-know-the-wall"
     },
     {
-      "id": "ret-guitar-4",
+      "id": "guitar-i-know-the-wall",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Of course. Yes. I know the wall.",
       "next": "start"
     },
     {
-      "id": "ret-song-1",
+      "id": "song-who-wrote-it",
       "type": "line",
       "speaker": "second-crow",
       "text": "Who wrote it?",
-      "next": "ret-song-c1"
+      "next": "song-i-did"
     },
     {
-      "id": "ret-song-c1",
+      "id": "song-i-did",
       "type": "line",
       "speaker": "player",
       "text": "I did.",
-      "next": "ret-song-2"
+      "next": "song-lot-of-pain"
     },
     {
-      "id": "ret-song-2",
+      "id": "song-lot-of-pain",
       "type": "line",
       "speaker": "second-crow",
       "text": "There's a lot of pain in this.",
-      "next": "ret-song-c2"
+      "next": "song-ask-where"
     },
     {
-      "id": "ret-song-c2",
+      "id": "song-ask-where",
       "type": "line",
       "speaker": "player",
       "text": "Where?",
-      "next": "ret-song-3"
+      "next": "song-edgar-says-yes"
     },
     {
-      "id": "ret-song-3",
+      "id": "song-edgar-says-yes",
       "type": "line",
       "speaker": "second-crow",
       "text": "It's all right. You don't have to discuss it. Yes. Are you eating properly?",
-      "next": "ret-song-action"
+      "next": "song-goal-done"
     },
     {
-      "id": "ret-song-action",
+      "id": "song-goal-done",
       "type": "action",
       "effects": [
         {
@@ -680,59 +680,59 @@
           "reachGoal": "own-song"
         }
       ],
-      "next": "ret-song-c3"
+      "next": "song-had-a-sandwich"
     },
     {
-      "id": "ret-song-c3",
+      "id": "song-had-a-sandwich",
       "type": "line",
       "speaker": "player",
       "text": "I had a sandwich.",
-      "next": "ret-song-4"
+      "next": "song-good"
     },
     {
-      "id": "ret-song-4",
+      "id": "song-good",
       "type": "line",
       "speaker": "second-crow",
       "text": "Good. That's good.",
       "next": "start"
     },
     {
-      "id": "ret-seal-1",
+      "id": "approval-whos-it-from",
       "type": "line",
       "speaker": "third-crow",
       "text": "Who's it from?",
-      "next": "ret-seal-c1"
+      "next": "approval-from-the-mayor"
     },
     {
-      "id": "ret-seal-c1",
+      "id": "approval-from-the-mayor",
       "type": "line",
       "speaker": "player",
       "text": "The Mayor. That's her seal.",
-      "next": "ret-seal-2"
+      "next": "approval-ask-after-me"
     },
     {
-      "id": "ret-seal-2",
+      "id": "approval-ask-after-me",
       "type": "line",
       "speaker": "third-crow",
       "text": "I know her seal. Did she ask after me?",
-      "next": "ret-seal-c2"
+      "next": "approval-spell-your-name"
     },
     {
-      "id": "ret-seal-c2",
+      "id": "approval-spell-your-name",
       "type": "line",
       "speaker": "player",
       "text": "She asked me to spell your name.",
-      "next": "ret-seal-3"
+      "next": "approval-russell-says-yes"
     },
     {
-      "id": "ret-seal-3",
+      "id": "approval-russell-says-yes",
       "type": "line",
       "speaker": "third-crow",
       "text": "She's very busy. It's a yes. Then you'll be heading home.",
-      "next": "ret-seal-action"
+      "next": "approval-goal-done"
     },
     {
-      "id": "ret-seal-action",
+      "id": "approval-goal-done",
       "type": "action",
       "effects": [
         {
@@ -742,31 +742,31 @@
           "reachGoal": "lives-here"
         }
       ],
-      "next": "ret-seal-c3"
+      "next": "approval-like-to-stay"
     },
     {
-      "id": "ret-seal-c3",
+      "id": "approval-like-to-stay",
       "type": "line",
       "speaker": "player",
       "text": "No, I'd like to stay.",
-      "next": "ret-seal-4"
+      "next": "approval-mind-third-step"
     },
     {
-      "id": "ret-seal-4",
+      "id": "approval-mind-third-step",
       "type": "line",
       "speaker": "third-crow",
       "text": "Hm. Mind the third step going down.",
       "next": "start"
     },
     {
-      "id": "long-standing-1",
+      "id": "citizen-sheryl-sits",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Darling, I've been sitting in this chair all evening. My ankles are not for standing.",
-      "next": "long-standing-2"
+      "next": "citizen-edgar-sits"
     },
     {
-      "id": "long-standing-2",
+      "id": "citizen-edgar-sits",
       "type": "line",
       "speaker": "second-crow",
       "text": "I've been sitting in this booth all evening.",

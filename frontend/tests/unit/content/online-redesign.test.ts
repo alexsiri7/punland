@@ -129,7 +129,7 @@ describe('Online World Redesign', () => {
     expect(s.room).toBe('cookie-bridge');
     expect(s.chat).toBe('cookie-badger');
     expect(s.prompting).toBeUndefined();
-    expect(s.choosing?.node).toBe('choice-1');
+    expect(s.choosing?.node).toBe('accept-or-reject-all');
 
     // Reject 5 times in a row in the chat drawer: escalates and NEVER lets the player leave
     for (let i = 0; i < 5; i++) {

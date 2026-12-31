@@ -16,41 +16,41 @@
           }
         }
       ],
-      "then": "act2-before-song-open",
-      "else": "act2-after-song-open"
+      "then": "before-song-greeting",
+      "else": "after-song-greeting"
     },
     {
-      "id": "act2-before-song-open",
+      "id": "before-song-greeting",
       "type": "line",
       "speaker": "song-master",
       "text": "Still singing the one from Literal Village, kid? Good song. One song. A house with one room is a shed.",
-      "next": "act2-before-song-hub"
+      "next": "before-song-questions"
     },
     {
-      "id": "act2-before-song-t1",
+      "id": "before-song-better-song",
       "type": "line",
       "speaker": "song-master",
       "text": "Lie down, dream three memories that actually belong in the same room. Don't toss three strangers in a hallway and call it a chorus.",
-      "next": "act2-before-song-hub"
+      "next": "before-song-questions"
     },
     {
-      "id": "act2-before-song-t2",
+      "id": "before-song-basket",
       "type": "line",
       "speaker": "song-master",
       "text": "Cheese. And don't ask about the glass \u2014 it's for the voice.",
-      "next": "act2-before-song-hub"
+      "next": "before-song-questions"
     },
     {
-      "id": "act2-before-song-hub",
+      "id": "before-song-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do I write a better song?",
-          "next": "act2-before-song-t1"
+          "next": "before-song-better-song"
         },
         {
           "text": "What's in your basket?",
-          "next": "act2-before-song-t2"
+          "next": "before-song-basket"
         },
         {
           "text": "I'll leave you to it.",
@@ -59,37 +59,37 @@
       ]
     },
     {
-      "id": "act2-after-song-open",
+      "id": "after-song-greeting",
       "type": "line",
       "speaker": "song-master",
       "text": "Heard the new one, kid. Good bones. Tighter than last time \u2014 though half of it still sounds like you're writing for the cheer.",
-      "next": "act2-after-song-hub"
+      "next": "after-song-questions"
     },
     {
-      "id": "act2-after-song-t1",
+      "id": "after-song-great-song",
       "type": "line",
       "speaker": "song-master",
       "text": "Three memories that pull in the same direction, kid. Write it for yourself, not the charts. A chart isn't a song.",
-      "next": "act2-after-song-hub"
+      "next": "after-song-questions"
     },
     {
-      "id": "act2-after-song-t2",
+      "id": "after-song-good-enough",
       "type": "line",
       "speaker": "song-master",
       "text": "Good enough for the crowd? Sure. Good enough for you? Come back when you've dreamed one that hurts a little.",
-      "next": "act2-after-song-hub"
+      "next": "after-song-questions"
     },
     {
-      "id": "act2-after-song-hub",
+      "id": "after-song-questions",
       "type": "choice",
       "options": [
         {
           "text": "What makes a song truly great?",
-          "next": "act2-after-song-t1"
+          "next": "after-song-great-song"
         },
         {
           "text": "Is it at least good enough for the show?",
-          "next": "act2-after-song-t2"
+          "next": "after-song-good-enough"
         },
         {
           "text": "I'll leave you to it.",

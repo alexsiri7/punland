@@ -44,16 +44,16 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
 
   it('supports deleting an option (Fair enough.), adding an option, inserting/deleting lines, and Annie serialization', () => {
     const draft = cloneConversation(content.conversations['cop-act1']!);
-    const starC2 = draft.nodes['star-c2'];
+    const starC2 = draft.nodes['star-ask-come-back-brighter'];
     expect(starC2?.type).toBe('choice');
     if (starC2?.type !== 'choice') return;
 
     const fairIdx = starC2.options.findIndex((o) => o.text === 'Fair enough.');
     expect(fairIdx).toBeGreaterThanOrEqual(0);
-    expect(deleteChoiceOption(draft, 'star-c2', fairIdx)).toBe(true);
+    expect(deleteChoiceOption(draft, 'star-ask-come-back-brighter', fairIdx)).toBe(true);
     expect(starC2.options.some((o) => o.text === 'Fair enough.')).toBe(false);
 
-    const added = addChoiceOption(draft, 'star-c2', 'Tell me about the cactus.', '__new__');
+    const added = addChoiceOption(draft, 'star-ask-come-back-brighter', 'Tell me about the cactus.', '__new__');
     expect(added?.createdNodeId).toBeTruthy();
     expect(starC2.options.some((o) => o.text === 'Tell me about the cactus.')).toBe(true);
 
@@ -69,8 +69,8 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
     expect(payload.id).toBe('cop-act1');
 
     // Renaming a node id rewires references throughout the conversation
-    expect(renameNodeId(draft, 'crows-where', 'pub-directions')).toBe('pub-directions');
-    expect(draft.nodes['crows-where']).toBeUndefined();
+    expect(renameNodeId(draft, 'crows-pub-up-the-road', 'pub-directions')).toBe('pub-directions');
+    expect(draft.nodes['crows-pub-up-the-road']).toBeUndefined();
     expect(draft.nodes['pub-directions']?.id).toBe('pub-directions');
     const startNode = draft.nodes['start'];
     if (startNode?.type === 'choice') {
@@ -114,7 +114,7 @@ describe('openConversationGraphEditor UI', () => {
     expect(host.querySelectorAll('.conv-card.expanded').length).toBeGreaterThan(0);
 
     // Click an option to open the bottom inspector and test "Open →" jumping to the target card
-    const fairRow = host.querySelector<HTMLElement>('[data-opt-key="star-c2:1"]')!;
+    const fairRow = host.querySelector<HTMLElement>('[data-opt-key="star-ask-come-back-brighter:1"]')!;
     expect(fairRow).not.toBeNull();
     fairRow.click();
     const insp = host.querySelector<HTMLElement>('.conv-inspector')!;
@@ -138,7 +138,7 @@ describe('openConversationGraphEditor UI', () => {
     addBtns[0]!.click();
 
     // Click a line and add a new effect (goal / learned fact / flag / item) via the bottom inspector
-    const star2Row = host.querySelector<HTMLElement>('[data-line-id="star-2"]')!;
+    const star2Row = host.querySelector<HTMLElement>('[data-line-id="star-thatll-be-it"]')!;
     expect(star2Row).not.toBeNull();
     star2Row.click();
     const addFxBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-inspector .conv-add-opt')].find((b) =>
@@ -149,10 +149,10 @@ describe('openConversationGraphEditor UI', () => {
     expect(host.querySelectorAll('.conv-inspector select[aria-label="Effect kind"]').length).toBeGreaterThan(0);
 
     // Delete a card directly from its header button
-    const delCardBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Delete card star-3"]');
+    const delCardBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Delete card star-here-till-six"]');
     expect(delCardBtn).not.toBeNull();
     delCardBtn!.click();
-    expect(host.querySelector('button[aria-label="Delete card star-3"]')).toBeNull();
+    expect(host.querySelector('button[aria-label="Delete card star-here-till-six"]')).toBeNull();
 
     // Switch to Outline and back to Graph
     const outlineBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-seg-btn')].find((b) => b.textContent === 'Outline')!;
@@ -164,7 +164,7 @@ describe('openConversationGraphEditor UI', () => {
     saveReplay.click();
     await vi.waitFor(() => expect(savedConv).not.toBeNull());
 
-    const savedStarC2 = savedConv!.nodes['star-c2'];
+    const savedStarC2 = savedConv!.nodes['star-ask-come-back-brighter'];
     expect(savedStarC2?.type).toBe('choice');
     if (savedStarC2?.type === 'choice') {
       expect(savedStarC2.options.some((o) => o.text === 'Fair enough.')).toBe(false);

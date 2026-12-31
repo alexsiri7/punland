@@ -30,7 +30,7 @@ describe('Progress, goals, stats, and Act transitions (real content + playGame)'
     current = g;
     const before = g.session.state.stats.money;
     await g.clickHotspot('shop-owner');
-    await g.pickNode('shop-owner-act1', 'p-pay-branch', 'start');
+    await g.pickNode('shop-owner-act1', 'if-has-twenty', 'start');
     await g.skipCue();
     expect(g.session.state.stats.money).toBe((before ?? 20) - 20);
   });
@@ -69,7 +69,7 @@ describe('Progress, goals, stats, and Act transitions (real content + playGame)'
     });
     current = g;
     await g.clickHotspot('sheryl-caw');
-    await g.pickNode('sheryl-caw-act1', 'fm-1', 'start');
+    await g.pickNode('sheryl-caw-act1', 'rules-you-ask-us', 'start');
     expect(g.session.state.goals).toContain('meet-crows');
     for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell']) {
       expect(g.session.state.addedGoals).toContain(id);

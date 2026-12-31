@@ -31,11 +31,11 @@
           }
         }
       ],
-      "then": "brief-2-open",
-      "else": "stage-if-2"
+      "then": "needs-map-greeting",
+      "else": "if-arrival"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-arrival",
       "type": "branch",
       "if": [
         {
@@ -59,11 +59,11 @@
           }
         }
       ],
-      "then": "brief-1-open",
-      "else": "stage-if-3"
+      "then": "arrival-greeting",
+      "else": "if-map-marked"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-map-marked",
       "type": "branch",
       "if": [
         {
@@ -85,11 +85,11 @@
           }
         }
       ],
-      "then": "brief-4-open",
-      "else": "stage-if-4"
+      "then": "map-marked-greeting",
+      "else": "if-after-show"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-after-show",
       "type": "branch",
       "if": [
         {
@@ -106,11 +106,11 @@
           }
         }
       ],
-      "then": "brief-5-open",
-      "else": "stage-if-5"
+      "then": "after-show-greeting",
+      "else": "if-disguised"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-disguised",
       "type": "branch",
       "if": [
         {
@@ -125,53 +125,53 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "brief-6-open",
-      "else": "brief-7-open"
+      "then": "disguised-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "brief-1-open",
+      "id": "arrival-greeting",
       "type": "line",
       "speaker": "cop",
       "text": "Welcome to Punland. Keep your paws off the yellow line and keep moving.",
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-t1",
+      "id": "arrival-be-a-star",
       "type": "line",
       "speaker": "cop",
       "text": "Are you sure, kid? You don't look too bright.",
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-t2",
+      "id": "arrival-are-you-beetroot",
       "type": "line",
       "speaker": "cop",
       "text": "Officer on the beat, kid. Twenty years. Now move along.",
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-t3",
+      "id": "arrival-literal-village",
       "type": "line",
       "speaker": "cop",
       "text": "Literal Village? Explains a lot. I left the fields myself \u2014 wanted to get to the root of real police work.",
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-t4",
+      "id": "arrival-badge-star",
       "type": "line",
       "speaker": "cop",
       "text": "Only star around here that actually shines, kid. Polished every morning, so don't breathe on it.",
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-trig-cop-opened-up",
+      "id": "arrival-cop-life-story",
       "type": "line",
       "speaker": "cop",
       "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "brief-1-trig-cop-opened-up-f"
+      "next": "arrival-cop-life-story-result"
     },
     {
-      "id": "brief-1-trig-cop-opened-up-f",
+      "id": "arrival-cop-life-story-result",
       "type": "action",
       "effects": [
         {
@@ -179,17 +179,17 @@
           "to": true
         }
       ],
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-trig-cop-photo",
+      "id": "arrival-take-photo",
       "type": "line",
       "speaker": "cop",
       "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "brief-1-trig-cop-photo-fx"
+      "next": "arrival-take-photo-result"
     },
     {
-      "id": "brief-1-trig-cop-photo-fx",
+      "id": "arrival-take-photo-result",
       "type": "action",
       "effects": [
         {
@@ -274,31 +274,31 @@
           "closeChat": true
         }
       ],
-      "next": "brief-1-hub"
+      "next": "arrival-questions"
     },
     {
-      "id": "brief-1-hub",
+      "id": "arrival-questions",
       "type": "choice",
       "options": [
         {
           "text": "Hi, I'm Paws Anka, and I want to be a star!",
-          "next": "brief-1-t1"
+          "next": "arrival-be-a-star"
         },
         {
           "text": "Excuse me, are you a beetroot?",
-          "next": "brief-1-t2"
+          "next": "arrival-are-you-beetroot"
         },
         {
           "text": "I just came in from Literal Village.",
-          "next": "brief-1-t3"
+          "next": "arrival-literal-village"
         },
         {
           "text": "Nice star on your badge.",
-          "next": "brief-1-t4"
+          "next": "arrival-badge-star"
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "brief-1-trig-cop-opened-up",
+          "next": "arrival-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -320,7 +320,7 @@
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "brief-1-trig-cop-photo",
+          "next": "arrival-take-photo",
           "when": [
             {
               "act": "3"
@@ -353,56 +353,56 @@
       ]
     },
     {
-      "id": "brief-2-open",
+      "id": "needs-map-greeting",
       "type": "line",
       "speaker": "cop",
       "text": "Still here, kid? If you're waiting for directions, you'll be loitering till Tuesday.",
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-t1",
+      "id": "needs-map-where-to-play",
       "type": "line",
       "speaker": "cop",
       "text": "Musicians? The music lot all go to The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map.",
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-t2",
+      "id": "needs-map-be-a-star",
       "type": "line",
       "speaker": "cop",
       "text": "Are you sure, kid? You don't look too bright.",
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-t3",
+      "id": "needs-map-how-to-get-there",
       "type": "line",
       "speaker": "cop",
       "text": "I'd have you in the canal by lunch. Free maps by the exit \u2014 bring me one.",
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-t4",
+      "id": "needs-map-left-or-right",
       "type": "line",
       "speaker": "cop",
       "text": "Definitely one of those two. Grab a free map from the stand.",
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-t5",
+      "id": "needs-map-twenty-years-no-left",
       "type": "line",
       "speaker": "cop",
       "text": "I know every coach bay by heart. Left and right are a matter of opinion. Free maps by the exit.",
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-trig-cop-opened-up",
+      "id": "needs-map-cop-life-story",
       "type": "line",
       "speaker": "cop",
       "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "brief-2-trig-cop-opened-up-f"
+      "next": "needs-map-cop-life-story-result"
     },
     {
-      "id": "brief-2-trig-cop-opened-up-f",
+      "id": "needs-map-cop-life-story-result",
       "type": "action",
       "effects": [
         {
@@ -410,17 +410,17 @@
           "to": true
         }
       ],
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-trig-cop-photo",
+      "id": "needs-map-take-photo",
       "type": "line",
       "speaker": "cop",
       "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "brief-2-trig-cop-photo-fx"
+      "next": "needs-map-take-photo-result"
     },
     {
-      "id": "brief-2-trig-cop-photo-fx",
+      "id": "needs-map-take-photo-result",
       "type": "action",
       "effects": [
         {
@@ -505,35 +505,35 @@
           "closeChat": true
         }
       ],
-      "next": "brief-2-hub"
+      "next": "needs-map-questions"
     },
     {
-      "id": "brief-2-hub",
+      "id": "needs-map-questions",
       "type": "choice",
       "options": [
         {
           "text": "Where do the musicians play around here?",
-          "next": "brief-2-t1"
+          "next": "needs-map-where-to-play"
         },
         {
           "text": "Hi, I'm Paws Anka, and I want to be a star!",
-          "next": "brief-2-t2"
+          "next": "needs-map-be-a-star"
         },
         {
           "text": "Can you just tell me how to get there?",
-          "next": "brief-2-t3"
+          "next": "needs-map-how-to-get-there"
         },
         {
           "text": "Is it left or right out of the station?",
-          "next": "brief-2-t4"
+          "next": "needs-map-left-or-right"
         },
         {
           "text": "You've worked here twenty years and you don't know left from right?",
-          "next": "brief-2-t5"
+          "next": "needs-map-twenty-years-no-left"
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "brief-2-trig-cop-opened-up",
+          "next": "needs-map-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -555,7 +555,7 @@
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "brief-2-trig-cop-photo",
+          "next": "needs-map-take-photo",
           "when": [
             {
               "act": "3"
@@ -588,56 +588,56 @@
       ]
     },
     {
-      "id": "brief-4-open",
+      "id": "map-marked-greeting",
       "type": "line",
       "speaker": "cop",
       "text": "Back again? Your map's got three little crows on it. They aren't going to fly off.",
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-t1",
+      "id": "map-marked-mark-my-map",
       "type": "line",
       "speaker": "cop",
       "text": "Hand it here. Coach station's here, pub's there \u2014 I drew three little crows on it. Accuracy is the law, kid.",
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-t2",
+      "id": "map-marked-thanks",
       "type": "line",
       "speaker": "cop",
       "text": "Sure you can, kid. Now move along.",
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-t3",
+      "id": "map-marked-right-street",
       "type": "line",
       "speaker": "cop",
       "text": "I'm bad with left and right, kid, not maps. Three crows, ink's dry \u2014 off you go.",
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-t4",
+      "id": "map-marked-sore-feet",
       "type": "line",
       "speaker": "cop",
       "text": "Roots, technically. Twenty years, never wilted once.",
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-t5",
+      "id": "map-marked-exciting-arrests",
       "type": "line",
       "speaker": "cop",
       "text": "Arrested the Mayor's carriage once for parking in bay one. Still waiting on my promotion.",
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-trig-cop-opened-up",
+      "id": "map-marked-cop-life-story",
       "type": "line",
       "speaker": "cop",
       "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "brief-4-trig-cop-opened-up-f"
+      "next": "map-marked-cop-life-story-result"
     },
     {
-      "id": "brief-4-trig-cop-opened-up-f",
+      "id": "map-marked-cop-life-story-result",
       "type": "action",
       "effects": [
         {
@@ -645,17 +645,17 @@
           "to": true
         }
       ],
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-trig-cop-photo",
+      "id": "map-marked-take-photo",
       "type": "line",
       "speaker": "cop",
       "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "brief-4-trig-cop-photo-fx"
+      "next": "map-marked-take-photo-result"
     },
     {
-      "id": "brief-4-trig-cop-photo-fx",
+      "id": "map-marked-take-photo-result",
       "type": "action",
       "effects": [
         {
@@ -740,19 +740,19 @@
           "closeChat": true
         }
       ],
-      "next": "brief-4-hub"
+      "next": "map-marked-questions"
     },
     {
-      "id": "brief-4-hub",
+      "id": "map-marked-questions",
       "type": "choice",
       "options": [
         {
           "text": "Can you show me on my map where the musicians play?",
-          "next": "brief-4-t1"
+          "next": "map-marked-mark-my-map"
         },
         {
           "text": "Thanks! Now I can't get lost.",
-          "next": "brief-4-t2",
+          "next": "map-marked-thanks",
           "when": [
             {
               "not": {
@@ -763,7 +763,7 @@
         },
         {
           "text": "Are you sure you marked the right street?",
-          "next": "brief-4-t3",
+          "next": "map-marked-right-street",
           "when": [
             {
               "not": {
@@ -774,15 +774,15 @@
         },
         {
           "text": "Don't your feet hurt standing here all day?",
-          "next": "brief-4-t4"
+          "next": "map-marked-sore-feet"
         },
         {
           "text": "Do you ever get to arrest anyone exciting?",
-          "next": "brief-4-t5"
+          "next": "map-marked-exciting-arrests"
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "brief-4-trig-cop-opened-up",
+          "next": "map-marked-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -804,7 +804,7 @@
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "brief-4-trig-cop-photo",
+          "next": "map-marked-take-photo",
           "when": [
             {
               "act": "3"
@@ -837,35 +837,35 @@
       ]
     },
     {
-      "id": "brief-5-open",
+      "id": "after-show-greeting",
       "type": "line",
       "speaker": "cop",
       "text": "Heard you played a set at The Three Crows, kid. Not bad. Keep the volume down after ten or I'll have to write you up.",
-      "next": "brief-5-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-5-t1",
+      "id": "after-show-came-to-show",
       "type": "line",
       "speaker": "cop",
       "text": "On duty, kid. Heard it from the High Street \u2014 which is technically a noise violation, so don't push your luck.",
-      "next": "brief-5-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-5-t2",
+      "id": "after-show-yellow-line",
       "type": "line",
       "speaker": "cop",
       "text": "Somebody has to. Move along, superstar.",
-      "next": "brief-5-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-5-trig-cop-opened-up",
+      "id": "after-show-cop-life-story",
       "type": "line",
       "speaker": "cop",
       "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "brief-5-trig-cop-opened-up-f"
+      "next": "after-show-cop-life-story-result"
     },
     {
-      "id": "brief-5-trig-cop-opened-up-f",
+      "id": "after-show-cop-life-story-result",
       "type": "action",
       "effects": [
         {
@@ -873,17 +873,17 @@
           "to": true
         }
       ],
-      "next": "brief-5-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-5-trig-cop-photo",
+      "id": "after-show-take-photo",
       "type": "line",
       "speaker": "cop",
       "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "brief-5-trig-cop-photo-fx"
+      "next": "after-show-take-photo-result"
     },
     {
-      "id": "brief-5-trig-cop-photo-fx",
+      "id": "after-show-take-photo-result",
       "type": "action",
       "effects": [
         {
@@ -968,23 +968,23 @@
           "closeChat": true
         }
       ],
-      "next": "brief-5-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-5-hub",
+      "id": "after-show-questions",
       "type": "choice",
       "options": [
         {
           "text": "Did you actually come to the show?",
-          "next": "brief-5-t1"
+          "next": "after-show-came-to-show"
         },
         {
           "text": "Still guarding the yellow line?",
-          "next": "brief-5-t2"
+          "next": "after-show-yellow-line"
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "brief-5-trig-cop-opened-up",
+          "next": "after-show-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -1006,7 +1006,7 @@
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "brief-5-trig-cop-photo",
+          "next": "after-show-take-photo",
           "when": [
             {
               "act": "3"
@@ -1039,35 +1039,35 @@
       ]
     },
     {
-      "id": "brief-6-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "cop",
       "text": "Move along, sir. Keep your nose out of police business \u2014 ongoing investigation.",
-      "next": "brief-6-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-6-t1",
+      "id": "disguised-song-master-case",
       "type": "line",
       "speaker": "cop",
       "text": "No comment. Ongoing investigation. Move along.",
-      "next": "brief-6-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-6-t2",
+      "id": "disguised-years-on-the-force",
       "type": "line",
       "speaker": "cop",
       "text": "Twenty years on this beat, son. Never took a sick day, never wilted once.",
-      "next": "brief-6-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-6-trig-cop-opened-up",
+      "id": "disguised-cop-life-story",
       "type": "line",
       "speaker": "cop",
       "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "brief-6-trig-cop-opened-up-f"
+      "next": "disguised-cop-life-story-result"
     },
     {
-      "id": "brief-6-trig-cop-opened-up-f",
+      "id": "disguised-cop-life-story-result",
       "type": "action",
       "effects": [
         {
@@ -1075,17 +1075,17 @@
           "to": true
         }
       ],
-      "next": "brief-6-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-6-trig-cop-photo",
+      "id": "disguised-take-photo",
       "type": "line",
       "speaker": "cop",
       "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "brief-6-trig-cop-photo-fx"
+      "next": "disguised-take-photo-result"
     },
     {
-      "id": "brief-6-trig-cop-photo-fx",
+      "id": "disguised-take-photo-result",
       "type": "action",
       "effects": [
         {
@@ -1170,23 +1170,23 @@
           "closeChat": true
         }
       ],
-      "next": "brief-6-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-6-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "Can you tell me anything about the Song Master case?",
-          "next": "brief-6-t1"
+          "next": "disguised-song-master-case"
         },
         {
           "text": "That's a very shiny badge. How long have you been on the force?",
-          "next": "brief-6-t2"
+          "next": "disguised-years-on-the-force"
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "brief-6-trig-cop-opened-up",
+          "next": "disguised-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -1208,7 +1208,7 @@
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "brief-6-trig-cop-photo",
+          "next": "disguised-take-photo",
           "when": [
             {
               "act": "3"
@@ -1241,28 +1241,28 @@
       ]
     },
     {
-      "id": "brief-7-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "cop",
       "text": "Beetroot juice. My own family's product. Three months and I didn't even smell it. You're free to go, kid.",
-      "next": "brief-7-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-7-t1",
+      "id": "cleared-no-hard-feelings",
       "type": "line",
       "speaker": "cop",
       "text": "Speak for yourself. I'm catching that dog if it's the last thing I do. Now move along \u2014 you've got a show to play.",
-      "next": "brief-7-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-7-trig-cop-opened-up",
+      "id": "cleared-cop-life-story",
       "type": "line",
       "speaker": "cop",
       "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "brief-7-trig-cop-opened-up-f"
+      "next": "cleared-cop-life-story-result"
     },
     {
-      "id": "brief-7-trig-cop-opened-up-f",
+      "id": "cleared-cop-life-story-result",
       "type": "action",
       "effects": [
         {
@@ -1270,17 +1270,17 @@
           "to": true
         }
       ],
-      "next": "brief-7-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-7-trig-cop-photo",
+      "id": "cleared-take-photo",
       "type": "line",
       "speaker": "cop",
       "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "brief-7-trig-cop-photo-fx"
+      "next": "cleared-take-photo-result"
     },
     {
-      "id": "brief-7-trig-cop-photo-fx",
+      "id": "cleared-take-photo-result",
       "type": "action",
       "effects": [
         {
@@ -1365,19 +1365,19 @@
           "closeChat": true
         }
       ],
-      "next": "brief-7-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-7-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "No hard feelings, officer?",
-          "next": "brief-7-t1"
+          "next": "cleared-no-hard-feelings"
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "brief-7-trig-cop-opened-up",
+          "next": "cleared-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -1399,7 +1399,7 @@
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "brief-7-trig-cop-photo",
+          "next": "cleared-take-photo",
           "when": [
             {
               "act": "3"

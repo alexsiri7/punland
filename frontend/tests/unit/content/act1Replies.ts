@@ -7,20 +7,20 @@ export const ACT1_REPLIES = {
   /** The cop draws The Three Crows on the map: marked, and the chat over, with nothing for the player to pick. */
   mapMarked: [] as readonly string[],
   /** Any crow: how playing downstairs works, and why it is up to them, back at the first replies. */
-  crowsRules: ['fm-1', 'fm-why-1'],
+  crowsRules: ['rules-you-ask-us', 'why-foment-the-arts'],
   /** Any crow: what each of the three wants for its yes, back at the first replies. */
-  crowsNeeds: ['reqs-1', 'reqs-sheryl-1'],
+  crowsNeeds: ['needs-working-guitar', 'vouch-sheryl-left'],
   /** Bob Marrow marks City Hall on the map, the cat without a guitar that plays; back at the first replies. */
-  buskPermit: ['busk-ask', 'busk-permit-5', 'start'],
+  buskPermit: ['if-city-hall-unmarked', 'permit-from-city-hall', 'start'],
   /** The Mayor only vouches for residents, back at the first replies. */
-  mayorNeedsKey: ['m-stand-1', 'm-stand-3', 'a-add-address'],
+  mayorNeedsKey: ['standing-a-while', 'do-you-live-here', 'add-goal-get-address'],
   /** The Mayor's seal for the key to his room, and the chat over. */
-  mayorSeal: ['m-key-1'],
+  mayorSeal: ['key-gutter-lane'],
   /** Mr P. Ano takes the broken guitar in, and the chat is over. */
-  leaveGuitar: ['p-take-1'],
+  leaveGuitar: ['repair-lay-her-down'],
   /** Mr P. Ano strings the guitar with the Mayor's hair, back at the first replies. */
-  stringGuitar: ['p-string-1'],
+  stringGuitar: ['hair-who-is-the-maker'],
   /** Paid his twenty, the cat's own or the chef's, he hands the guitar back, and the chat is over. */
-  payOwn: ['p-pay-branch'],
-  payChef: ['p-pay-branch'],
+  payOwn: ['if-has-twenty'],
+  payChef: ['if-has-twenty'],
 } as const;

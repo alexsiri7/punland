@@ -22,11 +22,11 @@
           }
         }
       ],
-      "then": "brief-2-open",
-      "else": "stage-if-2"
+      "then": "wants-vote-greeting",
+      "else": "if-guitar-broken"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-guitar-broken",
       "type": "branch",
       "if": [
         {
@@ -39,11 +39,11 @@
           "shown": "fix-guitar"
         }
       ],
-      "then": "brief-3-open",
-      "else": "stage-if-3"
+      "then": "guitar-broken-greeting",
+      "else": "if-guitar-fixed"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-guitar-fixed",
       "type": "branch",
       "if": [
         {
@@ -58,11 +58,11 @@
           }
         }
       ],
-      "then": "brief-4-open",
-      "else": "stage-if-4"
+      "then": "guitar-fixed-greeting",
+      "else": "if-after-show"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-after-show",
       "type": "branch",
       "if": [
         {
@@ -79,11 +79,11 @@
           }
         }
       ],
-      "then": "brief-6-early-open",
-      "else": "stage-if-5"
+      "then": "after-show-greeting",
+      "else": "if-climbing"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-climbing",
       "type": "branch",
       "if": [
         {
@@ -98,11 +98,11 @@
           }
         }
       ],
-      "then": "brief-6-open",
-      "else": "stage-if-6"
+      "then": "climbing-greeting",
+      "else": "if-disguised"
     },
     {
-      "id": "stage-if-6",
+      "id": "if-disguised",
       "type": "branch",
       "if": [
         {
@@ -117,11 +117,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "brief-8-open",
-      "else": "stage-if-7"
+      "then": "disguised-greeting",
+      "else": "if-first-meeting"
     },
     {
-      "id": "stage-if-7",
+      "id": "if-first-meeting",
       "type": "branch",
       "if": [
         {
@@ -133,11 +133,11 @@
           }
         }
       ],
-      "then": "brief-1-open",
-      "else": "stage-if-8"
+      "then": "first-meeting-greeting",
+      "else": "if-said-yes"
     },
     {
-      "id": "stage-if-8",
+      "id": "if-said-yes",
       "type": "branch",
       "if": [
         {
@@ -147,11 +147,11 @@
           "goal": "working-guitar"
         }
       ],
-      "then": "brief-5-open",
-      "else": "stage-if-9"
+      "then": "said-yes-greeting",
+      "else": "if-prime-slot"
     },
     {
-      "id": "stage-if-9",
+      "id": "if-prime-slot",
       "type": "branch",
       "if": [
         {
@@ -161,52 +161,52 @@
           "flag": "prime-slot-booked"
         }
       ],
-      "then": "brief-7-open",
-      "else": "brief-9-open"
+      "then": "prime-slot-greeting",
+      "else": "cleared-greeting"
     },
     {
-      "id": "brief-1-open",
+      "id": "first-meeting-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Don't stand in my light, sweetie. Now \u2014 what brings you to our perch?",
-      "next": "brief-1-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-1-t1",
+      "id": "first-meeting-how-to-play-here",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "All three of us have to say yes: me, Sheryl Caw, my gloomy brother Edgar Allan Caw, and Russell Caw. Good luck.",
-      "next": "brief-1-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-1-t2",
+      "id": "first-meeting-used-to-sing",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Backing vocals in the big clubs, darling. I once sang with a famous swan. You've probably heard of her.",
-      "next": "brief-1-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-1-t3",
+      "id": "first-meeting-pearls",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Because the pub lighting is a crime, sweetie. Something in here has to shine.",
-      "next": "brief-1-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-1-hub",
+      "id": "first-meeting-questions",
       "type": "choice",
       "options": [
         {
           "text": "I'd like to play here. How does it work?",
-          "next": "brief-1-t1"
+          "next": "first-meeting-how-to-play-here"
         },
         {
           "text": "Did you used to sing?",
-          "next": "brief-1-t2"
+          "next": "first-meeting-used-to-sing"
         },
         {
           "text": "Why the pearls?",
-          "next": "brief-1-t3"
+          "next": "first-meeting-pearls"
         },
         {
           "text": "I'll leave you to it.",
@@ -215,48 +215,48 @@
       ]
     },
     {
-      "id": "brief-2-open",
+      "id": "wants-vote-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Back for my vote? I don't hand it out to just anyone who walks through the door.",
-      "next": "brief-2-hub"
+      "next": "wants-vote-questions"
     },
     {
-      "id": "brief-2-t1",
+      "id": "wants-vote-get-your-yes",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Look the part. A musician is only as good as their instrument \u2014 let's see yours.",
-      "next": "brief-2-hub"
+      "next": "wants-vote-questions"
     },
     {
-      "id": "brief-2-t2",
+      "id": "wants-vote-see-my-guitar",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Show it to me, then. I don't judge a guitar from behind your back.",
-      "next": "brief-2-hub"
+      "next": "wants-vote-questions"
     },
     {
-      "id": "brief-2-t3",
+      "id": "wants-vote-pearls",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "One per encore, darling. Try it sometime.",
-      "next": "brief-2-hub"
+      "next": "wants-vote-questions"
     },
     {
-      "id": "brief-2-hub",
+      "id": "wants-vote-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do I have to do to get your yes?",
-          "next": "brief-2-t1"
+          "next": "wants-vote-get-your-yes"
         },
         {
           "text": "Do you want to see my guitar?",
-          "next": "brief-2-t2"
+          "next": "wants-vote-see-my-guitar"
         },
         {
           "text": "That's a lot of pearls for a pub.",
-          "next": "brief-2-t3"
+          "next": "wants-vote-pearls"
         },
         {
           "text": "I'll leave you to it.",
@@ -265,59 +265,59 @@
       ]
     },
     {
-      "id": "brief-3-open",
+      "id": "guitar-broken-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Still carrying that firewood? Come back when it can hold a tune.",
-      "next": "brief-3-hub"
+      "next": "guitar-broken-questions"
     },
     {
-      "id": "brief-3-t1",
+      "id": "guitar-broken-guitar-string",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "brief-3-hub"
+      "next": "guitar-broken-questions"
     },
     {
-      "id": "brief-3-t2",
+      "id": "guitar-broken-pearls",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "This isn't a pub, sweetie, it's a venue. The pints are just a side hustle.",
-      "next": "brief-3-hub"
+      "next": "guitar-broken-questions"
     },
     {
-      "id": "brief-3-t3",
+      "id": "guitar-broken-always-run-this",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Heavens, no. I used to sing in the big clubs. Did I mention the swan?",
-      "next": "brief-3-hub"
+      "next": "guitar-broken-questions"
     },
     {
-      "id": "brief-3-t4",
+      "id": "guitar-broken-is-it-that-bad",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Darling, it looks like it lost a fight with a lawnmower. Get it fixed.",
-      "next": "brief-3-hub"
+      "next": "guitar-broken-questions"
     },
     {
-      "id": "brief-3-hub",
+      "id": "guitar-broken-questions",
       "type": "choice",
       "options": [
         {
           "text": "Where do I get a string for my guitar?",
-          "next": "brief-3-t1"
+          "next": "guitar-broken-guitar-string"
         },
         {
           "text": "Do you really need pearls in a pub?",
-          "next": "brief-3-t2"
+          "next": "guitar-broken-pearls"
         },
         {
           "text": "Have you always run this place?",
-          "next": "brief-3-t3"
+          "next": "guitar-broken-always-run-this"
         },
         {
           "text": "Is my guitar really that bad?",
-          "next": "brief-3-t4"
+          "next": "guitar-broken-is-it-that-bad"
         },
         {
           "text": "I'll leave you to it.",
@@ -326,37 +326,37 @@
       ]
     },
     {
-      "id": "brief-4-open",
+      "id": "guitar-fixed-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Wait a second. Is that a proper guitar on your back? Hand it over \u2014 let me look.",
-      "next": "brief-4-hub"
+      "next": "guitar-fixed-questions"
     },
     {
-      "id": "brief-4-t1",
+      "id": "guitar-fixed-pearls",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Only when the pub closes. Even then I leave two on, just in case.",
-      "next": "brief-4-hub"
+      "next": "guitar-fixed-questions"
     },
     {
-      "id": "brief-4-t2",
+      "id": "guitar-fixed-stage-downstairs",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "The finest perch in Punland, because I keep anything shabby off it.",
-      "next": "brief-4-hub"
+      "next": "guitar-fixed-questions"
     },
     {
-      "id": "brief-4-hub",
+      "id": "guitar-fixed-questions",
       "type": "choice",
       "options": [
         {
           "text": "Do you ever take those pearls off?",
-          "next": "brief-4-t1"
+          "next": "guitar-fixed-pearls"
         },
         {
           "text": "What's the stage downstairs like?",
-          "next": "brief-4-t2"
+          "next": "guitar-fixed-stage-downstairs"
         },
         {
           "text": "I'll leave you to it.",
@@ -365,48 +365,48 @@
       ]
     },
     {
-      "id": "brief-5-open",
+      "id": "said-yes-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Now that shines. You've got my yes \u2014 don't waste my lighting.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-t1",
+      "id": "said-yes-allowed-to-play",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "You've got my vote, and I don't take it back. Just don't waste my lighting.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-t2",
+      "id": "said-yes-borrow-pearls",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Absolutely not. Touch those pearls and I'll revoke my vote.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-t3",
+      "id": "said-yes-watch-my-set",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "From the good side of the room, darling. Always.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-hub",
+      "id": "said-yes-questions",
       "type": "choice",
       "options": [
         {
           "text": "So I'm definitely allowed to play?",
-          "next": "brief-5-t1"
+          "next": "said-yes-allowed-to-play"
         },
         {
           "text": "Can I borrow your pearls for the show?",
-          "next": "brief-5-t2"
+          "next": "said-yes-borrow-pearls"
         },
         {
           "text": "Will you come watch my set?",
-          "next": "brief-5-t3"
+          "next": "said-yes-watch-my-set"
         },
         {
           "text": "I'll leave you to it.",
@@ -415,26 +415,26 @@
       ]
     },
     {
-      "id": "brief-6-early-open",
+      "id": "after-show-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Look who survived their first set. Don't let it go to your head, darling \u2014 one show doesn't make a star.",
-      "next": "brief-6-early-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-6-early-t1",
+      "id": "after-show-like-the-set",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Good lighting, decent guitar, and you didn't trip on the cables. I've seen worse.",
-      "next": "brief-6-early-hub"
+      "next": "after-show-questions"
     },
     {
-      "id": "brief-6-early-hub",
+      "id": "after-show-questions",
       "type": "choice",
       "options": [
         {
           "text": "Did you like the set?",
-          "next": "brief-6-early-t1"
+          "next": "after-show-like-the-set"
         },
         {
           "text": "I'll leave you to it.",
@@ -443,37 +443,37 @@
       ]
     },
     {
-      "id": "brief-6-open",
+      "id": "climbing-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Look who survived their first set. Keep climbing that chart, darling \u2014 the prime slot doesn't hand itself out.",
-      "next": "brief-6-hub"
+      "next": "climbing-questions"
     },
     {
-      "id": "brief-6-t1",
+      "id": "climbing-get-prime-slot",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Top the Punland Charts, sweetie. Climb the board and the spotlight's yours.",
-      "next": "brief-6-hub"
+      "next": "climbing-questions"
     },
     {
-      "id": "brief-6-t2",
+      "id": "climbing-like-the-set",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Good lighting, decent guitar, and you didn't trip on the cables. I've seen worse.",
-      "next": "brief-6-hub"
+      "next": "climbing-questions"
     },
     {
-      "id": "brief-6-hub",
+      "id": "climbing-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do I get the prime slot downstairs?",
-          "next": "brief-6-t1"
+          "next": "climbing-get-prime-slot"
         },
         {
           "text": "Did you like the set?",
-          "next": "brief-6-t2"
+          "next": "climbing-like-the-set"
         },
         {
           "text": "I'll leave you to it.",
@@ -482,26 +482,26 @@
       ]
     },
     {
-      "id": "brief-7-open",
+      "id": "prime-slot-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Top of the charts, darling! I always knew I had an eye for talent. Don't forget who spotted you first.",
-      "next": "brief-7-hub"
+      "next": "prime-slot-questions"
     },
     {
-      "id": "brief-7-t1",
+      "id": "prime-slot-ready-for-tonight",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "My pearls are already polished, sweetie. Don't keep the room waiting.",
-      "next": "brief-7-hub"
+      "next": "prime-slot-questions"
     },
     {
-      "id": "brief-7-hub",
+      "id": "prime-slot-questions",
       "type": "choice",
       "options": [
         {
           "text": "Ready for tonight's prime slot?",
-          "next": "brief-7-t1"
+          "next": "prime-slot-ready-for-tonight"
         },
         {
           "text": "I'll leave you to it.",
@@ -510,37 +510,37 @@
       ]
     },
     {
-      "id": "brief-8-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Punland Echo, darling? Make sure you get my good side \u2014 both of them, actually.",
-      "next": "brief-8-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-8-t1",
+      "id": "disguised-about-bark",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Flashy collar, loud bark, zero class. He's lucky the charts don't grade on taste.",
-      "next": "brief-8-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-8-t2",
+      "id": "disguised-knew-the-cat",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Sweet guitar, terrible timing. I still don't buy half the gossip \u2014 though it did sell drinks.",
-      "next": "brief-8-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-8-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you make of Bark Anthony?",
-          "next": "brief-8-t1"
+          "next": "disguised-about-bark"
         },
         {
           "text": "Did you know that cat from Literal Village?",
-          "next": "brief-8-t2"
+          "next": "disguised-knew-the-cat"
         },
         {
           "text": "I'll leave you to it.",
@@ -549,26 +549,26 @@
       ]
     },
     {
-      "id": "brief-9-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Cleared! And those glasses had me fooled for a whole week, darling. Tonight's prime slot is yours.",
-      "next": "brief-9-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-9-t1",
+      "id": "cleared-glad-im-back",
       "type": "line",
       "speaker": "sheryl-caw",
       "text": "Always, honey. Now go tune up \u2014 I'm not wasting twelve watts per feather on an empty stage.",
-      "next": "brief-9-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-9-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Glad to have me back?",
-          "next": "brief-9-t1"
+          "next": "cleared-glad-im-back"
         },
         {
           "text": "I'll leave you to it.",

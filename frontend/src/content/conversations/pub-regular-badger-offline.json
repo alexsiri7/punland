@@ -1,36 +1,36 @@
 {
   "id": "pub-regular-badger-offline",
   "character": "pub-regular-badger",
-  "entry": "act1-2-badger-open",
+  "entry": "greeting",
   "nodes": [
     {
-      "id": "act1-2-badger-open",
+      "id": "greeting",
       "type": "line",
       "speaker": "pub-regular-badger",
       "text": "Pint's cold, stool's warm. That's all a badger asks of Punland.",
-      "next": "act1-2-badger-hub"
+      "next": "questions"
     },
     {
-      "id": "act1-2-badger-t1",
+      "id": "citizen",
       "type": "line",
       "speaker": "pub-regular-badger",
       "text": "Me? I've been sitting on this stool since Tuesday. Wouldn't stand if the pub caught fire.",
-      "next": "act1-2-badger-hub"
+      "next": "questions"
     },
     {
-      "id": "act1-2-badger-t2",
+      "id": "music-downstairs",
       "type": "line",
       "speaker": "pub-regular-badger",
       "text": "Loud enough to rattle my pint, which is how you know it's decent.",
-      "next": "act1-2-badger-hub"
+      "next": "questions"
     },
     {
-      "id": "act1-2-badger-hub",
+      "id": "questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-2-badger-t1",
+          "next": "citizen",
           "when": [
             {
               "act": "1"
@@ -52,7 +52,7 @@
         },
         {
           "text": "How's the music downstairs?",
-          "next": "act1-2-badger-t2"
+          "next": "music-downstairs"
         },
         {
           "text": "I'll leave you to it.",

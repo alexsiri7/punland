@@ -280,7 +280,7 @@ export async function haveMapMarked(page: Page): Promise<void> {
 /** The cop draws on the map as they talk, with nothing to pick, up to the cat's thanks for it, said as the chat closes. */
 export async function finishMarking(page: Page): Promise<void> {
   // The panel is away while the lines play, so his thanks tells they are over, not the panel gone.
-  const thanks = lineAt(nodeIn('cop-act1', 'has-map-effects'), 0);
+  const thanks = lineAt(nodeIn('cop-act1', 'mark-crows-on-map'), 0);
   await expect(game(page)).toHaveAttribute('data-say', thanks, { timeout: 40_000 });
   await expect(conversation(page)).toBeHidden();
 }
@@ -635,9 +635,9 @@ export async function toOutsidePub(page: Page): Promise<void> {
   // names The Three Crows (`crows-named`). Then the cat moves along.
   // Only while finding out where musicians play is open.
   if (await goal(page, goalNamed('ask-around')).count()) {
-    await pickNext(page, 'cop-act1', 'crows-where', 'star-c1');
+    await pickNext(page, 'cop-act1', 'crows-pub-up-the-road', 'ask-musicians-or-go');
     await expect(goal(page, goalNamed('reach-crows'))).toBeAttached({ timeout: 20_000 });
-    await pickNext(page, 'cop-act1', 'start', 'crows-c1');
+    await pickNext(page, 'cop-act1', 'start', 'crows-ask-all-or-the-way');
     await pickNext(page, 'cop-act1', null, 'start');
     await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
     await skipLines(page);

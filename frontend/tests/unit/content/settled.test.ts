@@ -22,11 +22,11 @@ const pick = (...targets: readonly (string | null)[]): Step => chooseNext(conten
 const replies = (chat: keyof typeof ACT1_REPLIES): Step[] => ACT1_REPLIES[chat].map((next) => pick(next));
 /** Lionel talked down from his fifty-Pund flat to the room on Gutter Lane, the monitoring box ticked. */
 const HAGGLE: Step[] = [
-  pick('r-haggle-2'),
-  pick('r-haggle-cozy'),
-  pick('r-haggle-monitor'),
-  pick('r-haggle-stare'),
-  pick('r-haggle-some-read', 'r-haggle-zero-deal'),
+  pick('piano-flat'),
+  pick('gutter-lane-room'),
+  pick('monitoring-discount'),
+  pick('stares-at-paws'),
+  pick('read-a-tenant-pays', 'puts-it-on-tab'),
 ];
 const leave: Command = { type: 'leave' };
 /** The Holding Pen's amps wired as the shop's manual says. */
@@ -116,8 +116,8 @@ function ready(): GameState {
     activate('high-street'),
     activate('co-op-door'),
     activate('landlord'),
-    pick('r-room'),
-    pick('r-price-branch'),
+    pick('lovely-places'),
+    pick('if-hired'),
     pick(null),
     ...travel('pub'),
     activate('door'),
@@ -129,7 +129,7 @@ function ready(): GameState {
 
   // The kitchen: Gordon's brief (and 20 for the ingredients) and the pantry's butter (the cheese is
   // chained up). The sink gives a dirty plate from the first click, before Gordon asks for one.
-  state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), pick('g-brief-1')]).state;
+  state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), pick('job-can-you-cook')]).state;
   state = throughSingles(content, state, (from, step) => play(from, [step]).state);
   state = play(state, [pick(null), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'ingredient-money']));
@@ -182,7 +182,7 @@ function ready(): GameState {
   expect(state.goals).toContain('hired');
 
   // The landlord in the Co-op rents him a room on Gutter Lane, now he has a job.
-  state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), pick('r-haggle-1'), ...HAGGLE, activate('door')]).state;
+  state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), pick('luxury-flat'), ...HAGGLE, activate('door')]).state;
   expect(state.inventory.carried).toContain('gutter-lane-key');
   expect(state.flags['room-rented']).toBe(true);
 

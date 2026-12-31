@@ -67,7 +67,7 @@ describe('the goals panel through the Arrival', () => {
     expect(container.textContent).not.toContain(arrivePunland);
 
     // The cop names The Three Crows: that's found out, and the way there is next.
-    game.dispatch(commandOf(chooseNext(content, 'crows-where'), game.state));
+    game.dispatch(commandOf(chooseNext(content, 'crows-pub-up-the-road'), game.state));
     while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 50 });
     expect(game.state.known).toContain('crows-named');
     vi.advanceTimersByTime(REACHED_MS);

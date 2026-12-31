@@ -131,10 +131,10 @@ describe('Dialogue panel and written chats (real content + playGame)', () => {
       const n = g.content.conversations!['cop-act1']!.nodes[id]!;
       return n.type === 'line' ? n.text : '';
     };
-    await g.pickNode('cop-act1', 'crows-where', 'start');
-    expect(g.conversation()?.textContent).toContain(copNodeText('crows-where'));
-    await g.pickNode('cop-act1', 'mark-map-branch', 'crows-c1');
-    expect(g.conversation()?.textContent).toContain(copNodeText('no-map-3'));
+    await g.pickNode('cop-act1', 'crows-pub-up-the-road', 'start');
+    expect(g.conversation()?.textContent).toContain(copNodeText('crows-pub-up-the-road'));
+    await g.pickNode('cop-act1', 'if-has-map', 'crows-ask-all-or-the-way');
+    expect(g.conversation()?.textContent).toContain(copNodeText('no-map-maps-by-the-exit'));
     await g.pickNode('cop-act1', null, 'start');
     expect(g.conversation()).toBeNull();
     expect(g.turns).toHaveLength(0);
@@ -193,9 +193,9 @@ describe('Dialogue panel and written chats (real content + playGame)', () => {
   it('plays all three crows written chats in the pub', async () => {
     const g = await inPub();
     for (const [hotspot, conv, nexts, answerNode, leaveNode] of [
-      ['sheryl-caw', 'sheryl-caw-act1', ['fm-1', 'fm-why-1'], 'fm-3', 'start'],
-      ['second-crow', 'second-crow-act1', ['reqs-1'], 'reqs-2', 'reqs-choice'],
-      ['third-crow', 'third-crow-act1', ['recap-1'], 'recap-3', 'start'],
+      ['sheryl-caw', 'sheryl-caw-act1', ['rules-you-ask-us', 'why-foment-the-arts'], 'rules-all-three-say-yes', 'start'],
+      ['second-crow', 'second-crow-act1', ['needs-working-guitar'], 'needs-original-song', 'ask-sheryl-or-radio'],
+      ['third-crow', 'third-crow-act1', ['recap-guitar'], 'recap-approval', 'start'],
     ] as const) {
       await g.clickHotspot(hotspot);
       expect(g.conversation()).not.toBeNull();

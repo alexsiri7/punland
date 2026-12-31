@@ -17,7 +17,7 @@
               }
             }
           ],
-          "next": "r-landlord"
+          "next": "council-or-room"
         },
         {
           "text": "I'm looking for a place to stay.",
@@ -28,7 +28,7 @@
               }
             }
           ],
-          "next": "r-room"
+          "next": "lovely-places"
         },
         {
           "text": "I've got a job at The Three Crows. Can I rent a room?",
@@ -42,7 +42,7 @@
               }
             }
           ],
-          "next": "r-haggle-1"
+          "next": "luxury-flat"
         },
         {
           "text": "The boiler keeps making a knocking noise.",
@@ -54,7 +54,7 @@
               "visited": "paws-room"
             }
           ],
-          "next": "r-boiler"
+          "next": "boiler-knocking"
         },
         {
           "text": "Everything sorted with the room?",
@@ -63,7 +63,7 @@
               "flag": "room-rented"
             }
           ],
-          "next": "r-after-rent"
+          "next": "room-all-sorted"
         },
         {
           "text": "See you around.",
@@ -72,130 +72,130 @@
       ]
     },
     {
-      "id": "r-landlord",
+      "id": "council-or-room",
       "type": "line",
       "speaker": "landlord",
       "text": "Depends. Are you with the council, or do you need a room?",
-      "next": "c-landlord"
+      "next": "reply-council-or-famous"
     },
     {
-      "id": "c-landlord",
+      "id": "reply-council-or-famous",
       "type": "choice",
       "options": [
         {
           "text": "Why would I be with the council?",
-          "next": "r-council"
+          "next": "just-checking"
         },
         {
           "text": "I need a room. I'm going to be a famous musician.",
-          "next": "r-famous"
+          "next": "charge-you-eighty"
         }
       ]
     },
     {
-      "id": "r-council",
+      "id": "just-checking",
       "type": "line",
       "speaker": "landlord",
       "text": "No reason. Just checking how fast I need to lock the boiler room.",
       "next": "start"
     },
     {
-      "id": "r-famous",
+      "id": "charge-you-eighty",
       "type": "line",
       "speaker": "landlord",
       "text": "Lovely. Call me when you're famous and I'll charge you eighty.",
-      "next": "c-famous"
+      "next": "reply-how-much-or-unfair"
     },
     {
-      "id": "c-famous",
+      "id": "reply-how-much-or-unfair",
       "type": "choice",
       "options": [
         {
           "text": "How much is it now?",
-          "next": "r-price-branch"
+          "next": "if-hired"
         },
         {
           "text": "That seems unfair.",
-          "next": "r-unfair"
+          "next": "supply-and-demand"
         }
       ]
     },
     {
-      "id": "r-unfair",
+      "id": "supply-and-demand",
       "type": "line",
       "speaker": "landlord",
       "text": "Supply and demand, kid. I'm rooting for you.",
       "next": "start"
     },
     {
-      "id": "r-room",
+      "id": "lovely-places",
       "type": "line",
       "speaker": "landlord",
       "text": "Plenty of lovely places on my books. Suites, High Street flats, cosy studios.",
-      "next": "c-room"
+      "next": "ask-last-tenant-or-rent"
     },
     {
-      "id": "c-room",
+      "id": "ask-last-tenant-or-rent",
       "type": "choice",
       "options": [
         {
           "text": "Why did the last tenant leave?",
-          "next": "r-tenant"
+          "next": "last-tenant-moved-on"
         },
         {
           "text": "Can I rent one?",
-          "next": "r-price-branch"
+          "next": "if-hired"
         }
       ]
     },
     {
-      "id": "r-tenant",
+      "id": "last-tenant-moved-on",
       "type": "line",
       "speaker": "landlord",
       "text": "He moved on. Left his deposit with me for safekeeping.",
-      "next": "c-tenant"
+      "next": "ask-deposit-or-rent"
     },
     {
-      "id": "c-tenant",
+      "id": "ask-deposit-or-rent",
       "type": "choice",
       "options": [
         {
           "text": "Are you going to give it back?",
-          "next": "r-deposit"
+          "next": "keeps-the-deposit"
         },
         {
           "text": "Can I rent a room?",
-          "next": "r-price-branch"
+          "next": "if-hired"
         }
       ]
     },
     {
-      "id": "r-deposit",
+      "id": "keeps-the-deposit",
       "type": "line",
       "speaker": "landlord",
       "text": "If he ever remembers my phone number, absolutely.",
       "next": "start"
     },
     {
-      "id": "r-price-branch",
+      "id": "if-hired",
       "type": "branch",
       "if": [
         {
           "goal": "hired"
         }
       ],
-      "then": "r-haggle-1",
-      "else": "r-price-no-job"
+      "then": "luxury-flat",
+      "else": "needs-steady-job"
     },
     {
-      "id": "r-price-no-job",
+      "id": "needs-steady-job",
       "type": "line",
       "speaker": "landlord",
       "text": "Fifty a week, and proof of a steady job. I love artists, kid, I just love getting paid more.",
-      "next": "a-need-job"
+      "next": "add-goal-get-job"
     },
     {
-      "id": "a-need-job",
+      "id": "add-goal-get-job",
       "type": "action",
       "effects": [
         {
@@ -205,19 +205,19 @@
       "next": "start"
     },
     {
-      "id": "r-haggle-1",
+      "id": "luxury-flat",
       "type": "line",
       "speaker": "landlord",
       "text": "I've got a luxury flat — plush velvet bed, wall space for gold discs, full fridge. Fifty a week, first week up front.",
-      "next": "c-haggle-1"
+      "next": "reply-to-luxury-flat"
     },
     {
-      "id": "c-haggle-1",
+      "id": "reply-to-luxury-flat",
       "type": "choice",
       "options": [
         {
           "text": "Fifty? Have you got anything cheaper?",
-          "next": "r-haggle-2"
+          "next": "piano-flat"
         },
         {
           "text": "I'll think about it.",
@@ -226,40 +226,40 @@
       ]
     },
     {
-      "id": "r-haggle-2",
+      "id": "piano-flat",
       "type": "line",
       "speaker": "landlord",
       "text": "Too expensive for his meowjesty? Fine. There's an upstairs flat on the High Street — upright piano, warm lamp, nice acoustics. Mind the third step.",
-      "next": "c-haggle-2"
+      "next": "reply-to-piano-flat"
     },
     {
-      "id": "c-haggle-2",
+      "id": "reply-to-piano-flat",
       "type": "choice",
       "options": [
         {
           "text": "How much is that one?",
-          "next": "r-haggle-2-price"
+          "next": "piano-flat-price"
         },
         {
           "text": "Sounds pricey. Anything cheaper?",
-          "next": "r-haggle-cozy"
+          "next": "gutter-lane-room"
         }
       ]
     },
     {
-      "id": "r-haggle-2-price",
+      "id": "piano-flat-price",
       "type": "line",
       "speaker": "landlord",
       "text": "Forty-five. Piano stays.",
-      "next": "c-haggle-2-b"
+      "next": "reply-to-piano-price"
     },
     {
-      "id": "c-haggle-2-b",
+      "id": "reply-to-piano-price",
       "type": "choice",
       "options": [
         {
           "text": "Still too much. What's the cheapest room you've got?",
-          "next": "r-haggle-cozy"
+          "next": "gutter-lane-room"
         },
         {
           "text": "I'll come back later.",
@@ -268,82 +268,82 @@
       ]
     },
     {
-      "id": "r-haggle-cozy",
+      "id": "gutter-lane-room",
       "type": "line",
       "speaker": "landlord",
       "text": "Alright. I've got one cozy room on Gutter Lane — beautiful water fixtures, breezy in summer, and a bright view of Punland's life.",
-      "next": "c-haggle-cozy"
+      "next": "reply-to-gutter-lane"
     },
     {
-      "id": "c-haggle-cozy",
+      "id": "reply-to-gutter-lane",
       "type": "choice",
       "options": [
         {
           "text": "Sounds nice. How much?",
-          "next": "r-haggle-monitor"
+          "next": "monitoring-discount"
         },
         {
           "text": "That's the one. What's the catch?",
-          "next": "r-haggle-monitor"
+          "next": "monitoring-discount"
         }
       ]
     },
     {
-      "id": "r-haggle-monitor",
+      "id": "monitoring-discount",
       "type": "line",
       "speaker": "landlord",
       "text": "I can knock a bit off if you consent to monitoring for improvement purposes.",
-      "next": "c-haggle-monitor"
+      "next": "reply-to-monitoring"
     },
     {
-      "id": "c-haggle-monitor",
+      "id": "reply-to-monitoring",
       "type": "choice",
       "options": [
         {
           "text": "What are you improving?",
-          "next": "r-haggle-improve"
+          "next": "tenant-experience"
         },
         {
           "text": "Fine, I consent.",
-          "next": "r-haggle-stare"
+          "next": "stares-at-paws"
         }
       ]
     },
     {
-      "id": "r-haggle-improve",
+      "id": "tenant-experience",
       "type": "line",
       "speaker": "landlord",
       "text": "The tenant experience. Do you consent?",
-      "next": "c-haggle-improve"
+      "next": "consent-or-refuse"
     },
     {
-      "id": "c-haggle-improve",
+      "id": "consent-or-refuse",
       "type": "choice",
       "options": [
         {
           "text": "Fine, I consent.",
-          "next": "r-haggle-stare"
+          "next": "stares-at-paws"
         },
         {
           "text": "I'd rather not.",
-          "next": "r-haggle-no-tick"
+          "next": "refused-monitoring"
         }
       ]
     },
     {
-      "id": "r-haggle-no-tick",
+      "id": "refused-monitoring",
       "type": "line",
       "speaker": "landlord",
       "text": "Suit yourself. Back to the piano flat, then.",
-      "next": "c-haggle-no-tick"
+      "next": "consent-after-all-or-leave"
     },
     {
-      "id": "c-haggle-no-tick",
+      "id": "consent-after-all-or-leave",
       "type": "choice",
       "options": [
         {
           "text": "Alright, tick it.",
-          "next": "r-haggle-stare"
+          "next": "stares-at-paws"
         },
         {
           "text": "Forget it.",
@@ -352,15 +352,15 @@
       ]
     },
     {
-      "id": "r-haggle-stare",
+      "id": "stares-at-paws",
       "type": "line",
       "speaker": "landlord",
       "text": "How much can I charge you...? Hold still.",
-      "next": "r-haggle-money-branch",
+      "next": "if-has-money",
       "gesture": "look"
     },
     {
-      "id": "r-haggle-money-branch",
+      "id": "if-has-money",
       "type": "branch",
       "if": [
         {
@@ -368,46 +368,46 @@
           "atLeast": 1
         }
       ],
-      "then": "r-haggle-some-guess",
-      "else": "r-haggle-zero-guess"
+      "then": "guesses-his-money",
+      "else": "guesses-hes-broke"
     },
     {
-      "id": "r-haggle-some-guess",
+      "id": "guesses-his-money",
       "type": "line",
       "speaker": "landlord",
       "text": "Let me guess. {stat:money} Punds.",
-      "next": "c-haggle-some-guess"
+      "next": "reply-to-money-guess"
     },
     {
-      "id": "c-haggle-some-guess",
+      "id": "reply-to-money-guess",
       "type": "choice",
       "options": [
         {
           "text": "How did you know?",
-          "next": "r-haggle-some-read"
+          "next": "read-a-tenant-pays"
         },
         {
           "text": "Deal.",
-          "next": "r-haggle-some-deal"
+          "next": "deal-pays"
         }
       ]
     },
     {
-      "id": "r-haggle-some-read",
+      "id": "read-a-tenant-pays",
       "type": "line",
       "speaker": "landlord",
       "text": "You learn to read a tenant, kid. {stat:money} it is. Rent-chie — here's the key.",
-      "next": "a-rent-some"
+      "next": "pay-all-and-get-key"
     },
     {
-      "id": "r-haggle-some-deal",
+      "id": "deal-pays",
       "type": "line",
       "speaker": "landlord",
       "text": "{stat:money} it is. Rent-chie — pleasure doing business. Here's the key.",
-      "next": "a-rent-some"
+      "next": "pay-all-and-get-key"
     },
     {
-      "id": "a-rent-some",
+      "id": "pay-all-and-get-key",
       "type": "action",
       "effects": [
         {
@@ -437,35 +437,35 @@
       "next": null
     },
     {
-      "id": "r-haggle-zero-guess",
+      "id": "guesses-hes-broke",
       "type": "line",
       "speaker": "landlord",
       "text": "Let me guess. Not a single Pund on you.",
-      "next": "c-haggle-zero-guess"
+      "next": "reply-to-broke-guess"
     },
     {
-      "id": "c-haggle-zero-guess",
+      "id": "reply-to-broke-guess",
       "type": "choice",
       "options": [
         {
           "text": "How did you know?",
-          "next": "r-haggle-zero-deal"
+          "next": "puts-it-on-tab"
         },
         {
           "text": "Pretty much.",
-          "next": "r-haggle-zero-deal"
+          "next": "puts-it-on-tab"
         }
       ]
     },
     {
-      "id": "r-haggle-zero-deal",
+      "id": "puts-it-on-tab",
       "type": "line",
       "speaker": "landlord",
       "text": "You learn to read a tenant, kid. I'll put it on your tab. Rent-chie — here's the key.",
-      "next": "a-rent-zero"
+      "next": "get-key-on-tab"
     },
     {
-      "id": "a-rent-zero",
+      "id": "get-key-on-tab",
       "type": "action",
       "effects": [
         {
@@ -485,14 +485,14 @@
       "next": null
     },
     {
-      "id": "r-boiler",
+      "id": "boiler-knocking",
       "type": "line",
       "speaker": "landlord",
       "text": "That's how you know it's still working, kid. And I charge extra for percussion.",
       "next": "start"
     },
     {
-      "id": "r-after-rent",
+      "id": "room-all-sorted",
       "type": "line",
       "speaker": "landlord",
       "text": "All signed and sealed, kid. Rent's due Fridays, and don't touch the boiler.",

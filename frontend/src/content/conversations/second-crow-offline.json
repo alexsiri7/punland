@@ -26,11 +26,11 @@
           }
         }
       ],
-      "then": "brief-2-open",
-      "else": "stage-if-2"
+      "then": "first-meeting-greeting",
+      "else": "if-needs-song"
     },
     {
-      "id": "stage-if-2",
+      "id": "if-needs-song",
       "type": "branch",
       "if": [
         {
@@ -50,11 +50,11 @@
           }
         }
       ],
-      "then": "brief-3-open",
-      "else": "stage-if-3"
+      "then": "needs-song-greeting",
+      "else": "if-has-song"
     },
     {
-      "id": "stage-if-3",
+      "id": "if-has-song",
       "type": "branch",
       "if": [
         {
@@ -69,11 +69,11 @@
           }
         }
       ],
-      "then": "brief-4-open",
-      "else": "stage-if-4"
+      "then": "has-song-greeting",
+      "else": "if-disguised"
     },
     {
-      "id": "stage-if-4",
+      "id": "if-disguised",
       "type": "branch",
       "if": [
         {
@@ -88,11 +88,11 @@
           "has": "incognito-glasses"
         }
       ],
-      "then": "brief-7-open",
-      "else": "stage-if-5"
+      "then": "disguised-greeting",
+      "else": "if-said-yes"
     },
     {
-      "id": "stage-if-5",
+      "id": "if-said-yes",
       "type": "branch",
       "if": [
         {
@@ -102,11 +102,11 @@
           "goal": "own-song"
         }
       ],
-      "then": "brief-5-open",
-      "else": "stage-if-6"
+      "then": "said-yes-greeting",
+      "else": "if-cleared"
     },
     {
-      "id": "stage-if-6",
+      "id": "if-cleared",
       "type": "branch",
       "if": [
         {
@@ -116,52 +116,52 @@
           "goal": "clear-name"
         }
       ],
-      "then": "brief-8-open",
-      "else": "brief-6-open"
+      "then": "cleared-greeting",
+      "else": "act2-greeting"
     },
     {
-      "id": "brief-2-open",
+      "id": "first-meeting-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "Another evening. Same three songs on the radio. Life is a loop.",
-      "next": "brief-2-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-2-t1",
+      "id": "first-meeting-famous-poem",
       "type": "line",
       "speaker": "second-crow",
       "text": "That was a RAVEN. I did not study poetry in the hills to be confused with a larger, louder cousin.",
-      "next": "brief-2-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-2-t2",
+      "id": "first-meeting-do-you-write",
       "type": "line",
       "speaker": "second-crow",
       "text": "A very long poem about this pub. No, you cannot read it.",
-      "next": "brief-2-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-2-t3",
+      "id": "first-meeting-can-i-play",
       "type": "line",
       "speaker": "second-crow",
       "text": "Not without my yes. Ask what it takes, and I will tell you.",
-      "next": "brief-2-hub"
+      "next": "first-meeting-questions"
     },
     {
-      "id": "brief-2-hub",
+      "id": "first-meeting-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you the crow from that famous poem?",
-          "next": "brief-2-t1"
+          "next": "first-meeting-famous-poem"
         },
         {
           "text": "Do you write?",
-          "next": "brief-2-t2"
+          "next": "first-meeting-do-you-write"
         },
         {
           "text": "Can I play on the stage downstairs?",
-          "next": "brief-2-t3"
+          "next": "first-meeting-can-i-play"
         },
         {
           "text": "I'll leave you to it.",
@@ -170,48 +170,48 @@
       ]
     },
     {
-      "id": "brief-4-open",
+      "id": "has-song-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "You look like someone carrying a tune. Let's hope it isn't a cover.",
-      "next": "brief-4-hub"
+      "next": "has-song-questions"
     },
     {
-      "id": "brief-4-t1",
+      "id": "has-song-crows-and-ravens",
       "type": "line",
       "speaker": "second-crow",
       "text": "Say that again and I'll put you in a very long, very bleak poem.",
-      "next": "brief-4-hub"
+      "next": "has-song-questions"
     },
     {
-      "id": "brief-4-t2",
+      "id": "has-song-pub-poem",
       "type": "line",
       "speaker": "second-crow",
       "text": "Fourteen stanzas on the sticky floor alone. Still not for your eyes.",
-      "next": "brief-4-hub"
+      "next": "has-song-questions"
     },
     {
-      "id": "brief-4-t3",
+      "id": "has-song-radio",
       "type": "line",
       "speaker": "second-crow",
       "text": "Every chorus sounds like the last one wearing a slightly different hat.",
-      "next": "brief-4-hub"
+      "next": "has-song-questions"
     },
     {
-      "id": "brief-4-hub",
+      "id": "has-song-questions",
       "type": "choice",
       "options": [
         {
           "text": "Wait \u2014 aren't crows and ravens basically the same bird?",
-          "next": "brief-4-t1"
+          "next": "has-song-crows-and-ravens"
         },
         {
           "text": "Still working on that pub poem?",
-          "next": "brief-4-t2"
+          "next": "has-song-pub-poem"
         },
         {
           "text": "Is the radio really that bad?",
-          "next": "brief-4-t3"
+          "next": "has-song-radio"
         },
         {
           "text": "I'll leave you to it.",
@@ -220,48 +220,48 @@
       ]
     },
     {
-      "id": "brief-5-open",
+      "id": "said-yes-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "Ah. The cat who made me feel something. I'm still recovering.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-t1",
+      "id": "said-yes-got-your-vote",
       "type": "line",
       "speaker": "second-crow",
       "text": "You have my yes. Leave me with my feelings before I change my mood.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-t2",
+      "id": "said-yes-not-the-raven",
       "type": "line",
       "speaker": "second-crow",
       "text": "Nevermore will I answer that question. ...Wait. Don't write that down.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-t3",
+      "id": "said-yes-pub-poem",
       "type": "line",
       "speaker": "second-crow",
       "text": "Still no. It isn't finished, and it probably never will be.",
-      "next": "brief-5-hub"
+      "next": "said-yes-questions"
     },
     {
-      "id": "brief-5-hub",
+      "id": "said-yes-questions",
       "type": "choice",
       "options": [
         {
           "text": "So I've got your vote?",
-          "next": "brief-5-t1"
+          "next": "said-yes-got-your-vote"
         },
         {
           "text": "So you're definitely not the raven from the poem?",
-          "next": "brief-5-t2"
+          "next": "said-yes-not-the-raven"
         },
         {
           "text": "Can I read your pub poem now?",
-          "next": "brief-5-t3"
+          "next": "said-yes-pub-poem"
         },
         {
           "text": "I'll leave you to it.",
@@ -270,59 +270,59 @@
       ]
     },
     {
-      "id": "brief-3-open",
+      "id": "needs-song-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "You're back. Still empty-handed, I assume.",
-      "next": "brief-3-hub"
+      "next": "needs-song-questions"
     },
     {
-      "id": "brief-3-t1",
+      "id": "needs-song-convince-you",
       "type": "line",
       "speaker": "second-crow",
       "text": "Bring me an original song. Not a cover, not radio noise. Something nobody here has heard before.",
-      "next": "brief-3-hub"
+      "next": "needs-song-questions"
     },
     {
-      "id": "brief-3-t2",
+      "id": "needs-song-song-taste",
       "type": "line",
       "speaker": "second-crow",
       "text": "One I haven't heard four hundred times since Tuesday.",
-      "next": "brief-3-hub"
+      "next": "needs-song-questions"
     },
     {
-      "id": "brief-3-t3",
+      "id": "needs-song-promise-a-song",
       "type": "line",
       "speaker": "second-crow",
       "text": "A promise isn't a melody. Sing me something real.",
-      "next": "brief-3-hub"
+      "next": "needs-song-questions"
     },
     {
-      "id": "brief-3-t4",
+      "id": "needs-song-la-la-la",
       "type": "line",
       "speaker": "second-crow",
       "text": "Humming is just breathing with ambition. Bring me a real song.",
-      "next": "brief-3-hub"
+      "next": "needs-song-questions"
     },
     {
-      "id": "brief-3-hub",
+      "id": "needs-song-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do I convince you to let me play?",
-          "next": "brief-3-t1"
+          "next": "needs-song-convince-you"
         },
         {
           "text": "What kind of song do you actually like?",
-          "next": "brief-3-t2"
+          "next": "needs-song-song-taste"
         },
         {
           "text": "What if I just promise I've got a great song?",
-          "next": "brief-3-t3"
+          "next": "needs-song-promise-a-song"
         },
         {
           "text": "Would a quick la-la-la count?",
-          "next": "brief-3-t4"
+          "next": "needs-song-la-la-la"
         },
         {
           "text": "I'll leave you to it.",
@@ -331,37 +331,37 @@
       ]
     },
     {
-      "id": "brief-6-open",
+      "id": "act2-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "That song you played at the end of your first show was almost not terrible. Don't let it go to your head.",
-      "next": "brief-6-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "brief-6-t1",
+      "id": "act2-a-compliment",
       "type": "line",
       "speaker": "second-crow",
       "text": "It's the closest I get to applause. Keep writing your own lines.",
-      "next": "brief-6-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "brief-6-t2",
+      "id": "act2-pub-poem",
       "type": "line",
       "speaker": "second-crow",
       "text": "Stanza nineteen. The floorboards creaked in iambic pentameter. Nobody else noticed.",
-      "next": "brief-6-hub"
+      "next": "act2-questions"
     },
     {
-      "id": "brief-6-hub",
+      "id": "act2-questions",
       "type": "choice",
       "options": [
         {
           "text": "Coming from you, is that a compliment?",
-          "next": "brief-6-t1"
+          "next": "act2-a-compliment"
         },
         {
           "text": "How's the pub poem going?",
-          "next": "brief-6-t2"
+          "next": "act2-pub-poem"
         },
         {
           "text": "I'll leave you to it.",
@@ -370,37 +370,37 @@
       ]
     },
     {
-      "id": "brief-7-open",
+      "id": "disguised-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "A reporter from the Echo. Another chronicler of Punland's decline.",
-      "next": "brief-7-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-7-t1",
+      "id": "disguised-bark-songs",
       "type": "line",
       "speaker": "second-crow",
       "text": "Derivative howl-pop. Every chorus sounds like he borrowed it from a smarter animal.",
-      "next": "brief-7-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-7-t2",
+      "id": "disguised-song-master",
       "type": "line",
       "speaker": "second-crow",
       "text": "Only by reputation. A rare soul who actually wrote his own melodies. Which makes this whole mess twice as bleak.",
-      "next": "brief-7-hub"
+      "next": "disguised-questions"
     },
     {
-      "id": "brief-7-hub",
+      "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you think of Bark Anthony's music?",
-          "next": "brief-7-t1"
+          "next": "disguised-bark-songs"
         },
         {
           "text": "Did you know the missing Song Master?",
-          "next": "brief-7-t2"
+          "next": "disguised-song-master"
         },
         {
           "text": "I'll leave you to it.",
@@ -409,26 +409,26 @@
       ]
     },
     {
-      "id": "brief-8-open",
+      "id": "cleared-greeting",
       "type": "line",
       "speaker": "second-crow",
       "text": "Cleared of murder, and the Song Master was in the bathroom the whole time. I find this almost not tragic.",
-      "next": "brief-8-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-8-t1",
+      "id": "cleared-coming-tonight",
       "type": "line",
       "speaker": "second-crow",
       "text": "I'll be in the back corner, scowling approvingly.",
-      "next": "brief-8-hub"
+      "next": "cleared-questions"
     },
     {
-      "id": "brief-8-hub",
+      "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Are you coming to tonight's show?",
-          "next": "brief-8-t1"
+          "next": "cleared-coming-tonight"
         },
         {
           "text": "I'll leave you to it.",
