@@ -636,9 +636,10 @@ export async function toOutsidePub(page: Page): Promise<void> {
   // names The Three Crows (`crows-named`). Then the cat moves along.
   // Only while finding out where musicians play is open.
   if (await goal(page, goalNamed('ask-around')).count()) {
-    await pickNext(page, 'cop-act1', 'crows-where');
+    await pickNext(page, 'cop-act1', 'crows-where', 'star-c1');
     await expect(goal(page, goalNamed('reach-crows'))).toBeAttached({ timeout: 20_000 });
-    await pickNext(page, 'cop-act1', null);
+    await pickNext(page, 'cop-act1', 'start', 'crows-c1');
+    await pickNext(page, 'cop-act1', null, 'start');
     await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
     await skipLines(page);
   }
