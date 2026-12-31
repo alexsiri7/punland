@@ -57,6 +57,23 @@ runs: 5
 pass: 0.8
 ```
 
+### What applies in each case (`plans.json`)
+
+Which parts of the sheet apply in a case's `state` is worked out by the game's engine, not here, and
+recorded in `plans.json` with the facts it was worked out from. After adding a case, changing one's
+`state`, or changing the story's conditions, triggers, knowledge or hints:
+
+```bash
+cd backend && punland-evals --write-states
+cd ../frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
+```
+
+A case whose plan is missing or was worked out from other facts fails to load, and `eval-plans.test.ts`
+fails when the story has moved on. A case may give its own `state.plan`, which is then used as it is.
+
+The plan is that of the case's start. If the cat learns something mid-chat that the plan waited on,
+the run fails with "the case's plan no longer holds": split such a case in two.
+
 ### Speed and options
 
 Every dialogue turn is also checked for what the player sees:

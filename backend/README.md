@@ -80,14 +80,23 @@ Google account: both sites and every save slot.
 
 ## Dialogue
 
-`POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
+`POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying", "state"}`,
 `game` the id of the bundle game being played, absent or null for Tune Story, `reply`
 null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text"}], "ended"}`, plus `"fired"`
 when the character set off one of its triggers (dialogue spec, "Objectives and triggers"). A sheet's
-`triggers` (id, plain-words `condition`, engine `when`, `line`) whose `when` holds for the turn's
-`state` and that are not in its `fired` are offered to the model as the `fire_trigger` tool; a call
+`triggers` (id, plain-words `condition`, engine `when`, `line`) that the turn's `state.plan` names
+and that are not in its `fired` are offered to the model as the `fire_trigger` tool; a call
 of it is followed by a second call (`tool_choice: none`) for the line. The game checks a fired
 trigger again before running its effects, which only the game's content holds.
+
+`state.plan` (`facts.PromptPlan`) names what applies now, worked out by the game: this backend
+checks a condition's shape when it loads a sheet, but never whether it holds. A sheet's entries are
+named by `facts.part_id`, a hash of their `when`; those without one are always told. An id the
+sheet, `says.json` or the hints don't have answers 400
+(`{"message": "unknown plan ids", "unknown": {"<field>": [ids], "deals": [ids]}}`), before any
+allowance is taken. `state` without a plan, from a page older than it, gets the canned line with
+`reason: "unavailable"` here and 400 from the two AI lab routes below.
+
 Tune Story's character sheets are content data in `src/punland_api/content/characters/<id>.json`.
 Another game's are the `characters/<id>.json` its bundle's manifest lists, read from
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
@@ -129,6 +138,11 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   frozen story copy from `src/punland_api/content/` as well, run
   `python tests/prompt_snapshots.py --take-story`; if a story change alters flags or adds deals,
   update the `facts` in `tests/snapshots/<character>/<state>.json` to match.
+  What applies in each state is in `<state>.plan.json`, written by the engine: after changing the
+  facts or the frozen story, run `npx vitest run tests/unit/content/prompt-snapshots.test.ts -u`
+  (from `frontend/`) first. `deal-fixture/` is the doorman of
+  `frontend/tests/fixtures/prompt/doorman.json`, once per state of a deal; its files are written by
+  `npx vitest run tests/unit/deal-prompts.test.ts -u`.
 
 ## Limits
 

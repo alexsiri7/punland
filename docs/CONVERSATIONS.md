@@ -164,7 +164,7 @@ A new content file, `content/knowledge.json`, holds two lists:
 
 **Offline fallback, per question.** Without the AI, a character who knows the answer to an open question offers it as a choice, "Where do I find the Mayor?". Picking it says the item's `line`, in that character's voice or a per-NPC override, and runs the same effects. A character who doesn't know says its personality's shrug line. The game stays playable with no AI, and the answer is written once, on the knowledge item.
 
-**How the prompt is built.** For an improv turn, the backend builds the prompt from parts. It no longer uses hand-written briefs:
+**How the prompt is built.** For an improv turn, the game works out which parts apply and sends their ids, and the backend builds the prompt from them (ARCHITECTURE.md section 3, "Prompt plan (#547)"). It no longer uses hand-written briefs:
 1. The character's `personality`.
 2. Its `goals` whose conditions hold.
 3. The player's open questions **that this character can answer**, with the knowledge item's `fact`. The model may answer them; answering is an outcome that it reports.
