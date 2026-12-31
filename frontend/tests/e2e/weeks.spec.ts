@@ -9,6 +9,8 @@ test('One week closed offline, with results saved across reload', async ({ page 
   // week, runs the seeded offline fallback, saves results before showing the week's news, and a
   // reload keeps the same news without re-running effects.
   test.slow();
+  // This test verifies the week director endpoint falling back offline when it returns null.
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'server'));
   let directorCalls = 0;
   await page.route('**/week/direct', (route) => {
     directorCalls += 1;

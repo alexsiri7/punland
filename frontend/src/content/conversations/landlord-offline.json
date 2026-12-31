@@ -1,0 +1,616 @@
+{
+  "id": "landlord-offline",
+  "character": "landlord",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        }
+      ],
+      "then": "act3-tour-closed-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "flag": "rentchie-let-in"
+        }
+      ],
+      "then": "act3-tour-open-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "goal": "hired"
+          }
+        },
+        {
+          "not": {
+            "flag": "room-rented"
+          }
+        }
+      ],
+      "then": "act1-no-job-open",
+      "else": "stage-if-4"
+    },
+    {
+      "id": "stage-if-4",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "hired"
+        },
+        {
+          "not": {
+            "flag": "room-rented"
+          }
+        }
+      ],
+      "then": "act1-hired-open",
+      "else": "stage-if-5"
+    },
+    {
+      "id": "stage-if-5",
+      "type": "branch",
+      "if": [
+        {
+          "flag": "room-rented"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "then": "tenant-open",
+      "else": "act3-cleared-open"
+    },
+    {
+      "id": "act1-no-job-open",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Hello... is it rent you're looking for? I've got one room on Gutter Lane, but no wage, no lease.",
+      "next": "act1-no-job-hub"
+    },
+    {
+      "id": "act1-no-job-t1",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "My heart says yes, my ledger says come back when someone's paying you.",
+      "next": "act1-no-job-hub"
+    },
+    {
+      "id": "act1-no-job-t2",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Cosy. Damp in the corners, character in the ceiling, and a boiler with strong opinions.",
+      "next": "act1-no-job-hub"
+    },
+    {
+      "id": "act1-no-job-k-landlord-own",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
+      "next": "act1-no-job-k-landlord-own-f"
+    },
+    {
+      "id": "act1-no-job-k-landlord-own-f",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "landlord-own"
+        },
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "act1-no-job-hub"
+    },
+    {
+      "id": "act1-no-job-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Can I rent the room on credit?",
+          "next": "act1-no-job-t1",
+          "when": [
+            {
+              "any": [
+                {
+                  "known": "landlord-own"
+                },
+                {
+                  "known": "landlord-coop"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "What's Gutter Lane like?",
+          "next": "act1-no-job-t2"
+        },
+        {
+          "text": "Who's got a room to rent?",
+          "next": "act1-no-job-k-landlord-own",
+          "when": [
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "goal": "get-address"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-coop"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act1-hired-open",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Heard you landed a job at The Three Crows. Suddenly my room on Gutter Lane is singing your name.",
+      "next": "act1-hired-hub"
+    },
+    {
+      "id": "act1-hired-t1",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Easy like Sunday morning. Tell me you're ready and the key's yours.",
+      "next": "act1-hired-hub"
+    },
+    {
+      "id": "act1-hired-k-landlord-own",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
+      "next": "act1-hired-k-landlord-own-fx"
+    },
+    {
+      "id": "act1-hired-k-landlord-own-fx",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "landlord-own"
+        },
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "act1-hired-hub"
+    },
+    {
+      "id": "act1-hired-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Can I rent the room on Gutter Lane?",
+          "next": "act1-hired-t1"
+        },
+        {
+          "text": "Who's got a room to rent?",
+          "next": "act1-hired-k-landlord-own",
+          "when": [
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "goal": "get-address"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-coop"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "tenant-open",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Ah, my favourite paying tenant. How's the damp treating you?",
+      "next": "tenant-hub"
+    },
+    {
+      "id": "tenant-t1",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "That's just rhythm, baby. Some landlords charge extra for percussion.",
+      "next": "tenant-hub"
+    },
+    {
+      "id": "tenant-t2",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Even a silver-tongued landlord needs tinned soup. Keep the rent rolling in.",
+      "next": "tenant-hub"
+    },
+    {
+      "id": "tenant-k-landlord-own",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
+      "next": "tenant-k-landlord-own-fx"
+    },
+    {
+      "id": "tenant-k-landlord-own-fx",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "landlord-own"
+        },
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "tenant-hub"
+    },
+    {
+      "id": "tenant-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "The boiler keeps making a knocking noise.",
+          "next": "tenant-t1"
+        },
+        {
+          "text": "Doing your weekly shop?",
+          "next": "tenant-t2"
+        },
+        {
+          "text": "Who's got a room to rent?",
+          "next": "tenant-k-landlord-own",
+          "when": [
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "goal": "get-address"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-coop"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-tour-closed-open",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Welcome to The Killer Cat's Lair, Mr Purrlitzer! Fifty Punds at the velvet rope \u2014 strictly no touching the haunted mattress.",
+      "next": "act3-tour-closed-hub"
+    },
+    {
+      "id": "act3-tour-closed-t1",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Three months overdue on the rent, Felix. A landlord has to improvise.",
+      "next": "act3-tour-closed-hub"
+    },
+    {
+      "id": "act3-tour-closed-t2",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Class costs extra, baby. Fifty Punds, or give me a reason to wave the press through.",
+      "next": "act3-tour-closed-hub"
+    },
+    {
+      "id": "act3-tour-closed-k-landlord-",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
+      "next": "act3-tour-closed-k-landlord--2"
+    },
+    {
+      "id": "act3-tour-closed-k-landlord--2",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "landlord-own"
+        },
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "act3-tour-closed-hub"
+    },
+    {
+      "id": "act3-tour-closed-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "You turned his flat into a museum?",
+          "next": "act3-tour-closed-t1"
+        },
+        {
+          "text": "Did you really have to put up velvet ropes?",
+          "next": "act3-tour-closed-t2"
+        },
+        {
+          "text": "Who's got a room to rent?",
+          "next": "act3-tour-closed-k-landlord-",
+          "when": [
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "goal": "get-address"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-coop"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-tour-open-open",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Step right in, Felix! Take all the notes you like \u2014 just spell Lionel Rent-chie right in the headline.",
+      "next": "act3-tour-open-hub"
+    },
+    {
+      "id": "act3-tour-open-t1",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "They're dramatic, baby. Accuracy never sold a single ticket.",
+      "next": "act3-tour-open-hub"
+    },
+    {
+      "id": "act3-tour-open-k-landlord-ow",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
+      "next": "act3-tour-open-k-landlord-ow-2"
+    },
+    {
+      "id": "act3-tour-open-k-landlord-ow-2",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "landlord-own"
+        },
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "act3-tour-open-hub"
+    },
+    {
+      "id": "act3-tour-open-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are those museum plaques even accurate?",
+          "next": "act3-tour-open-t1"
+        },
+        {
+          "text": "Who's got a room to rent?",
+          "next": "act3-tour-open-k-landlord-ow",
+          "when": [
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "goal": "get-address"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-coop"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-cleared-open",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Hello... is it rent you're paying? Glad you're cleared, kid \u2014 though you did ruin my best tourist season.",
+      "next": "act3-cleared-hub"
+    },
+    {
+      "id": "act3-cleared-t1",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Already folded it. Your mattress is back to being just regular damp.",
+      "next": "act3-cleared-hub"
+    },
+    {
+      "id": "act3-cleared-k-landlord-own",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required \u2014 my boiler doesn't run on dreams.",
+      "next": "act3-cleared-k-landlord-own-"
+    },
+    {
+      "id": "act3-cleared-k-landlord-own-",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "landlord-own"
+        },
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "act3-cleared-hub"
+    },
+    {
+      "id": "act3-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you taking the velvet rope down?",
+          "next": "act3-cleared-t1"
+        },
+        {
+          "text": "Who's got a room to rent?",
+          "next": "act3-cleared-k-landlord-own",
+          "when": [
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "goal": "get-address"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-coop"
+              }
+            },
+            {
+              "not": {
+                "known": "landlord-own"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

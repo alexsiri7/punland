@@ -1,0 +1,460 @@
+{
+  "id": "ozzy-owlsbourne-offline",
+  "character": "ozzy-owlsbourne",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-ozzy-felix-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "ozzy-fed"
+          }
+        }
+      ],
+      "then": "act2-hungry-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "ozzy-fed"
+        }
+      ],
+      "then": "act2-fed-open",
+      "else": "act3-ozzy-cleared-open"
+    },
+    {
+      "id": "act2-hungry-open",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Whooo... the endless darkness in my stomach. Don't talk to me about gigs, mate, I'm starving.",
+      "next": "act2-hungry-hub"
+    },
+    {
+      "id": "act2-hungry-t1",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Empty gizzard, mate. Nothing in the abyss except echoes. Bring me something sweet and maybe I'll wake up.",
+      "next": "act2-hungry-hub"
+    },
+    {
+      "id": "act2-hungry-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act2-hungry-deal-switch-inst",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act2-hungry-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you alright?",
+          "next": "act2-hungry-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act2-hungry-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "ozzy-fed"
+            },
+            {
+              "not": {
+                "inBand": "ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-ozzy-owlsbourne"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-ozzy-owlsbourne"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act2-hungry-deal-switch-inst",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-fed-open",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "ACCEPT ALL, mate! Best biscuit I ever had. Whatever you're asking, I'm in!",
+      "next": "act2-fed-hub"
+    },
+    {
+      "id": "act2-fed-t1",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Wide awake, mate! Sugar rush and pure darkness. Mostly sugar.",
+      "next": "act2-fed-hub"
+    },
+    {
+      "id": "act2-fed-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act2-fed-deal-switch-instrum",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act2-fed-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you still sleepy?",
+          "next": "act2-fed-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act2-fed-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "ozzy-fed"
+            },
+            {
+              "not": {
+                "inBand": "ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-ozzy-owlsbourne"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-ozzy-owlsbourne"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act2-fed-deal-switch-instrum",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-ozzy-felix-open",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Whooo? Punland Echo? Keep your voice down, mate, it's barely past noon.",
+      "next": "act3-ozzy-felix-hub"
+    },
+    {
+      "id": "act3-ozzy-felix-t1",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Used to sing about lampposts, now he's singing about heartbreak. Weird, mate. Nobody ever sees him write a line.",
+      "next": "act3-ozzy-felix-hub"
+    },
+    {
+      "id": "act3-ozzy-felix-deal-join-fx",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-ozzy-felix-deal-switch-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-ozzy-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What do you make of Bark Anthony's new songs?",
+          "next": "act3-ozzy-felix-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-ozzy-felix-deal-join-fx",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "ozzy-fed"
+            },
+            {
+              "not": {
+                "inBand": "ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-ozzy-owlsbourne"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-ozzy-owlsbourne"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-ozzy-felix-deal-switch-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-ozzy-cleared-open",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Wide awake for once, mate! That dog ran straight into the bins. I'll stay up for your set tonight.",
+      "next": "act3-ozzy-cleared-hub"
+    },
+    {
+      "id": "act3-ozzy-cleared-t1",
+      "type": "line",
+      "speaker": "ozzy-owlsbourne",
+      "text": "Turn the amps up to eleven and I won't even blink.",
+      "next": "act3-ozzy-cleared-hub"
+    },
+    {
+      "id": "act3-ozzy-cleared-deal-join-",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-ozzy-cleared-deal-switc",
+      "type": "action",
+      "effects": [
+        {
+          "recruitCard": "ozzy-owlsbourne"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "act3-ozzy-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Glad to have you in the room, Ozzy.",
+          "next": "act3-ozzy-cleared-t1"
+        },
+        {
+          "text": "Join my band?",
+          "next": "act3-ozzy-cleared-deal-join-",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "ozzy-fed"
+            },
+            {
+              "not": {
+                "inBand": "ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "flag": "left-ozzy-owlsbourne"
+                  }
+                },
+                {
+                  "ago": {
+                    "flag": "left-ozzy-owlsbourne"
+                  },
+                  "steps": 2,
+                  "of": "day"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "text": "Could you switch instruments in the band?",
+          "next": "act3-ozzy-cleared-deal-switc",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

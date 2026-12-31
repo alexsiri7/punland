@@ -1,0 +1,346 @@
+{
+  "id": "gordon-ram-sey-offline",
+  "character": "gordon-ram-sey",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
+        }
+      ],
+      "then": "act1-testing-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "cook-for-chef"
+        },
+        {
+          "not": {
+            "flag": "returned-chef-money"
+          }
+        }
+      ],
+      "then": "act1-passed-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "cook-for-chef"
+        },
+        {
+          "flag": "returned-chef-money"
+        }
+      ],
+      "then": "act1-passed-returned-open",
+      "else": "stage-if-4"
+    },
+    {
+      "id": "stage-if-4",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "act3-gordon-felix-open",
+      "else": "stage-if-5"
+    },
+    {
+      "id": "stage-if-5",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "shown": "cook-for-chef"
+          }
+        }
+      ],
+      "then": "act1-stranger-open",
+      "else": "stage-if-6"
+    },
+    {
+      "id": "stage-if-6",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "clear-name"
+        }
+      ],
+      "then": "act3-gordon-cleared-open",
+      "else": "act2-gordon-open"
+    },
+    {
+      "id": "act1-stranger-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "OUT of my kitchen! Unless the boss sent you, you're standing in my service line.",
+      "next": "act1-stranger-hub"
+    },
+    {
+      "id": "act1-stranger-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Lamb stew, and if you don't move your tail it's going to be cat-hair stew. Out!",
+      "next": "act1-stranger-hub"
+    },
+    {
+      "id": "act1-stranger-t2",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Do I look like I do the rota? Ask the bartender.",
+      "next": "act1-stranger-hub"
+    },
+    {
+      "id": "act1-stranger-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's cooking?",
+          "next": "act1-stranger-t1"
+        },
+        {
+          "text": "Are you hiring?",
+          "next": "act1-stranger-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act1-testing-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Don't just stand there \u2014 read the bloody recipe card, whisk it in the bowl, and use my stove.",
+      "next": "act1-testing-hub"
+    },
+    {
+      "id": "act1-testing-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Pantry. Top shelf \u2014 and don't touch my reserved cheese or I'll roast your ears.",
+      "next": "act1-testing-hub"
+    },
+    {
+      "id": "act1-testing-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Have you got any butter back here?",
+          "next": "act1-testing-t1",
+          "when": [
+            {
+              "not": {
+                "has": "butter"
+              }
+            },
+            {
+              "not": {
+                "flag": "bowl-butter"
+              }
+            },
+            {
+              "not": {
+                "has": "herb-omelette"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act1-passed-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Still thinking about that bloody omelette. Light as a cloud. Don't let it go to your head \u2014 and don't forget my change.",
+      "next": "act1-passed-hub"
+    },
+    {
+      "id": "act1-passed-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Passed? I practically wept into the butter, kid. Tell the boss I signed off.",
+      "next": "act1-passed-hub"
+    },
+    {
+      "id": "act1-passed-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "So I passed?",
+          "next": "act1-passed-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act1-passed-returned-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Still can't believe you brought me change. Twenty years in kitchens and nobody's ever handed back a penny.",
+      "next": "act1-passed-returned-hub"
+    },
+    {
+      "id": "act1-passed-returned-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Passed? Best omelette in Punland, and free to boot. Tell the boss I signed off.",
+      "next": "act1-passed-returned-hub"
+    },
+    {
+      "id": "act1-passed-returned-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "So I passed?",
+          "next": "act1-passed-returned-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-gordon-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Look who's too famous for the washing-up now. Don't get comfortable \u2014 the stove's still mine.",
+      "next": "act2-gordon-hub"
+    },
+    {
+      "id": "act2-gordon-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Yes. This is my new creation. I want to launch it soon.",
+      "next": "act2-gordon-hub"
+    },
+    {
+      "id": "act2-gordon-t2",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Chaos, as usual. Three burnt pies and a goat trying to lick the pass. How's the music going?",
+      "next": "act2-gordon-hub"
+    },
+    {
+      "id": "act2-gordon-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "THE hot dog.",
+          "next": "act2-gordon-t1"
+        },
+        {
+          "text": "How's the kitchen holding up?",
+          "next": "act2-gordon-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-gordon-felix-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Out of my kitchen! Keep your notebook off the chopping board unless you're here to wash dishes.",
+      "next": "act3-gordon-felix-hub"
+    },
+    {
+      "id": "act3-gordon-felix-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Passed my omelette test in one go. Nobody who cooks like that is a bloody murderer \u2014 print that if you like.",
+      "next": "act3-gordon-felix-hub"
+    },
+    {
+      "id": "act3-gordon-felix-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Did you know that cat on the wanted posters?",
+          "next": "act3-gordon-felix-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-gordon-cleared-open",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Bloody knew it! Anyone who makes an omelette like that is no murderer. Now get out of my kitchen and go play your set!",
+      "next": "act3-gordon-cleared-hub"
+    },
+    {
+      "id": "act3-gordon-cleared-t1",
+      "type": "line",
+      "speaker": "gordon-ram-sey",
+      "text": "Play a good show and I might not throw it at the wall. Go on!",
+      "next": "act3-gordon-cleared-hub"
+    },
+    {
+      "id": "act3-gordon-cleared-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thanks, Chef. Save me a plate?",
+          "next": "act3-gordon-cleared-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

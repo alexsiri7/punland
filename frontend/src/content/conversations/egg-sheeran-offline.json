@@ -1,0 +1,46 @@
+{
+  "id": "egg-sheeran-offline",
+  "character": "egg-sheeran",
+  "entry": "act3-in-barks-band-open",
+  "nodes": [
+    {
+      "id": "act3-in-barks-band-open",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "Oh, hello! I'm in Bark Anthony's band now. I still do the shelves, or the beans would worry.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-t1",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "I gave him the cereal one, on paper. He ate it.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-t2",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "He was nice. He listened to a whole song once. Then he was on a lamp post.",
+      "next": "act3-in-barks-band-hub"
+    },
+    {
+      "id": "act3-in-barks-band-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Does Bark ever play one of your songs?",
+          "next": "act3-in-barks-band-t1"
+        },
+        {
+          "text": "What was it like playing with the cat off the posters?",
+          "next": "act3-in-barks-band-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}
