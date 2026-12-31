@@ -1,0 +1,471 @@
+{
+  "id": "third-crow-offline",
+  "character": "third-crow",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "shown": "lives-here"
+          }
+        },
+        {
+          "not": {
+            "goal": "lives-here"
+          }
+        }
+      ],
+      "then": "brief-2-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "lives-here"
+        },
+        {
+          "not": {
+            "goal": "lives-here"
+          }
+        }
+      ],
+      "then": "brief-3-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        }
+      ],
+      "then": "brief-7-open",
+      "else": "stage-if-4"
+    },
+    {
+      "id": "stage-if-4",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "crows-explained"
+          }
+        }
+      ],
+      "then": "brief-1-open",
+      "else": "stage-if-5"
+    },
+    {
+      "id": "stage-if-5",
+      "type": "branch",
+      "if": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "lives-here"
+        }
+      ],
+      "then": "brief-4-open",
+      "else": "stage-if-6"
+    },
+    {
+      "id": "stage-if-6",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ],
+      "then": "brief-5-open",
+      "else": "stage-if-7"
+    },
+    {
+      "id": "stage-if-7",
+      "type": "branch",
+      "if": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "prime-slot-booked"
+        }
+      ],
+      "then": "brief-6-open",
+      "else": "brief-8-open"
+    },
+    {
+      "id": "brief-1-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Evening. Wipe your paws and mind the stools.",
+      "next": "brief-1-hub"
+    },
+    {
+      "id": "brief-1-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "I'm Russell Caw. Nobody plays downstairs unless all three of us say yes: me, Sheryl Caw, and Edgar Allan Caw.",
+      "next": "brief-1-hub"
+    },
+    {
+      "id": "brief-1-t2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Me. And I plan to keep it that way.",
+      "next": "brief-1-hub"
+    },
+    {
+      "id": "brief-1-t3",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Not until all three of us say yes. And I don't say yes to strangers off the coach.",
+      "next": "brief-1-hub"
+    },
+    {
+      "id": "brief-1-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'd like to play here. How does it work?",
+          "next": "brief-1-t1"
+        },
+        {
+          "text": "Which of you three is the hardest to convince?",
+          "next": "brief-1-t2"
+        },
+        {
+          "text": "So can I play or not?",
+          "next": "brief-1-t3"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-2-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "New face. I know every chimney on the High Street, and you don't belong to one.",
+      "next": "brief-2-hub"
+    },
+    {
+      "id": "brief-2-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "I do. Ask what it takes to get my yes, and we'll see.",
+      "next": "brief-2-hub"
+    },
+    {
+      "id": "brief-2-t2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "They play one night, pocket the Punds, and catch the morning coach. That's not a musician, that's a layover.",
+      "next": "brief-2-hub"
+    },
+    {
+      "id": "brief-2-t3",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Born here. Never left. Not even for a weekend.",
+      "next": "brief-2-hub"
+    },
+    {
+      "id": "brief-2-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Do you mind if I play here?",
+          "next": "brief-2-t1"
+        },
+        {
+          "text": "You don't seem to like visitors much.",
+          "next": "brief-2-t2"
+        },
+        {
+          "text": "Have you always lived in Punland?",
+          "next": "brief-2-t3"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-3-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "You again. Still looking like a tourist.",
+      "next": "brief-3-hub"
+    },
+    {
+      "id": "brief-3-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "To play The Three Crows, you need to be a proper local. Russell Caw doesn't vouch for tourists. When another Punlander approves of you \u2014 someone of long standing \u2014 then we'll talk.",
+      "next": "brief-3-hub"
+    },
+    {
+      "id": "brief-3-t2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Because they never stay. One gig, a handful of Punds, and gone by breakfast.",
+      "next": "brief-3-hub"
+    },
+    {
+      "id": "brief-3-t3",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Why would I leave? Everything I need is within three streets of this stool.",
+      "next": "brief-3-hub"
+    },
+    {
+      "id": "brief-3-t4",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Neighbourhood watch. I know every chimney on the High Street, and I keep a scrapbook of every band that actually stayed.",
+      "next": "brief-3-hub"
+    },
+    {
+      "id": "brief-3-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How do I convince you to let me play?",
+          "next": "brief-3-t1"
+        },
+        {
+          "text": "Why do you hate newcomers so much?",
+          "next": "brief-3-t2"
+        },
+        {
+          "text": "You've never even been on holiday?",
+          "next": "brief-3-t3"
+        },
+        {
+          "text": "What do you do when you're not behind the bar?",
+          "next": "brief-3-t4"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-4-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Well. Look who's officially a local.",
+      "next": "brief-4-hub"
+    },
+    {
+      "id": "brief-4-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "You've got it, and I don't go back on my word. Try not to make me regret it.",
+      "next": "brief-4-hub"
+    },
+    {
+      "id": "brief-4-t2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Not one bit. Good thing you're not one anymore.",
+      "next": "brief-4-hub"
+    },
+    {
+      "id": "brief-4-t3",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Play the set first. Then we'll see.",
+      "next": "brief-4-hub"
+    },
+    {
+      "id": "brief-4-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "So I've got your yes?",
+          "next": "brief-4-t1"
+        },
+        {
+          "text": "Still don't like visitors?",
+          "next": "brief-4-t2"
+        },
+        {
+          "text": "Am I going in your scrapbook?",
+          "next": "brief-4-t3"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-5-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Good set, kid. Punland makes its own stars \u2014 always said so. How's the band shaping up?",
+      "next": "brief-5-hub"
+    },
+    {
+      "id": "brief-5-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Page twelve. Right after the bassoonist who moved in above the bakery.",
+      "next": "brief-5-hub"
+    },
+    {
+      "id": "brief-5-t2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Too many tourists on it. Get a proper band together and knock 'em off.",
+      "next": "brief-5-hub"
+    },
+    {
+      "id": "brief-5-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Did I make it into your scrapbook?",
+          "next": "brief-5-t1"
+        },
+        {
+          "text": "What do you make of the Punland Charts?",
+          "next": "brief-5-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-6-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Top of the charts, and one of Punland's own. I vouched for you first, mind \u2014 don't let Sheryl tell you different.",
+      "next": "brief-6-hub"
+    },
+    {
+      "id": "brief-6-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Half of 'em look like day-trippers, which I resent on principle. Still, go show 'em how locals play.",
+      "next": "brief-6-hub"
+    },
+    {
+      "id": "brief-6-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Big crowd downstairs tonight?",
+          "next": "brief-6-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-7-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Punland Echo? Felix, is it? Never heard of you. You look like an out-of-towner to me.",
+      "next": "brief-7-hub"
+    },
+    {
+      "id": "brief-7-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Loud dog, shiny shoes, never lived on the High Street a day in his life. Tourist behaviour.",
+      "next": "brief-7-hub"
+    },
+    {
+      "id": "brief-7-t2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "I vouched for a local musician with the Mayor's seal. Whatever happened after that is police business, not newspaper gossip.",
+      "next": "brief-7-hub"
+    },
+    {
+      "id": "brief-7-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What do you know about Bark Anthony?",
+          "next": "brief-7-t1"
+        },
+        {
+          "text": "Didn't you vouch for that cat on the posters?",
+          "next": "brief-7-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "brief-8-open",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Always knew a proper Punlander wouldn't do a thing like that. And that dog was a tourist from day one.",
+      "next": "brief-8-hub"
+    },
+    {
+      "id": "brief-8-t1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Double-page spread now. Don't make me regret it.",
+      "next": "brief-8-hub"
+    },
+    {
+      "id": "brief-8-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Still keeping my spot in the scrapbook?",
+          "next": "brief-8-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

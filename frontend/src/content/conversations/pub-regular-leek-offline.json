@@ -1,0 +1,64 @@
+{
+  "id": "pub-regular-leek-offline",
+  "character": "pub-regular-leek",
+  "entry": "act1-2-leek-open",
+  "nodes": [
+    {
+      "id": "act1-2-leek-open",
+      "type": "line",
+      "speaker": "pub-regular-leek",
+      "text": "Quiet corner, half a bitter. Don't mind me, lad.",
+      "next": "act1-2-leek-hub"
+    },
+    {
+      "id": "act1-2-leek-t1",
+      "type": "line",
+      "speaker": "pub-regular-leek",
+      "text": "Long-standing? I've got roots, lad, not legs. Mostly I just lean against the bar.",
+      "next": "act1-2-leek-hub"
+    },
+    {
+      "id": "act1-2-leek-t2",
+      "type": "line",
+      "speaker": "pub-regular-leek",
+      "text": "Long enough to remember when the Holding Pen was a coal cellar. Better acoustics now.",
+      "next": "act1-2-leek-hub"
+    },
+    {
+      "id": "act1-2-leek-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you a long-standing citizen?",
+          "next": "act1-2-leek-t1",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-approval"
+            },
+            {
+              "not": {
+                "shown": "get-address"
+              }
+            },
+            {
+              "not": {
+                "goal": "get-approval"
+              }
+            }
+          ]
+        },
+        {
+          "text": "Have you lived in Punland long?",
+          "next": "act1-2-leek-t2"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

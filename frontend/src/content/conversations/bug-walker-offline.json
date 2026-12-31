@@ -1,0 +1,67 @@
+{
+  "id": "bug-walker-offline",
+  "character": "bug-walker",
+  "entry": "act1-bug-walker-open",
+  "nodes": [
+    {
+      "id": "act1-bug-walker-open",
+      "type": "line",
+      "speaker": "bug-walker",
+      "text": "Keep your paws clear of the leads, love \u2014 six beetles and not one of them walks in a straight line.",
+      "next": "act1-bug-walker-hub"
+    },
+    {
+      "id": "act1-bug-walker-t1",
+      "type": "line",
+      "speaker": "bug-walker",
+      "text": "Professional bug-walker. Easier than dogs, harder to count.",
+      "next": "act1-bug-walker-hub"
+    },
+    {
+      "id": "act1-bug-walker-t2",
+      "type": "line",
+      "speaker": "bug-walker",
+      "text": "Only when somebody drops a crumb. Don't drop a crumb.",
+      "next": "act1-bug-walker-hub"
+    },
+    {
+      "id": "act1-bug-walker-t3",
+      "type": "line",
+      "speaker": "bug-walker",
+      "text": "Long-walking, love. Standing still means six tangled leads.",
+      "next": "act1-bug-walker-hub"
+    },
+    {
+      "id": "act1-bug-walker-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you walking... beetles?",
+          "next": "act1-bug-walker-t1"
+        },
+        {
+          "text": "Do they ever get loose?",
+          "next": "act1-bug-walker-t2"
+        },
+        {
+          "text": "Excuse me, are you a long-standing citizen?",
+          "next": "act1-bug-walker-t3",
+          "when": [
+            {
+              "shown": "lives-here"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ]
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

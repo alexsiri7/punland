@@ -1,0 +1,183 @@
+{
+  "id": "coop-worker-offline",
+  "character": "coop-worker",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "not": {
+            "known": "bark-cheese-sack"
+          }
+        },
+        {
+          "not": {
+            "flag": "sack-delivered"
+          }
+        }
+      ],
+      "then": "act3-celery-before-sack-open",
+      "else": "stage-if-2"
+    },
+    {
+      "id": "stage-if-2",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "known": "bark-cheese-sack"
+        },
+        {
+          "not": {
+            "flag": "sack-delivered"
+          }
+        }
+      ],
+      "then": "act3-celery-sack-open",
+      "else": "stage-if-3"
+    },
+    {
+      "id": "stage-if-3",
+      "type": "branch",
+      "if": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "sack-delivered"
+        }
+      ],
+      "then": "act3-celery-done-open",
+      "else": "act1-2-celery-open"
+    },
+    {
+      "id": "act1-2-celery-open",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Not now, love \u2014 I'm a whole stalk behind on the late shift, and the bakery oven's humming in B-flat.",
+      "next": "act1-2-celery-hub"
+    },
+    {
+      "id": "act1-2-celery-t1",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Hotel ballrooms by the sea, love. Three encores a night \u2014 now I belt power ballads at the tinned peas.",
+      "next": "act1-2-celery-hub"
+    },
+    {
+      "id": "act1-2-celery-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Did you used to sing?",
+          "next": "act1-2-celery-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-celery-before-sack-open",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "I'm in a crunch, love \u2014 this delivery van's due any minute and I'm still a stalk behind!",
+      "next": "act3-celery-before-sack-hub"
+    },
+    {
+      "id": "act3-celery-before-sack-t1",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Barely, love. Closing shift, short delivery, and my nerves are shredded.",
+      "next": "act3-celery-before-sack-hub"
+    },
+    {
+      "id": "act3-celery-before-sack-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Everything alright over here?",
+          "next": "act3-celery-before-sack-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-celery-sack-open",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Still twelve kilos short on that VIP cheese order and the van's due any minute!",
+      "next": "act3-celery-sack-hub"
+    },
+    {
+      "id": "act3-celery-sack-t1",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Strict NDA, love \u2014 my heart will go on without naming names! Just has to hit twenty kilos on the scale, not a gram over or under.",
+      "next": "act3-celery-sack-hub"
+    },
+    {
+      "id": "act3-celery-sack-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Who needs twenty kilos of cheese?",
+          "next": "act3-celery-sack-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act3-celery-done-open",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Twenty kilos on the nose! The van's gone and my shift is saved. I'm not even going to ask how it balanced.",
+      "next": "act3-celery-done-hub"
+    },
+    {
+      "id": "act3-celery-done-t1",
+      "type": "line",
+      "speaker": "coop-worker",
+      "text": "Near, far, wherever that cheese is, love \u2014 I'm just glad it's off my scale.",
+      "next": "act3-celery-done-hub"
+    },
+    {
+      "id": "act3-celery-done-hub",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Glad it worked out, Celery.",
+          "next": "act3-celery-done-t1"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    }
+  ]
+}

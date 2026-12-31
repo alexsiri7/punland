@@ -76,7 +76,7 @@ export function beatInShort(content: Content, state: GameState, events: readonly
 export interface SpokenLines {
   readonly element: HTMLElement;
   /** A chat left the drawer: it goes in the log. `host` is where its editor opens. */
-  chatOver(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
+  chatOver(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean, conversationId?: string): void;
 }
 
 /**
@@ -88,7 +88,7 @@ export function lineLog(
   session: Pick<GameSession, 'content' | 'state'>,
   steps: Pick<Rewind, 'onPlayed' | 'onChange' | 'has' | 'here' | 'go' | 'chat' | 'rechat'>,
   annie?: AnnieRef,
-  editChat?: ReturnType<typeof chatEditing>,
+  editChat?: (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene?: boolean, past?: Parameters<ReturnType<typeof chatEditing>>[4], conversationId?: string) => Promise<void> | void,
   fetch?: typeof globalThis.fetch,
 ): SpokenLines {
   const stored = storedLines(session.content);
@@ -135,7 +135,7 @@ export function lineLog(
   };
   return {
     element: log.element,
-    chatOver(character, lines, host, cutscene) {
+    chatOver(character, lines, host, cutscene, conversationId) {
       if (last?.character === character && sameChat(last.lines, lines)) {
         if (lines.length > last.lines.length) last.lines = lines;
         last.state = session.state;
@@ -145,16 +145,23 @@ export function lineLog(
       const past: Past = { character, lines, state: session.state };
       const edit = editChat && (() => {
         // One editor at a time: one open may hold fixes not saved yet.
-        const open = host.querySelector<HTMLElement>('.chat-editor textarea');
+        const open = host.querySelector<HTMLElement>('.chat-editor textarea, .conv-graph-modal input');
         if (open) return open.focus();
-        void editChat(character, past.lines, host, cutscene, {
-          state: past.state,
-          saved: (fixed) => {
-            if (fixed.length === 0) return;
-            past.lines = fixed;
-            past.entry?.update(chatInShort(fixed));
+        void editChat(
+          character,
+          past.lines,
+          host,
+          cutscene,
+          {
+            state: past.state,
+            saved: (fixed) => {
+              if (fixed.length === 0) return;
+              past.lines = fixed;
+              past.entry?.update(chatInShort(fixed));
+            },
           },
-        });
+          conversationId,
+        );
       });
       past.entry = log.addChat(`Chat with ${nameOf(content, session.state, character)}`, chatInShort(lines), replay(), edit);
       last = past;
