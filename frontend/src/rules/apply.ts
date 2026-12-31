@@ -1421,7 +1421,14 @@ function converse(
     // The conversation takes the panel, from an improvised one too (a goal's onReach a trigger
     // set off): that one ends, and the panel turns to this conversation.
     next = endTalk(next);
-    events.push({ type: 'chatStarted', character: conversation.character });
+    const speakers = new Set<string>([conversation.character]);
+    for (const n of Object.values(conversation.nodes)) {
+      if (n.type === 'line' && n.speaker !== 'player' && Object.hasOwn(content.characters, n.speaker)) {
+        speakers.add(n.speaker);
+      }
+    }
+    const participants = speakers.size > 1 ? [...speakers] : undefined;
+    events.push({ type: 'chatStarted', character: conversation.character, ...(participants && { participants }) });
     next = talkedTo(content, { ...next, chat: conversation.character }, conversation.character);
   } else if (!panel && node.type !== 'improv' && next.chat === conversation.character) {
     // Back in the room after a choice: the lines go over the speakers again.

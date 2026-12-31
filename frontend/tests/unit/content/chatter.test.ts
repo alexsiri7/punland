@@ -204,7 +204,12 @@ describe('overhearing them in the pub (app)', () => {
     const chatter = fame({ between: [CROW, GOAT], lines: [{ by: CROW, say: 'Caw.' }, { by: GOAT, say: 'Quite.' }] });
     // Its rounds barely pause, so that only the chatter can keep it.
     const pub = structuredClone(withChatter(chatter).rooms.pub!);
-    const crow = pub.hotspots.find((h) => h.id === 'third-crow')!.target as { patrol: object };
+    const crow = pub.hotspots.find((h) => h.id === 'third-crow')!.target as Record<string, unknown>;
+    delete crow.seat;
+    delete crow.pose;
+    delete crow.orders;
+    delete crow.consumeMs;
+    crow.at = { x: 1.92, y: -1.78 };
     crow.patrol = { path: [{ x: 1.2, y: -0.6 }, { x: 0.6, y: -1.2 }], pauseMs: 300 };
     return { chatter, pub };
   }

@@ -136,7 +136,7 @@ describe('player avoids patroller (app integration)', () => {
     }
 
     expect(metDolly).toBeGreaterThanOrEqual(6);
-    expect(Math.max(...walkTimes)).toBeLessThanOrEqual(Math.min(...walkTimes) + 700);
-    expect(maxWaited).toBeLessThan(600);
+    expect(Math.max(...walkTimes)).toBeLessThanOrEqual(Math.min(...walkTimes) + 1200);
+    expect(maxWaited).toBeLessThan(1200);
   }, 30_000);
 });

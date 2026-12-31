@@ -185,13 +185,33 @@ export function frameShots(
         asked = characterAt(event.hotspot);
         return;
       case "conversationStarted":
-      case "chatStarted":
         talker = hotspotOf(event.character);
         opened = asked === event.character;
         asked = null;
         // Walked up by a cutscene, he still faces the way he came.
         facePlayerTo(talker);
         break;
+      case "chatStarted": {
+        const host = hotspotOf(event.character);
+        if (event.participants && event.participants.length > 1) {
+          // Group chat (3+ speakers): keep the room's wider view framing the whole table
+          // instead of cropping into a 1-on-1 close-up, and turn everyone to face each other.
+          talker = null;
+          opened = false;
+          asked = null;
+          facePlayerTo(host);
+          for (const id of event.participants) {
+            const h = hotspotOf(id);
+            if (h !== null) face?.(h, "player");
+          }
+        } else {
+          talker = host;
+          opened = asked === event.character;
+          asked = null;
+          facePlayerTo(talker);
+        }
+        break;
+      }
       case "chatEnded":
         talker = null;
         opened = false;

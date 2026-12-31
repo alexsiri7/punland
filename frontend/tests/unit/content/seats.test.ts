@@ -23,9 +23,9 @@ describe('seats in content', () => {
     expect(validateContent(files)).toEqual([]);
     const pub = loadContent(files).rooms.pub!;
     const sheryl = pub.hotspots.find((h) => h.id === 'sheryl-caw')!;
-    expect('entity' in sheryl.target && sheryl.target.seat).toBe('fireside_2');
+    expect('entity' in sheryl.target && sheryl.target.seat).toBe('banquette-3');
     const crow = pub.hotspots.find((h) => h.id === 'third-crow')!;
-    expect('entity' in crow.target && crow.target.patrol?.path.at(-1)).toMatchObject({ seat: 'stool-2' });
+    expect('entity' in crow.target && crow.target.seat).toBe('stool-5');
     const bench = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'bench')!;
     expect(bench.interactions[0]).toMatchObject({ verb: 'sit', effects: [{ sit: 'bench-1' }] });
   });
@@ -34,7 +34,12 @@ describe('seats in content', () => {
     ['a seat on an object', COACH_STATION, (room) => (hotspot(room, 'coach').target.seat = 'bench-1'), /target\.seat$/, /only a hotspot that places a character/],
     ['a seat with another pose', PUB, (room) => (hotspot(room, 'sheryl-caw').target.pose = 'lean'), /target\.seat$/, /not with the pose lean/],
     ['a seat that is not an id', PUB, (room) => (hotspot(room, 'sheryl-caw').target.seat = 'seat_banquette 2'), /target\.seat$/, /the <id> of its seat_<id> node/],
-    ['a stop that sits and has a clip', PUB, (room) => (hotspot(room, 'third-crow').target.patrol.path.at(-1).clip = 'use'), /path\[2\]\.seat$/, /not at a stop with a clip/],
+    ['a stop that sits and has a clip', PUB, (room) => {
+      const target = hotspot(room, 'third-crow').target;
+      delete target.seat;
+      delete target.pose;
+      target.patrol = { path: [{ x: 1.2, z: -0.6 }, { x: 0.6, z: -1.2 }, { at: { x: -0.05, z: -0.55 }, seat: 'stool-2', clip: 'use' }], pauseMs: 4200 };
+    }, /path\[2\]\.seat$/, /not at a stop with a clip/],
     ['a stand that is not true', COACH_STATION, (room) => (hotspot(room, 'bench').interactions[0].effects = [{ stand: false }]), /effects\[0\]\.stand$/, /must be true/],
   ])('refuses %s', (_, path, edit, field, message) => {
     expect(validateContent(broken(path, edit))).toContainEqual({ file: path, field: expect.stringMatching(field), message: expect.stringMatching(message) });

@@ -379,7 +379,7 @@ export type GameEvent =
   /** With `item`, the conversation opened on the item used on the character, which the cat shows it. */
   | { type: 'conversationStarted'; character: string; item?: string }
   /** A cutscene's lines go to the conversation panel, with the character, until `chatEnded`. */
-  | { type: 'chatStarted'; character: string }
+  | { type: 'chatStarted'; character: string; participants?: readonly string[] }
   | { type: 'chatEnded' }
   /** A `closeChat` (schema 1.91): the chat drawer closes, whatever the conversation was, and the rest plays in the room. */
   | { type: 'chatClosed' }
