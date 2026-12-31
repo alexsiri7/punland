@@ -625,6 +625,17 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       };
     },
   );
+  const protagonist = {
+    name: known.protagonist,
+    model: protagonistFile.get("model").text(),
+  };
+  const objects = readEntities(
+    objectsFile.get("objects"),
+    "object",
+    () => ({}),
+  );
+  const stats = readStats(statsFile, known);
+  const acts = readActs(actsFile, known);
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   let sheets: Record<string, SheetConditions> | undefined =
     files[SHEETS_FILE] !== undefined
@@ -652,17 +663,6 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
     if (conds !== undefined) sheets[id] = conds;
     else delete sheets[id];
   }
-  const protagonist = {
-    name: known.protagonist,
-    model: protagonistFile.get("model").text(),
-  };
-  const objects = readEntities(
-    objectsFile.get("objects"),
-    "object",
-    () => ({}),
-  );
-  const stats = readStats(statsFile, known);
-  const acts = readActs(actsFile, known);
   const instruments = readInstruments(instrumentsFile);
   const rankings = readRankings(rankingsFile, known);
   const watches = readWatches(watchesFile, known);

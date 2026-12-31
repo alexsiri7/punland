@@ -369,25 +369,6 @@ export class BackendDialogue {
     };
   }
 
-  private postWithUnknownRetry(
-    url: string,
-    headers: Record<string, string>,
-    makeBody: (facts: GameFacts | undefined) => Record<string, unknown>,
-    facts: GameFacts | undefined,
-    character?: string,
-    signal?: AbortSignal,
-  ): Promise<Response> {
-    return postWithUnknownRetry({
-      fetch: this.options.fetch,
-      url,
-      headers,
-      makeBody,
-      facts,
-      ...(character !== undefined && { character }),
-      ...(signal !== undefined && { signal }),
-    });
-  }
-
   /**
    * The character's answer to `reply`, or its opening line when `reply` is null, to a cat carrying
    * `carrying`; `showing`, the name of the item the cat shows it on this turn; `fired`, the id of
@@ -413,10 +394,11 @@ export class BackendDialogue {
         ...(onPartial ? { Accept: 'text/event-stream, application/json' } : {}),
         ...this.options.headers(),
       };
-      const res = await this.postWithUnknownRetry(
-        `${this.options.base}/dialogue/turn`,
+      const res = await postWithUnknownRetry({
+        fetch: this.options.fetch,
+        url: `${this.options.base}/dialogue/turn`,
         headers,
-        (current) => ({
+        makeBody: (current) => ({
           game: this.options.game,
           character,
           reply,
@@ -430,7 +412,7 @@ export class BackendDialogue {
         }),
         facts,
         character,
-      );
+      });
       if (res.status === 429) return noTurn('busy');
       if (res.status === 401) return noTurn('signedOut');
       if (!res.ok) return noTurn('offline');
@@ -530,10 +512,11 @@ export class BackendDialogue {
    */
   async directWeek(input: WeekDirectorInput, facts: GameFacts): Promise<WeekDirectorProposal | null> {
     try {
-      const res = await this.postWithUnknownRetry(
-        `${this.options.base}/week/direct`,
-        { 'Content-Type': 'application/json', ...this.options.headers() },
-        (current) => ({
+      const res = await postWithUnknownRetry({
+        fetch: this.options.fetch,
+        url: `${this.options.base}/week/direct`,
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        makeBody: (current) => ({
           game: this.options.game,
           week: input.week,
           band_size: input.bandSize,
@@ -546,9 +529,8 @@ export class BackendDialogue {
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
         facts,
-        undefined,
-        AbortSignal.timeout(DIRECTOR_WAIT_MS),
-      );
+        signal: AbortSignal.timeout(DIRECTOR_WAIT_MS),
+      });
       if (!res.ok) return null;
       const body: unknown = await res.json();
       if (!isObject(body) || !Array.isArray(body.moves) || !Array.isArray(body.news)) return null;

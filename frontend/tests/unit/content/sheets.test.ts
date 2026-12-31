@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type ContentFiles, loadContent, readContent, SHEETS_FILE, SUPPORTED_SCHEMA, validateContent } from '../../../src/content';
 import { sameConditions, sheetConditions } from '../../../src/content/sheets';
-import { commonActs, isCommonKnowledge } from '../../../src/domain';
 import { contentFiles } from './files';
 
 // Character sheet validation (#524): every packaged backend sheet's `when`s are parsed by
@@ -95,34 +94,6 @@ describe('packaged character sheets', () => {
       if (conds) expected[id] = conds;
     }
     await expect(`${JSON.stringify(expected, null, 2)}\n`).toMatchFileSnapshot('../../../src/content/sheets.json');
-  });
-
-  it('have the knowledge ids and acts of knowledge.json and characters.json', () => {
-    const content = loadContent(contentFiles);
-    for (const [path, raw] of Object.entries(packagedSheets)) {
-      const id = path.replace(/^characters\/(.+)\.json$/, '$1');
-      const character = content.characters[id]!;
-      const own = new Set<string>(character.knows ?? []);
-      const doesNotKnow = new Set<string>(character.doesNotKnow ?? []);
-      const expected = Object.values(content.knowledge)
-        .filter(
-          (k) =>
-            k.answers.length > 0 &&
-            (own.has(k.id) ||
-              (k.spread?.among ?? []).includes(character.id) ||
-              (isCommonKnowledge(k) && !doesNotKnow.has(k.id))),
-        )
-        .map((k) => ({
-          id: k.id,
-          acts: own.has(k.id) ? [] : isCommonKnowledge(k) && !doesNotKnow.has(k.id) ? [...(commonActs(k) ?? [])].sort() : [],
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id));
-      const sheet = raw as { knowledge?: { id: string; acts?: string[] }[] };
-      const actual = (sheet.knowledge ?? [])
-        .map((k) => ({ id: k.id, acts: [...new Set(k.acts ?? [])].sort() }))
-        .sort((a, b) => a.id.localeCompare(b.id));
-      expect(actual, `${id} knowledge`).toEqual(expected);
-    }
   });
 
   it('validates content/sheets.json and lets characters/<id>.json override it', () => {
@@ -564,7 +535,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     ]);
   });
 
-  it('refuses sheet knowledge ids or acts that disagree with knowledge.json and characters.json', () => {
+  it('refuses sheet knowledge ids, answers or acts that disagree with knowledge.json and characters.json', () => {
     const wrongActs = withEdit('characters/cop.json', (sheet) => {
       sheet.knowledge[0].acts = ['2'];
     });
@@ -576,6 +547,17 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       },
     ]);
 
+    const wrongAnswers = withEdit('characters/cop.json', (sheet) => {
+      sheet.knowledge[0].answers = ['where-musicians'];
+    });
+    expect(validateContent(wrongAnswers)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge[0].answers',
+        message: 'does not match answers for "shop-strings" in content/knowledge.json',
+      },
+    ]);
+
     const missingKnowledge = withEdit('characters/cop.json', (sheet) => {
       sheet.knowledge.shift();
     });
@@ -584,6 +566,27 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
         file: 'characters/cop.json',
         field: 'knowledge',
         message: 'is missing knowledge "shop-strings" from content/knowledge.json',
+      },
+    ]);
+
+    const omittedKnowledge = withEdit('characters/cop.json', (sheet) => {
+      delete sheet.knowledge;
+    });
+    expect(validateContent(omittedKnowledge)).toEqual([
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge',
+        message: 'is missing knowledge "shop-strings" from content/knowledge.json',
+      },
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge',
+        message: 'is missing knowledge "crows-pub" from content/knowledge.json',
+      },
+      {
+        file: 'characters/cop.json',
+        field: 'knowledge',
+        message: 'is missing knowledge "crows-named" from content/knowledge.json',
       },
     ]);
 

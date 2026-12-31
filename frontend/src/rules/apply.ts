@@ -73,8 +73,7 @@ import {
   type Interaction,
   insideObstacle,
   type Knowledge,
-  commonActs,
-  isCommonKnowledge,
+  knowledgeActsFor,
   isGoalOpen,
   isGoalShown,
   isSeatedPose,
@@ -2333,13 +2332,9 @@ export function closedQuestions(content: Content, state: GameState): Question[] 
 export function canGive(content: Content, character: string, knowledge: Knowledge, act?: string, state?: GameState): boolean {
   const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
   if (!c) return false;
-  if (c.knows?.includes(knowledge.id)) return true;
-  if (state && knowledge.spread && spreadOf(knowledge, gameSeed(state)).holders.includes(character as CharacterId)) return true;
-  if (!isCommonKnowledge(knowledge)) return false;
-  if ((c.doesNotKnow ?? []).includes(knowledge.id)) return false;
-  const acts = commonActs(knowledge);
-  if (acts !== undefined && act !== undefined && !(acts as readonly string[]).includes(act)) return false;
-  return true;
+  const acts = knowledgeActsFor(c, knowledge, state ? gameSeed(state) : 'none');
+  if (acts === undefined) return false;
+  return act === undefined || acts.length === 0 || (acts as readonly string[]).includes(act);
 }
 
 /** The game's seed, for who holds spread knowledge: 1 for a game saved before it had one, as the week director does. */
@@ -2543,14 +2538,14 @@ export function answers(content: Content, state: GameState, character: string): 
 export function toldKnowledge(content: Content, state: GameState, character: string): string[] {
   const known = state.known ?? [];
   if (known.length === 0) return [];
+  const c = Object.hasOwn(content.characters, character) ? content.characters[character] : undefined;
+  if (!c) return [];
   return Object.values(content.knowledge)
-    .filter(
-      (k) =>
-        known.includes(k.id) &&
-        k.answers.length > 0 &&
-        (canGive(content, character, k, state.act) ||
-          (k.spread?.among ?? []).includes(character as CharacterId)),
-    )
+    .filter((k) => {
+      if (!known.includes(k.id) || k.answers.length === 0) return false;
+      const acts = knowledgeActsFor(c, k, 'among');
+      return acts !== undefined && (acts.length === 0 || (acts as readonly string[]).includes(state.act));
+    })
     .map((k) => k.id);
 }
 
