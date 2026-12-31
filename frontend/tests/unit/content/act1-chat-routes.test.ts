@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, newGame } from '../../../src/domain';
 import { apply } from '../../../src/rules';
-import { type Step, chooseNext, commandOf, nextsNow } from '../support/chat';
+import { type Step, chooseNext, commandOf, nextsNow, throughSingles } from '../support/chat';
 import { ACT1_REPLIES } from './act1Replies';
 
 // Routes through Act 1's written chats that the walkthrough takes another way: Gordon served by
@@ -39,6 +39,17 @@ describe("Gordon's chat", () => {
       inventory: { carried, pickedUp: [] },
       addedGoals: ['cook-for-chef'],
     });
+
+  it('gives the job brief, the recipe card and the shopping money as the cat asks for a job', () => {
+    const parents = ['become-star', 'play-crows', 'convince-russell', 'convince-edgar', 'convince-sheryl', 'fix-guitar', 'get-job', 'do-chores', 'cook-for-chef'];
+    const asked = play(inRoom('kitchen', { addedGoals: parents }), [activate('gordon-ram-sey'), ...picks(['g-brief-1'])]).state;
+    const state = throughSingles(content, asked, (from, step) => play(from, [step]).state);
+    expect(state.flags['chef-briefed']).toBe(true);
+    expect(state.known).toContain('gordon-wants-omelette');
+    expect(state.inventory.carried).toEqual(expect.arrayContaining(['recipe-card', 'ingredient-money']));
+    expect(nextsNow(content, state)).toContain('g-ing');
+    expect(nextsNow(content, state)).not.toContain('g-brief-1');
+  });
 
   it('sends the omelette in the pan back for a plate', () => {
     const { state } = play(cooking(['omelette-pan']), [

@@ -26,3 +26,11 @@ export function chooseNext(content: Content, ...targets: readonly (string | null
     return { type: 'choose', option };
   };
 }
+
+/** Picks on through a written conversation, `play` playing each pick, while it offers a single reply. */
+export function throughSingles(content: Content, state: GameState, play: (state: GameState, step: Step) => GameState): GameState {
+  for (let nexts = nextsNow(content, state); nexts.length === 1; nexts = nextsNow(content, state)) {
+    state = play(state, chooseNext(content, nexts[0]!));
+  }
+  return state;
+}
