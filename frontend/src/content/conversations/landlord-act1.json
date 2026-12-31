@@ -292,7 +292,7 @@
       "id": "r-haggle-monitor",
       "type": "line",
       "speaker": "landlord",
-      "text": "I can knock a bit off if you tick the box for 'monitoring for improvement purposes'.",
+      "text": "I can knock a bit off if you consent to monitoring for improvement purposes.",
       "next": "c-haggle-monitor"
     },
     {
@@ -304,7 +304,7 @@
           "next": "r-haggle-improve"
         },
         {
-          "text": "Fine, tick it.",
+          "text": "Fine, I consent.",
           "next": "r-haggle-stare"
         }
       ]
@@ -313,7 +313,7 @@
       "id": "r-haggle-improve",
       "type": "line",
       "speaker": "landlord",
-      "text": "The tenant experience. Tick the box?",
+      "text": "The tenant experience. Do you consent?",
       "next": "c-haggle-improve"
     },
     {
@@ -321,7 +321,7 @@
       "type": "choice",
       "options": [
         {
-          "text": "Fine, tick it.",
+          "text": "Fine, I consent.",
           "next": "r-haggle-stare"
         },
         {
@@ -355,7 +355,7 @@
       "id": "r-haggle-stare",
       "type": "line",
       "speaker": "landlord",
-      "text": "...Hold still.",
+      "text": "How much can I charge you...? Hold still.",
       "next": "r-haggle-money-branch",
       "gesture": "look"
     },

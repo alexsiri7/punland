@@ -178,8 +178,7 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await pickNext(page, 'cop-act1', 'crows-where', 'start');
   await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'crows-where'));
   await pickNext(page, 'cop-act1', 'mark-map-branch', 'crows-c1');
-  await pickEach(page, 'cop-act1', ['no-map-2', 'no-map-3']);
-  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-3'));
+  await expect(conversation(page)).toContainText(nodeLine('cop-act1', 'no-map-3'), { timeout: 30_000 });
   await pickNext(page, 'cop-act1', null, 'start');
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   expect(turns).toBe(0);
@@ -242,24 +241,24 @@ test('Talking to a crow', async ({ page }) => {
   test.slow();
   // Requirement: Act 1 conversations. Each of the three crows is a character to talk to, and one
   // of them is Sheryl Caw. The first one asked how playing here works explains that all three must
-  // agree; the others are then asked for their yes.
+  // agree; asked what they want, all three say, and say it again when asked again.
   // Three full conversations in one test, the most of any test here: a
   // tight fit for the default timeout on the CI runner's slower, shared CPU, with the pub walked from one end to the other between them.
   test.setTimeout(300_000);
   await startOutsidePub(page);
   await enterPub(page);
-  for (const [crow, conv, nexts, answerNode] of [
-    [content.sherylCaw, 'sheryl-caw-act1', ['fm-1', 'fm-2', 'fm-4', 'fm-10', 'fm-11'], 'fm-3'],
-    [content.secondCrow, 'second-crow-act1', ['ask-edgar-branch', 'ask-edgar-2', 'ask-edgar-3', 'ask-edgar-4'], 'ask-edgar-3'],
-    [content.thirdCrow, 'third-crow-act1', ['ask-russell-branch', 'ask-russell-2', 'ask-russell-3', 'ask-russell-6'], 'ask-russell-6'],
+  for (const [crow, conv, nexts, answerNode, leaveNode] of [
+    [content.sherylCaw, 'sheryl-caw-act1', ['fm-1', 'fm-why-1'], 'fm-3', 'start'],
+    [content.secondCrow, 'second-crow-act1', ['reqs-1'], 'reqs-2', 'reqs-choice'],
+    [content.thirdCrow, 'third-crow-act1', ['recap-1'], 'recap-3', 'start'],
   ] as const) {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(new RegExp(crow.source.replace(/^\^|\$$/g, ''), 'i'), { timeout: 45_000 });
-    // Each answer ends back at the first replies.
+    // Each answer ends in replies again, one of which leaves.
     await pickEach(page, conv, nexts);
-    await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 15_000 });
-    await pickNext(page, conv, null, 'start');
+    await expect(conversation(page)).toContainText(nodeLine(conv, answerNode), { timeout: 30_000 });
+    await pickNext(page, conv, null, leaveNode);
     await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   }
 });

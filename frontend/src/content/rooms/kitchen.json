@@ -678,33 +678,6 @@
         "x": 1.6,
         "z": -2.05
       },
-      "presentWhen": [
-        {
-          "not": {
-            "has": "mixing-bowl"
-          }
-        },
-        {
-          "not": {
-            "has": "herb-omelette"
-          }
-        },
-        {
-          "not": {
-            "goal": "cook-for-chef"
-          }
-        },
-        {
-          "not": {
-            "has": "omelette-pan"
-          }
-        },
-        {
-          "not": {
-            "flag": "bowl-egg"
-          }
-        }
-      ],
       "interactions": [
         {
           "verb": "pickup",
@@ -733,6 +706,33 @@
               "say": "A heavy stoneware mixing bowl on the counter."
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "has": "mixing-bowl"
+          }
+        },
+        {
+          "not": {
+            "has": "herb-omelette"
+          }
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
+        },
+        {
+          "not": {
+            "has": "omelette-pan"
+          }
+        },
+        {
+          "not": {
+            "flag": "bowl-egg"
+          }
         }
       ]
     },
@@ -1022,7 +1022,7 @@
           ],
           "effects": [
             {
-              "say": "The chain's hanging loose. The chef's got his back to me..."
+              "say": "The chef's got his back to me..."
             },
             {
               "give": "cheese"
@@ -1032,7 +1032,7 @@
               "to": true
             },
             {
-              "say": "Yoink. The whole thing."
+              "say": "Yoink."
             }
           ],
           "clip": "reach_high"
@@ -1384,7 +1384,6 @@
       "interactions": [
         {
           "verb": "pickup",
-          "clip": "pickup",
           "effects": [
             {
               "pickUp": "hot-dog-flyer"
@@ -1396,7 +1395,8 @@
               "say": "The hot dog!",
               "by": "gordon-ram-sey"
             }
-          ]
+          ],
+          "clip": "pickup"
         }
       ],
       "presentWhen": [

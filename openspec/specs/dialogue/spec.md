@@ -658,12 +658,12 @@ The beetroot cop, the three crows, the bartender, the Mayor, Mr P. Ano, Lionel R
 #### Scenario: Talking to a crow
 - WHEN the player talks to one of the three crows
 - THEN the conversation opens, and one crow is Sheryl Caw
-- AND until one of them has explained it, the crow he talks to tells him in the conversation, once he asks how playing there works, that all three must agree, and names all three; after that he is offered to ask what it takes to get the crow's yes instead
+- AND until one of them has explained it, the crow he talks to tells him in the conversation, once he asks how playing there works, that all three must agree, and names all three; after that he is offered to ask what all three want for their yes instead, and once told, to hear it again
 
-#### Scenario: Sheryl turns the broken guitar down
+#### Scenario: Sheryl asks for a guitar that works
 - GIVEN the cat carries the broken guitar
-- WHEN the player asks Sheryl Caw what it takes to get her yes
-- THEN she says it is in pieces and to come back when it plays, and the goal "Fix the guitar" appears
+- WHEN the player asks any of the crows what it takes to get their yes
+- THEN Sheryl Caw wants a guitar that works, Edgar Allan Caw an original song and Russell Caw a long-standing Punlander's approval in writing, and the goals for all three appear, "Fix the guitar" among them
 
 #### Scenario: The Mayor gives her approval
 - GIVEN the cat has no flat in Punland

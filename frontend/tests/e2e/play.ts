@@ -277,13 +277,12 @@ export async function haveMapMarked(page: Page): Promise<void> {
   await finishMarking(page);
 }
 
-/** The cat's replies while the cop draws on the map, up to his thanks for it, said as the chat closes. */
+/** The cop draws on the map as they talk, with nothing to pick, up to the cat's thanks for it, said as the chat closes. */
 export async function finishMarking(page: Page): Promise<void> {
-  await pickEach(page, 'cop-act1', ['has-map-2', 'has-map-3']);
-  await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
-  // Up a moment after the chat has closed: before it, nothing is being said, and there is nothing to skip.
+  // The panel is away while the lines play, so his thanks tells they are over, not the panel gone.
   const thanks = lineAt(nodeIn('cop-act1', 'has-map-effects'), 0);
-  await expect(game(page)).toHaveAttribute('data-say', thanks, { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-say', thanks, { timeout: 40_000 });
+  await expect(conversation(page)).toBeHidden();
 }
 
 /**
