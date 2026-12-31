@@ -5,7 +5,7 @@ import { planForFacts, type RawFacts } from '../support/plan-facts';
 // Compiled prompt plans for every dialogue eval state in backend/evals/plans.json (#547).
 // Regenerate with:
 //   cd backend && .venv/bin/punland-evals --write-states
-//   cd frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
+//   cd ../frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
 
 const NODE_FS = 'node:fs';
 const NODE_PATH = 'node:path';

@@ -248,7 +248,7 @@ While a `compose` waits for the player's picks, the player SHALL still walk the 
 - THEN the player walks there, and clicking a hotspot that is not a pick still does nothing
 
 ### Requirement: Songs written count and onWritten
-The game SHALL track the count of songs actually written (`songsWritten`), saved with the game and incremented only when a `compose` succeeds, never when too few memories are known. A `{ "songs": { "atLeast": N } }` condition SHALL test the count in both the engine and backend. A `compose` MAY specify `onWritten` effects that run only on success; trailing effects keep their existing behaviour.
+The game SHALL track the count of songs actually written (`songsWritten`), saved with the game and incremented only when a `compose` succeeds, never when too few memories are known. A `{ "songs": { "atLeast": N } }` condition SHALL test the count. A `compose` MAY specify `onWritten` effects that run only on success; trailing effects keep their existing behaviour.
 
 #### Scenario: Too few memories does not increment songs or run onWritten
 - GIVEN a `compose` with `memories: true` and `onWritten` effects, and fewer than three known memories

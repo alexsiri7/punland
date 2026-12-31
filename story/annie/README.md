@@ -49,7 +49,7 @@ If a sync changes conditions touched by eval states in `backend/evals/`, regener
 
 ```bash
 cd backend && punland-evals --write-states
-cd frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
+cd ../frontend && npx vitest run tests/unit/content/eval-plans.test.ts -u
 ```
 
 `story-sync.mjs` writes the files as exported and deletes any

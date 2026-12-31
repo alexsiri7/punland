@@ -80,14 +80,21 @@ Google account: both sites and every save slot.
 
 ## Dialogue
 
-`POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
+`POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying", "state"}`,
 `game` the id of the bundle game being played, absent or null for Tune Story, `reply`
-null to start, `carrying` the item ids the cat carries, for the character's `must_say` lines) answers `{"line", "options": [{"text"}], "ended"}`, plus `"fired"`
-when the character set off one of its triggers (dialogue spec, "Objectives and triggers"). A sheet's
-`triggers` (id, plain-words `condition`, engine `when`, `line`) whose `when` holds for the turn's
-`state` and that are not in its `fired` are offered to the model as the `fire_trigger` tool; a call
-of it is followed by a second call (`tool_choice: none`) for the line. The game checks a fired
-trigger again before running its effects, which only the game's content holds.
+null to start, `carrying` the item ids the cat carries, `state` the game's facts including
+`state.plan`, the engine-compiled prompt plan of holding condition ids, trigger states,
+answerable/told knowledge ids and unlocked hint steps) answers `{"line", "options": [{"text"}], "ended"}`, plus `"fired"`
+when the character set off one of its triggers (dialogue spec, "Objectives and triggers").
+The engine is the only condition evaluator: unspent triggers marked `open` in `state.plan.triggers`
+(along with answerable knowledge, referrals and ready deals) are offered to the model as the
+`fire_trigger` tool; a call of it is followed by a second call (`tool_choice: none`) for the line.
+The game checks a fired trigger again before running its effects, which only the game's content holds.
+Any id in `state.plan` (or `state.deals[character]`) that the character's sheet or story doesn't
+have is refused with HTTP 400 (`detail.unknown`) before calling the model or spending a turn;
+a pre-plan client that omits `state.plan` receives the character's canned line with
+`reason: "unavailable"` on `/dialogue/turn` (and HTTP 400 on `/dialogue/prompt` and
+`/dialogue/evaluate`).
 Tune Story's character sheets are content data in `src/punland_api/content/characters/<id>.json`.
 Another game's are the `characters/<id>.json` its bundle's manifest lists, read from
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
@@ -121,14 +128,18 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   are judged by the same rules as server replies (with `record: true`, cleanly parsed turns are
   persisted in `DialogueStore` while unparseable replies leave the store untouched for fallback).
 - Prompt snapshots (`tests/snapshots/<character>/<state>.txt`, checked by
-  `tests/test_prompt_snapshots.py`) pin what each key Act 1 character is told across states
-  (`build_npc_messages`, `build_cat_options_messages`, `build_messages`, and `fire_tool`) against
-  a frozen copy of the story in `tests/snapshots/story/` so routine story syncs don't break CI.
-  When engine prompt building changes, run `python tests/prompt_snapshots.py` (from `backend/`)
-  to rewrite the `.txt` files, and review `git diff tests/snapshots` in the PR. To refresh the
-  frozen story copy from `src/punland_api/content/` as well, run
-  `python tests/prompt_snapshots.py --take-story`; if a story change alters flags or adds deals,
-  update the `facts` in `tests/snapshots/<character>/<state>.json` to match.
+  `tests/test_prompt_snapshots.py`, with TS-compiled plans in `<state>.plan.json` checked by
+  `frontend/tests/unit/prompt-snapshots.test.ts`) pin what each key Act 1 character is told across
+  states (`build_npc_messages`, `build_cat_options_messages`, `build_messages`, and `fire_tool`)
+  against a frozen copy of the story in `tests/snapshots/story/` so routine story syncs don't break
+  CI. When prompt compilation or prompt building changes, first rebuild the `.plan.json` files with
+  `npx vitest run tests/unit/prompt-snapshots.test.ts -u` (from `frontend/`), then run
+  `python tests/prompt_snapshots.py` (from `backend/`) to rewrite the `.txt` files, and review
+  `git diff tests/snapshots` in the PR. To refresh the frozen story copy from
+  `src/punland_api/content/` as well, run `python tests/prompt_snapshots.py --take-story` (updating
+  `facts` in `tests/snapshots/<character>/<state>.json` if a story change alters flags or adds
+  deals), then rebuild `.plan.json` with `npx vitest run tests/unit/prompt-snapshots.test.ts -u`
+  (from `frontend/`) and re-run `python tests/prompt_snapshots.py` (from `backend/`).
 
 ## Limits
 
