@@ -415,7 +415,7 @@
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "You're hired. Go tell the boss I said so. And go apologise to that saucepan.",
-      "next": "g-plate-action"
+      "next": "g-plate-c7"
     },
     {
       "id": "g-plate-action",
@@ -428,7 +428,7 @@
           "reachGoal": "cook-for-chef"
         }
       ],
-      "next": "g-plate-c7"
+      "next": null
     },
     {
       "id": "g-plate-c7",
@@ -445,7 +445,7 @@
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Nothing. I can't face it yet.",
-      "next": null
+      "next": "g-plate-action"
     },
     {
       "id": "g-ing",

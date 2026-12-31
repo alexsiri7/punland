@@ -325,6 +325,9 @@
       "type": "branch",
       "if": [
         {
+          "has": "broken-guitar"
+        },
+        {
           "not": {
             "shown": "fix-guitar"
           }
