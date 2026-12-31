@@ -125,6 +125,12 @@ describe('openConversationGraphEditor UI', () => {
     expect(addBtns.length).toBeGreaterThan(0);
     addBtns[0]!.click();
 
+    // Delete a card directly from its header button
+    const delCardBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Delete card star-3"]');
+    expect(delCardBtn).not.toBeNull();
+    delCardBtn!.click();
+    expect(host.querySelector('button[aria-label="Delete card star-3"]')).toBeNull();
+
     // Switch to Outline and back to Graph
     const outlineBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-seg-btn')].find((b) => b.textContent === 'Outline')!;
     outlineBtn.click();

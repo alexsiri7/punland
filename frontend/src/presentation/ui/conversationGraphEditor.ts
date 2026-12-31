@@ -16,6 +16,7 @@ import {
   type BeatCard,
   buildConversationGraph,
   cloneConversation,
+  deleteCard,
   deleteChoiceOption,
   deleteNode,
   type GraphEdge,
@@ -1044,10 +1045,24 @@ export function openConversationGraphEditor(
       }
       grid.append(condCol, armsCol);
     } else {
-      // Card-level selection (rename card title & quick actions)
+      // Card-level selection (rename card title & delete card)
       const { cardId } = selection;
+      const cardObj = currentCards.find((c) => c.id === cardId);
       titleLabel.textContent = `Card · ${cardId}`;
-      headActions.append(closeInsp);
+      const delCardBtn = doc.createElement('button');
+      delCardBtn.type = 'button';
+      delCardBtn.className = 'conv-graph-btn ghost';
+      delCardBtn.textContent = 'Delete card';
+      delCardBtn.disabled = !cardObj || currentCards.length <= 1;
+      delCardBtn.addEventListener('click', () => {
+        if (cardObj && deleteCard(draft, cardObj.nodeIds)) {
+          expandedCards.delete(cardId);
+          customPos.delete(cardId);
+          selection = null;
+          render();
+        }
+      });
+      headActions.append(delCardBtn, closeInsp);
 
       const idCol = doc.createElement('div');
       idCol.className = 'conv-insp-col';
@@ -1171,6 +1186,25 @@ export function openConversationGraphEditor(
             ? 'if'
             : `${card.nodeIds.length} ${card.nodeIds.length === 1 ? 'line' : 'lines'}`;
       badges.append(summary);
+    }
+    if (currentCards.length > 1) {
+      const delCard = doc.createElement('button');
+      delCard.type = 'button';
+      delCard.className = 'conv-mini-btn danger';
+      delCard.textContent = '×';
+      delCard.title = `Delete card ${card.id}`;
+      delCard.setAttribute('aria-label', `Delete card ${card.id}`);
+      delCard.addEventListener('pointerdown', (e) => e.stopPropagation());
+      delCard.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (deleteCard(draft, card.nodeIds)) {
+          expandedCards.delete(card.id);
+          customPos.delete(card.id);
+          if (selection?.cardId === card.id) selection = null;
+          render();
+        }
+      });
+      badges.append(delCard);
     }
     head.append(leftGroup, badges);
 

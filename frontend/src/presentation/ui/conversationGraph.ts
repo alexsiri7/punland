@@ -157,6 +157,35 @@ export function deleteNode(conv: Conversation, nodeId: string): boolean {
   return true;
 }
 
+/** Deletes all nodes belonging to a Beat-Card, re-linking incoming edges to the card's outgoing `next` (or `null`). */
+export function deleteCard(conv: Conversation, nodeIds: readonly string[]): boolean {
+  const nodes = mutableNodes(conv);
+  const toDelete = new Set(nodeIds.filter((id) => Object.hasOwn(nodes, id)));
+  if (toDelete.size === 0 || toDelete.size >= Object.keys(nodes).length) return false;
+  const last = nodes[nodeIds.at(-1)!];
+  const rawNext: NodeNext = last && (last.type === 'line' || last.type === 'action') ? last.next : null;
+  const replacement: NodeNext = rawNext !== null && !toDelete.has(rawNext) ? rawNext : null;
+  if (toDelete.has(conv.entry)) {
+    const fallback = replacement ?? Object.keys(nodes).find((id) => !toDelete.has(id)) ?? null;
+    if (fallback === null) return false;
+    conv.entry = fallback;
+  }
+  for (const id of toDelete) delete nodes[id];
+  for (const node of Object.values(nodes)) {
+    if (node.type === 'line' || node.type === 'action') {
+      if (node.next !== null && toDelete.has(node.next)) node.next = replacement;
+    } else if (node.type === 'branch') {
+      if (node.then !== null && toDelete.has(node.then)) node.then = replacement;
+      if (node.else !== null && toDelete.has(node.else)) node.else = replacement;
+    } else if (node.type === 'choice') {
+      for (const opt of node.options) {
+        if (opt.next !== null && toDelete.has(opt.next)) opt.next = replacement;
+      }
+    }
+  }
+  return true;
+}
+
 /** Adds a new choice option to `choiceNodeId`. When `target === '__new__'`, creates a new reply `line` node looping back to `choiceNodeId`. */
 export function addChoiceOption(
   conv: Conversation,
