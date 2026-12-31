@@ -16,7 +16,7 @@ import {
 } from '../../../src/presentation/ui/conversationGraph';
 import { openConversationGraphEditor } from '../../../src/presentation/ui/conversationGraphEditor';
 import { saveConversationToAnnie } from '../../../src/app/chatEdits';
-import { conditionPicker } from '../../../src/app/chatConditions';
+import { conditionPicker, giftPicker } from '../../../src/app/chatConditions';
 
 const content = loadContent();
 
@@ -89,6 +89,7 @@ describe('openConversationGraphEditor UI', () => {
       conversation: conv,
       playedLines: ["That'll be it."],
       conditionPicker: conditionPicker(content, state),
+      effectPicker: giftPicker(content).story,
       name: (by) => (by === 'player' ? content.protagonist.name : by),
       save: async (updated) => {
         savedConv = updated;
@@ -124,6 +125,17 @@ describe('openConversationGraphEditor UI', () => {
     const addBtns = [...host.querySelectorAll<HTMLButtonElement>('.conv-add-opt')];
     expect(addBtns.length).toBeGreaterThan(0);
     addBtns[0]!.click();
+
+    // Click a line and add a new effect (goal / learned fact / flag / item) via the bottom inspector
+    const star2Row = host.querySelector<HTMLElement>('[data-line-id="star-2"]')!;
+    expect(star2Row).not.toBeNull();
+    star2Row.click();
+    const addFxBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-inspector .conv-add-opt')].find((b) =>
+      b.textContent?.includes('Add effect'),
+    )!;
+    expect(addFxBtn).toBeTruthy();
+    addFxBtn.click();
+    expect(host.querySelectorAll('.conv-inspector select[aria-label="Effect kind"]').length).toBeGreaterThan(0);
 
     // Delete a card directly from its header button
     const delCardBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Delete card star-3"]');

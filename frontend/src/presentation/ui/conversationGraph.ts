@@ -68,6 +68,47 @@ export function updateLineText(conv: Conversation, nodeId: string, text: string)
   if (node?.type === 'line') node.text = text;
 }
 
+/** Reads the `Effect[]` attached to an `action` node, or to a `line` node's immediately-following `action` node. */
+export function getNodeEffects(conv: Conversation, nodeId: string): Effect[] {
+  const nodes = mutableNodes(conv);
+  const node = nodes[nodeId];
+  if (!node) return [];
+  if (node.type === 'action') return [...node.effects];
+  if (node.type === 'line' && node.next !== null) {
+    const next = nodes[node.next];
+    if (next?.type === 'action') return [...next.effects];
+  }
+  return [];
+}
+
+/**
+ * Sets the `Effect[]` for an `action` node or for a `line` node (splicing in a following `action` node
+ * if needed, or removing an emptied following `action` node).
+ */
+export function setNodeEffects(conv: Conversation, nodeId: string, effects: Effect[]): void {
+  const nodes = mutableNodes(conv);
+  const node = nodes[nodeId];
+  if (!node) return;
+  if (node.type === 'action') {
+    node.effects = [...effects];
+    return;
+  }
+  if (node.type === 'line') {
+    const next = node.next !== null ? nodes[node.next] : undefined;
+    if (next?.type === 'action') {
+      if (effects.length === 0) {
+        deleteNode(conv, next.id);
+      } else {
+        next.effects = [...effects];
+      }
+    } else if (effects.length > 0) {
+      const actId = nextNodeId(conv, `${nodeId}-fx`);
+      nodes[actId] = { id: actId, type: 'action', effects: [...effects], next: node.next };
+      node.next = actId;
+    }
+  }
+}
+
 /**
  * Renames a node's id throughout `conv` (its own `id`, `conv.entry`, and every `next`/`then`/`else`/option target).
  * Returns the sanitized new id on success, or null if empty, unchanged, or already taken.

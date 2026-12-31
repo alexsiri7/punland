@@ -19,8 +19,10 @@ import {
   deleteCard,
   deleteChoiceOption,
   deleteNode,
+  getNodeEffects,
   type GraphEdge,
   renameNodeId,
+  setNodeEffects,
   toggleLineSpeaker,
   updateChoiceOption,
   updateLineText,
@@ -38,6 +40,8 @@ export interface ConversationGraphEditorOptions {
   readonly playedLines?: readonly string[];
   /** Condition picker for editing preconditions in the bottom inspector. */
   readonly conditionPicker?: Picker<Condition>;
+  /** Effect picker for adding/editing goals, learned facts, flags, items, etc. */
+  readonly effectPicker?: Picker<Effect>;
   /** Display name helper (`'player'` -> protagonist name, character id -> character name). */
   name(by: string): string;
   /** Saves the edited conversation to Annie (and updates in-memory content). Returns null on success or an error string. */
@@ -50,6 +54,7 @@ export interface ConversationGraphEditorOptions {
 type Selection =
   | { kind: 'card'; cardId: string }
   | { kind: 'line'; cardId: string; nodeId: string }
+  | { kind: 'action'; cardId: string; nodeId: string }
   | { kind: 'option'; cardId: string; choiceNodeId: string; optionIndex: number }
   | { kind: 'branch'; cardId: string; branchNodeId: string };
 
@@ -298,6 +303,7 @@ export function openConversationGraphEditor(
     ['line', '+ Line card'],
     ['choice', '+ Choice hub'],
     ['branch', '+ If branch'],
+    ['action', '+ Effects card'],
   ] as const) {
     const b = doc.createElement('button');
     b.type = 'button';
@@ -807,6 +813,136 @@ export function openConversationGraphEditor(
     return wrap;
   }
 
+  /** Renders an effects list editor (addGoal, reachGoal, learn, set, give, closeChat, ...) inside the bottom inspector. */
+  function renderEffectsEditor(
+    effects: readonly Effect[],
+    onChange: (next: Effect[]) => void,
+  ): HTMLElement {
+    const wrap = doc.createElement('div');
+    wrap.className = 'conv-insp-conds';
+    const picker = options.effectPicker;
+    const list = [...effects];
+
+    const rebuild = () => {
+      wrap.replaceChildren();
+      if (list.length === 0) {
+        const none = doc.createElement('span');
+        none.className = 'conv-insp-empty';
+        none.textContent = 'No effects (add goals, learned facts, flags, or items).';
+        wrap.append(none);
+      }
+      list.forEach((eff, idx) => {
+        const row = doc.createElement('div');
+        row.className = 'conv-insp-cond-row';
+        const picked = picker?.read(eff) ?? null;
+
+        if (picker && picked) {
+          const kindSel = doc.createElement('select');
+          kindSel.className = 'conv-insp-select';
+          kindSel.setAttribute('aria-label', 'Effect kind');
+          for (const k of picker.kinds) {
+            if (k.nested) continue;
+            const o = doc.createElement('option');
+            o.value = k.id;
+            o.textContent = k.label;
+            kindSel.append(o);
+          }
+          kindSel.value = picked.kind;
+
+          const thingSel = doc.createElement('select');
+          thingSel.className = 'conv-insp-select';
+          thingSel.setAttribute('aria-label', 'Effect target');
+
+          const numInput = doc.createElement('input');
+          numInput.type = 'number';
+          numInput.step = '1';
+          numInput.className = 'conv-insp-input';
+          numInput.style.width = '70px';
+          numInput.style.flex = '0 0 auto';
+
+          const syncControls = (kindId: string, selectedThing?: string, selectedNum?: number) => {
+            const kDef = picker.kinds.find((k) => k.id === kindId);
+            const things = kDef?.things ?? [];
+            thingSel.replaceChildren();
+            thingSel.hidden = things.length === 0;
+            for (const th of things) {
+              const o = doc.createElement('option');
+              o.value = th.id;
+              o.textContent = th.name;
+              thingSel.append(o);
+            }
+            if (selectedThing && things.some((t) => t.id === selectedThing)) thingSel.value = selectedThing;
+            else if (things[0]) thingSel.value = things[0].id;
+
+            numInput.hidden = !kDef?.number;
+            numInput.value = selectedNum !== undefined ? String(selectedNum) : '1';
+          };
+          syncControls(picked.kind, picked.thing, picked.number);
+
+          const commitEff = () => {
+            const kDef = picker.kinds.find((k) => k.id === kindSel.value);
+            const nextEff = picker.make({
+              kind: kindSel.value,
+              ...(!thingSel.hidden && thingSel.value ? { thing: thingSel.value } : {}),
+              ...(kDef?.number ? { number: Math.trunc(Number(numInput.value || '0')) } : {}),
+            });
+            list[idx] = nextEff;
+            onChange([...list]);
+          };
+
+          kindSel.addEventListener('change', () => {
+            syncControls(kindSel.value, thingSel.value, Number(numInput.value || '1'));
+            commitEff();
+          });
+          thingSel.addEventListener('change', commitEff);
+          numInput.addEventListener('change', commitEff);
+          row.append(kindSel, thingSel, numInput);
+        } else {
+          const label = doc.createElement('span');
+          label.className = 'conv-eff-chip';
+          label.textContent = picker ? picker.describe(eff) : describeEffect(eff);
+          row.append(label);
+        }
+
+        const rm = doc.createElement('button');
+        rm.type = 'button';
+        rm.className = 'conv-mini-btn danger';
+        rm.textContent = '×';
+        rm.setAttribute('aria-label', 'Remove effect');
+        rm.addEventListener('click', () => {
+          list.splice(idx, 1);
+          onChange([...list]);
+          rebuild();
+        });
+
+        row.append(rm);
+        wrap.append(row);
+      });
+
+      if (picker) {
+        const addBtn = doc.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'conv-add-opt';
+        addBtn.textContent = '+ Add effect (goal / learned / flag / item)';
+        addBtn.addEventListener('click', () => {
+          const preferred =
+            picker.kinds.find((k) => k.id === 'learn' && (k.things?.length ?? 0) > 0) ??
+            picker.kinds.find((k) => k.id === 'reachGoal' && (k.things?.length ?? 0) > 0) ??
+            picker.kinds.find((k) => !k.nested && !k.number && (k.things?.length ?? 0) > 0);
+          if (!preferred) return;
+          const created = picker.make({ kind: preferred.id, ...(preferred.things?.[0] ? { thing: preferred.things[0].id } : {}) });
+          list.push(created);
+          onChange([...list]);
+          rebuild();
+        });
+        wrap.append(addBtn);
+      }
+    };
+
+    rebuild();
+    return wrap;
+  }
+
   /** Renders the docked Bottom Inspector for the currently selected entry. */
   function renderInspector() {
     if (!selection) {
@@ -816,7 +952,7 @@ export function openConversationGraphEditor(
     }
 
     // Validate selection still exists in draft
-    if (selection.kind === 'line' && !Object.hasOwn(draft.nodes, selection.nodeId)) {
+    if ((selection.kind === 'line' || selection.kind === 'action') && !Object.hasOwn(draft.nodes, selection.nodeId)) {
       selection = null;
       inspector.hidden = true;
       return;
@@ -980,6 +1116,20 @@ export function openConversationGraphEditor(
       });
       textCol.append(tHead, ta);
 
+      // Middle column: effects attached right after this line (goals, learned facts, flags, items)
+      const fxCol = doc.createElement('div');
+      fxCol.className = 'conv-insp-col';
+      const fxLbl = doc.createElement('label');
+      fxLbl.className = 'conv-insp-label';
+      fxLbl.textContent = 'Effects (goals / learned / flags)';
+      fxCol.append(
+        fxLbl,
+        renderEffectsEditor(getNodeEffects(draft, nodeId), (nextEffects) => {
+          setNodeEffects(draft, nodeId, nextEffects);
+          render();
+        }),
+      );
+
       // Right: Node ID rename + next target dropdown
       const metaCol = doc.createElement('div');
       metaCol.className = 'conv-insp-col';
@@ -1010,7 +1160,56 @@ export function openConversationGraphEditor(
       });
       metaCol.append(idLbl, idInput, nLbl, sel);
 
-      grid.append(textCol, metaCol);
+      textCol.className = 'conv-insp-col';
+      grid.append(textCol, fxCol, metaCol);
+    } else if (selection.kind === 'action') {
+      const { nodeId } = selection;
+      const actNode = draft.nodes[nodeId] as Extract<DialogueNode, { type: 'action' }>;
+      titleLabel.textContent = `Effects · ${nodeId}`;
+      const delBtn = doc.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'conv-graph-btn ghost';
+      delBtn.textContent = 'Delete effects node';
+      delBtn.addEventListener('click', () => {
+        if (deleteNode(draft, nodeId)) {
+          selection = null;
+          render();
+        }
+      });
+      headActions.append(delBtn, closeInsp);
+
+      const fxCol = doc.createElement('div');
+      fxCol.className = 'conv-insp-col conv-insp-wide';
+      const fxLbl = doc.createElement('label');
+      fxLbl.className = 'conv-insp-label';
+      fxLbl.textContent = 'Effects (add/complete goals, learn facts, set flags, give items)';
+      fxCol.append(
+        fxLbl,
+        renderEffectsEditor(actNode.effects, (nextEffects) => {
+          setNodeEffects(draft, nodeId, nextEffects);
+          render();
+        }),
+      );
+
+      const metaCol = doc.createElement('div');
+      metaCol.className = 'conv-insp-col';
+      const nLbl = doc.createElement('label');
+      nLbl.className = 'conv-insp-label';
+      nLbl.textContent = 'Result (goes to)';
+      const sel = makeTargetSelect(actNode.next, true);
+      sel.addEventListener('change', () => {
+        if (sel.value === '__new__') {
+          const created = addNewCard(draft, 'line');
+          actNode.next = created;
+          expandedCards.add(created);
+        } else {
+          actNode.next = sel.value === '' ? null : sel.value;
+        }
+        render();
+      });
+      metaCol.append(nLbl, sel);
+
+      grid.append(fxCol, metaCol);
     } else if (selection.kind === 'branch') {
       const { branchNodeId } = selection;
       const bNode = draft.nodes[branchNodeId] as Extract<DialogueNode, { type: 'branch' }>;
@@ -1320,7 +1519,14 @@ export function openConversationGraphEditor(
         bodyEl.append(row);
       } else if (node.type === 'action') {
         const fxRow = doc.createElement('div');
-        fxRow.className = 'conv-effects-row';
+        const actSelected = selection?.kind === 'action' && selection.nodeId === nid;
+        fxRow.className = `conv-effects-row${actSelected ? ' selected-row' : ''}`;
+        fxRow.style.cursor = 'pointer';
+        fxRow.title = 'Click to edit effects (goals, learned facts, flags, items)';
+        fxRow.addEventListener('click', () => {
+          selection = { kind: 'action', cardId: card.id, nodeId: nid };
+          render();
+        });
         for (const eff of node.effects) {
           const chip = doc.createElement('span');
           chip.className = 'conv-eff-chip';
@@ -1330,7 +1536,7 @@ export function openConversationGraphEditor(
         if (node.effects.length === 0) {
           const empty = doc.createElement('span');
           empty.className = 'conv-tag muted';
-          empty.textContent = 'action (no effects)';
+          empty.textContent = '+ Click to add effects';
           fxRow.append(empty);
         }
         bodyEl.append(fxRow);
