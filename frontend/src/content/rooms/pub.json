@@ -7,7 +7,7 @@
     "verb": "Inside",
     "name": "The Three Crows"
   },
-  "hint": "Warm, loud, and three crows decide who plays: one in the middle, one at each end.",
+  "hint": "Warm, loud, and three crows sit together at a banquette table deciding who plays.",
   "hints": [
     {
       "when": [
@@ -6278,6 +6278,5 @@
       "minX": -9,
       "maxX": 9
     }
-  },
-  "description": "Warm, loud, and three crows sit together at a banquette table deciding who plays."
+  }
 }

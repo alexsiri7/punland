@@ -133,8 +133,18 @@ describe('Dialogue panel and written chats (real content + playGame)', () => {
     };
     await g.pickNode('cop-act1', 'crows-pub-up-the-road', 'start');
     expect(g.conversation()?.textContent).toContain(copNodeText('crows-pub-up-the-road'));
+    // Without a map he says where to get one, and the chat is over.
+    const said: string[] = [];
+    g.session.subscribe((event) => {
+      if (event.type === 'said') said.push(event.line);
+    });
     await g.pickNode('cop-act1', 'if-has-map', 'crows-ask-all-or-the-way');
-    expect(g.conversation()?.textContent).toContain(copNodeText('no-map-maps-by-the-exit'));
+    expect(said).toContain(copNodeText('no-map-maps-by-the-exit'));
+    expect(g.conversation()).toBeNull();
+    expect(g.session.state.flags['crows-marked']).toBeUndefined();
+    // Asked again, he is still there to talk to, and the cat can leave.
+    await g.clickHotspot('cop');
+    expect(g.conversation()).not.toBeNull();
     await g.pickNode('cop-act1', null, 'start');
     expect(g.conversation()).toBeNull();
     expect(g.turns).toHaveLength(0);
