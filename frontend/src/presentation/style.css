@@ -8962,6 +8962,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  pointer-events: auto;
 }
 
 .conv-graph-modal {
@@ -9104,6 +9105,7 @@ body {
   background-image: radial-gradient(#262c38 1px, transparent 1px);
   background-size: 20px 20px;
   cursor: grab;
+  touch-action: none;
 }
 
 .conv-graph-canvas-wrap:active {
@@ -9163,6 +9165,7 @@ body {
   border-radius: 8px 8px 0 0;
   cursor: move;
   user-select: none;
+  touch-action: none;
 }
 
 .conv-card-title {

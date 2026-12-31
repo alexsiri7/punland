@@ -133,6 +133,8 @@ export function openConversationGraphEditor(
 
   const backdrop = doc.createElement('div');
   backdrop.className = 'conv-graph-backdrop';
+  backdrop.addEventListener('pointerdown', (e) => e.stopPropagation());
+  backdrop.addEventListener('click', (e) => e.stopPropagation());
 
   const modal = doc.createElement('section');
   modal.className = 'conv-graph-modal';
