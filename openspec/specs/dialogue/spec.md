@@ -445,6 +445,12 @@ While the player is in a conversation, and while lines go between the player and
 - WHEN a cutscene has the player say a line that a character answers
 - THEN the view is close up from that line until the exchange ends, then goes back to the room
 
+#### Scenario: Talking to several characters at once
+- GIVEN a conversation in which several characters speak, such as the three crows at their table
+- WHEN the player starts it, by clicking any of them
+- THEN the view holds one shot with all of them and the player in it, clear of the conversation drawer, from wherever the most of their faces show, for the whole conversation
+- AND the drawer is headed with the conversation's `title` (schema 1.111), such as "The Three Crows", or with their names when it has none
+
 ### Requirement: A clear close-up
 A close-up's camera SHALL stay inside the room. Where its usual place is in or past a wall, or something there hides the character's face or covers part of the frame, it SHALL stand elsewhere round the player, wherever the view is clear, else least covered.
 

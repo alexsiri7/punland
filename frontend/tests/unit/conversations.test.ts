@@ -286,6 +286,14 @@ describe('conversation files', () => {
     expect(problems(INTRO)).toEqual([]);
   });
 
+  // Dialogue spec, "Talking to several characters at once" (schema 1.111).
+  it("reads what a conversation is titled, and hands it to the panel as the talk opens", () => {
+    const c = given({ ...INTRO, title: 'The House Band' });
+    const { events } = play(c, inPub(c), [look]);
+    expect(events.find((e) => e.type === 'chatStarted')).toMatchObject({ title: 'The House Band' });
+    expect(problems({ ...INTRO, title: ' ' }).map((p) => p.field)).toEqual(['title']);
+  });
+
   it('reports bad nodes, nexts, speakers, entries and effects by file and field', () => {
     const bad = {
       ...INTRO,

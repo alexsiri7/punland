@@ -817,3 +817,72 @@ describe("the 3D renderer, a crowd", () => {
     expect(size(0)).toBe(1);
   });
 });
+
+describe("the 3D renderer, a talk with several characters", () => {
+  const trio = async () =>
+    Room.build(
+      {
+        room: "street",
+        model: "scene/street",
+        units: "metres",
+        entities: [
+          { hotspot: "one", model: "character/one", at: { x: -0.8, z: -1 }, visible: true },
+          { hotspot: "two", model: "character/two", at: { x: 0, z: -1 }, visible: true },
+          { hotspot: "three", model: "character/three", at: { x: -0.7, z: -0.3 }, visible: true },
+        ],
+        player: { model: "character/protagonist", at: { x: -0.3, z: 0.5 }, visible: true },
+      } as unknown as SceneView,
+      fakeModels({
+        "scene/street": sceneModel,
+        "character/protagonist": character,
+        "character/one": character,
+        "character/two": character,
+        "character/three": character,
+      }),
+    );
+  const everyone = ["player", "one", "two", "three"];
+
+  it("has all of them and the player in the frame, left of the drawer", async () => {
+    const r = await trio();
+    r.setAside(0.3);
+    r.setCloseUp("one", ["one", "two", "three"]);
+    r.animate(0);
+    for (const who of everyone) {
+      const head = r.anchor(who, "head")!;
+      expect(head.x, who).toBeGreaterThan(0);
+      expect(head.x, who).toBeLessThan(SCENE_WIDTH * 0.7);
+      expect(head.y, who).toBeGreaterThan(0);
+      expect(head.y, who).toBeLessThan(SCENE_HEIGHT);
+    }
+  });
+
+  it("has nobody before another's face", async () => {
+    const r = await trio();
+    r.setCloseUp("one", ["one", "two", "three"]);
+    r.animate(0);
+    const eye = r.view.getWorldPosition(new Vector3());
+    const people = r.scene.children.filter((o) => o.getObjectByName("anchor_head"));
+    expect(people).toHaveLength(4);
+    for (const one of people) {
+      const face = one.getObjectByName("anchor_head")!.getWorldPosition(new Vector3());
+      face.y -= 0.1;
+      const ray = new Raycaster(eye, face.clone().sub(eye).normalize(), 0, eye.distanceTo(face) - 0.4);
+      expect(ray.intersectObjects(people.filter((o) => o !== one), true)).toEqual([]);
+    }
+  });
+
+  it("holds the shot, and gives the room's own view back after it", async () => {
+    const r = await trio();
+    r.animate(0);
+    const home = r.view.position.clone();
+    r.setCloseUp("one", ["one", "two", "three"]);
+    r.animate(0);
+    const shot = r.view.position.clone();
+    expect(shot.distanceTo(home)).toBeGreaterThan(0.5);
+    r.animate(1000);
+    expect(r.view.position.distanceTo(shot)).toBeLessThan(1e-6);
+    r.setCloseUp(null);
+    r.animate(0);
+    expect(r.view.position.distanceTo(home)).toBeLessThan(1e-6);
+  });
+});

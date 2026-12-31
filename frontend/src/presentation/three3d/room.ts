@@ -134,6 +134,33 @@ const TWO_SHOT_SPOTS: readonly { back: number; aside: number; up?: number }[] = 
   { back: 1, aside: 0.4, up: 0.7 },
   { back: 0, aside: 1.5, up: 0.5 },
 ];
+/**
+ * The shot of a talk with several characters (Room.groupShot): the lens, in degrees; how far round
+ * from the room camera's side of them, and how far over them, the camera may stand, in degrees, and
+ * what the most of each costs against a hidden face (2) or one turned right away (1); how much the
+ * player's own face counts against one of theirs; how much of each one's height under the crown is
+ * in the frame, and to each side of the head; how much of the clear part's width they may fill; what
+ * is kept clear at its top and foot (2 is the frame's height); how near the lens may come to anyone,
+ * how far one's middle is to the side of the line to another's face when it hides it and when it is
+ * well clear of it, and how far one of them moves before the shot is chosen again, in metres; and what
+ * it costs to have the whole frame covered by things before them.
+ */
+const GROUP_SHOT = {
+  fov: 36,
+  round: [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90],
+  up: [6, 14, 24, 36],
+  turnCost: 0.3,
+  upCost: 1.4,
+  player: 0.5,
+  shows: 0.6,
+  wide: 0.18,
+  inside: 0.94,
+  margin: 0.08,
+  off: 0.6,
+  apart: { hides: 0.2, clear: 0.38 },
+  coverCost: 4,
+  moved: 0.25,
+};
 /** The most of a close-up's clear part that things nearer than the player's head may cover. */
 const COVERED = 0.05;
 /** How much of it someone who stops there later may cover before the close-up is chosen again (watchFace). */
@@ -633,6 +660,8 @@ export class Room {
   private readonly crowns = new WeakMap<Object3D, number>();
   /** The hotspot the close-up is on, or null for the room's own view. */
   private closeUpOn: string | null = null;
+  /** The hotspots of everyone in the close-up with the player, when they are several (groupShot). */
+  private closeUpGroup: readonly string[] | null = null;
   /**
    * The share of the frame's height, from its top, that the UI leaves clear in a close-up: 1, or
    * less on a phone, where the conversation panel lies over the frame's foot (setBand).
@@ -1514,7 +1543,7 @@ export class Room {
   private rest(hotspot: string): void {
     const toward = this.rests.get(hotspot);
     const object = this.entities.get(hotspot);
-    if (!object || this.trips.has(hotspot) || hotspot === this.closeUpOn)
+    if (!object || this.trips.has(hotspot) || hotspot === this.closeUpOn || this.closeUpGroup?.includes(hotspot))
       return;
     const twist = this.twists.get(hotspot);
     if (twist) twist.target = 0;
@@ -1676,6 +1705,7 @@ export class Room {
     if (
       toward === "player" &&
       hotspot === this.closeUpOn &&
+      this.closeUpGroup === null &&
       this.band < 1 &&
       this.zoomOn === null
     )
@@ -3115,25 +3145,30 @@ export class Room {
   /**
    * Frames the player and a placed character from behind the player's head, the two turned to
    * face each other (dialogue spec, "Close-up"), or with null the room's own view again. The view
-   * cuts there. Without the player or the character drawn, it stays on the room.
+   * cuts there. Without the player or the character drawn, it stays on the room. With `group`, a
+   * talk with several characters at once, everyone in it is framed with the player (groupShot).
    */
-  setCloseUp(hotspot: string | null): void {
+  setCloseUp(hotspot: string | null, group?: readonly string[]): void {
     const on =
       hotspot !== null &&
       this.player?.visible &&
       this.entities.get(hotspot)?.visible
         ? hotspot
         : null;
-    if (on === this.closeUpOn) return;
-    const was = this.closeUpOn;
+    const drawn = on === null ? [] : (group ?? []).filter((id) => this.entities.get(id)?.visible);
+    const all = drawn.length > 1 ? drawn : null;
+    if (on === this.closeUpOn && String(all) === String(this.closeUpGroup)) return;
+    const were = this.closeUpGroup ?? (this.closeUpOn !== null ? [this.closeUpOn] : []);
     this.closeUpOn = on;
+    this.closeUpGroup = all;
     this.cameraAt = null;
-    // Out of the close-up, the character turns back to where it looks while idle.
-    if (was !== null) this.rest(was);
+    this.groupAt = null;
+    // Out of the close-up, the characters turn back to where they look while idle.
+    for (const was of were) this.rest(was);
     this.held = null;
     // Turns the two to each other first, so the close-up is held as they will stand; under a
     // zoom, which outranks it, no one turns (a performer on a stage keeps facing the crowd).
-    if (on !== null && this.zoomOn === null) this.twoShot(on);
+    if (on !== null && this.zoomOn === null) this.closeShot(on);
     // A cut, in and out, not a move (owner 2026-12-13): the view is at once where the shot is,
     // the lens shift for the drawer with it.
     this.shot = null;
@@ -3153,6 +3188,7 @@ export class Room {
     const clear = MathUtils.clamp(band, 0.2, 1);
     if (Math.abs(clear - this.band) < 1e-3) return;
     this.band = clear;
+    this.groupAt = null;
     if (this.closeUpOn === null) return;
     this.held = null;
     this.drift = null;
@@ -3572,7 +3608,9 @@ export class Room {
    * framed in the rest, its view shifted left by half of it (a lens shift, so nothing turns).
    */
   setAside(share: number): void {
-    this.aside = MathUtils.clamp(share, 0, 0.6);
+    const clear = MathUtils.clamp(share, 0, 0.6);
+    if (clear !== this.aside) this.groupAt = null;
+    this.aside = clear;
   }
 
   /** Eases the lens shift towards the drawer's while in a close-up (not a zoom), or back to none. */
@@ -3651,7 +3689,7 @@ export class Room {
       (this.zoomOn !== null ? this.focus(this.zoomOn) : null) ??
       (this.closeUpOn === null
         ? this.roomPose()
-        : this.swayed(this.twoShot(this.closeUpOn)));
+        : this.swayed(this.closeShot(this.closeUpOn)));
     if (!live) return;
     // The room's own view is where it is (a following camera eases itself); a held shot drifts.
     const target = own ? live : this.drifted(live, dtMs);
@@ -4253,7 +4291,8 @@ export class Room {
    * until they are out of it.
    */
   private clearLens(dtMs: number): void {
-    const { player, cameraAt: stand } = this;
+    const { player } = this;
+    const stand = this.cameraAt ?? this.groupAt;
     const on = this.closeUpOn;
     if (!player || !stand || on === null || this.zoomOn !== null) {
       this.inLens.clear();
@@ -4267,10 +4306,12 @@ export class Room {
     const reach = 0.9 * eye.distanceTo(this.head(player));
     this.view.updateMatrixWorld(true);
     const at = new Vector3();
-    const partner = this.entities.get(on);
-    const pair = [player, ...(partner ? [partner] : [])].map((one) => one.getWorldPosition(new Vector3()));
+    const them = this.closeUpGroup ?? [on];
+    const partners = them.map((id) => this.entities.get(id)).filter((one) => one !== undefined);
+    const pair = [player, ...partners].map((one) => one.getWorldPosition(new Vector3()));
+    const furthest = Math.max(...(partners.length > 0 ? partners : [player]).map((one) => eye.distanceTo(this.head(one))));
     for (const [id, model] of this.entities) {
-      if (id === on || !this.characters.has(id) || !model.visible) {
+      if (them.includes(id) || !this.characters.has(id) || !model.visible) {
         this.inLens.delete(id);
         continue;
       }
@@ -4284,7 +4325,9 @@ export class Room {
         continue;
       }
       // Those on their rounds have the whole room to stop in: they aren't drawn in front of either of the two.
-      const depth = strolls ? Math.max(reach, 0.9 * eye.distanceTo(partner ? this.head(partner) : this.head(player))) : reach;
+      // Nor is anyone else on their feet in front of a talk with several, who may stop beside the player.
+      const passing = strolls || (this.closeUpGroup !== null && !this.actors.get(id)?.sits);
+      const depth = passing ? Math.max(reach, 0.9 * furthest) : reach;
       const near = Math.hypot(at.x - eye.x, at.z - eye.z) < depth + ARMS_REACH;
       const most = out ? LENS.back : LENS.out;
       const covers = near && this.covered(this.view, depth, this.nearby(this.solids([], model), eye, depth), most) >= most;
@@ -4346,11 +4389,13 @@ export class Room {
     const { across, down } = COVER_RAYS;
     // The lens shift for the drawer (shiftView) puts the frame's middle in the clear part's.
     const open = 1 - this.aside;
+    // The view itself is drawn shifted already: its clear part is the frame's left.
+    const middle = camera.view?.enabled ? -this.asideNow : 0;
     const rays: Ray[] = [];
     for (let j = 0; j < down; j++)
       for (let i = 0; i < across; i++) {
         const through = new Vector3(
-          ((2 * (i + 0.5)) / across - 1) * open,
+          middle + ((2 * (i + 0.5)) / across - 1) * open,
           (2 * (j + 0.5)) / down - 1,
           0.5,
         ).unproject(camera);
@@ -4371,7 +4416,7 @@ export class Room {
         const depth = row(3);
         if (depth <= 1e-3) continue;
         ahead++;
-        const column = (across * (row(0) / depth / open + 1)) / 2 - 0.5;
+        const column = (across * ((row(0) / depth - middle) / open + 1)) / 2 - 0.5;
         const line = (down * (row(1) / depth + 1)) / 2 - 0.5;
         left = Math.min(left, column);
         right = Math.max(right, column);
@@ -4400,6 +4445,139 @@ export class Room {
         }
     }
     return met.size / rays.length;
+  }
+
+  /** The close-up on `hotspot`: over the player's shoulder, or of everyone in a talk with several (closeUpGroup). */
+  private closeShot(hotspot: string): CameraPose | null {
+    return (this.closeUpGroup && this.groupShot(this.closeUpGroup)) ?? this.twoShot(hotspot);
+  }
+
+  /** The shot of a talk with several characters, chosen once (groupShot), and where everyone in it stood then. */
+  private groupAt: { pose: CameraPose; stood: Vector3[] } | null = null;
+
+  /**
+   * Everyone in a talk with several characters and the player, head and shoulders at least, in the
+   * part of the frame clear of the conversation drawer. The camera comes from the room camera's
+   * side, or round from it (GROUP_SHOT), wherever nothing is in its way and most faces show: the
+   * characters' first, then the player's. Chosen again only once one of them has moved.
+   */
+  private groupShot(group: readonly string[]): CameraPose | null {
+    const { player } = this;
+    const them = group.map((id) => this.entities.get(id)).filter((one) => one !== undefined);
+    if (!player || them.length < 2) return null;
+    const all = [player, ...them];
+    const stood = all.map((one) => one.position.clone());
+    const was = this.groupAt;
+    if (was && was.stood.length === stood.length && was.stood.every((at, i) => at.distanceTo(stood[i]!) < GROUP_SHOT.moved))
+      return was.pose;
+    const heads = all.map((one) => this.turnedHead(one));
+    // Over where each one is, not where its head sways to just now: the shot is held while they idle.
+    const faces = all.map((one, i) => this.eyesOf(one, heads[i]!).setX(one.position.x).setZ(one.position.z));
+    const crowns = all.map((one, i) => this.crownOf(one, heads[i]!).y);
+    // What must be in the frame: over each head, and each one's shoulders and chest under it.
+    const points = all.flatMap((one, i) => {
+      const crown = crowns[i]!;
+      const tall = Math.max(crown - one.position.y, 0.1);
+      const { x, z } = one.position;
+      const wide = GROUP_SHOT.wide * tall;
+      return [crown, crown - GROUP_SHOT.shows * tall].flatMap((y) =>
+        [[wide, 0], [-wide, 0], [0, wide], [0, -wide]].map(([dx, dz]) => new Vector3(x + dx!, y, z + dz!)),
+      );
+    });
+    const centre = new Box3().setFromPoints(points).getCenter(new Vector3());
+    const home = this.roomPose().position.sub(centre);
+    const from = Math.atan2(home.x, home.z);
+    const shots = GROUP_SHOT.up.flatMap((up) =>
+      GROUP_SHOT.round.map((round) => ({
+        up,
+        round,
+        pose: this.fitted(points, from + MathUtils.degToRad(round), MathUtils.degToRad(up)),
+      })),
+    );
+    const radius = Math.max(...shots.map(({ pose }) => pose.position.distanceTo(centre))) + 2 * OFF_WALL;
+    const room = this.nearby(this.solids(all), centre, radius);
+    /** How far someone else in the shot is in the way of the face of the `n`th from `eye`: 0 well clear, 1 right before it. */
+    const inFront = (eye: Vector3, n: number): number => {
+      const face = faces[n]!;
+      const way = face.clone().sub(eye);
+      const along = Math.hypot(way.x, way.z);
+      return Math.max(
+        ...all.map((one, k) => {
+          if (k === n) return 0;
+          const [dx, dz] = [one.position.x - eye.x, one.position.z - eye.z];
+          const share = (dx * way.x + dz * way.z) / (along * along);
+          if (share <= 0 || share >= 1 || eye.y + share * way.y > crowns[k]!) return 0;
+          const off = Math.abs(dx * way.z - dz * way.x) / along;
+          return MathUtils.clamp((GROUP_SHOT.apart.clear - off) / (GROUP_SHOT.apart.clear - GROUP_SHOT.apart.hides), 0, 1);
+        }),
+      );
+    };
+    const looks = all.map((one, i) => {
+      const twist = this.twists.get(group[i - 1] ?? "player")?.target ?? 0;
+      return (this.headings.get(one) ?? one.rotation.y) + twist;
+    });
+    let best: { pose: CameraPose; worth: number } | null = null;
+    for (const { up, round, pose } of shots) {
+      const eye = pose.position;
+      const behind = eye.clone().addScaledVector(eye.clone().sub(centre).normalize(), OFF_WALL + 0.05);
+      let worth = GROUP_SHOT.turnCost * (Math.abs(round) / 90) + GROUP_SHOT.upCost * (up / 36) ** 2;
+      if (this.blocked(centre, behind, room) || this.blocked(eye, centre, room)) worth += 8;
+      if (this.touches(eye, OFF_SIDE, room)) worth += 1;
+      all.forEach((_, i) => {
+        const face = faces[i]!;
+        const hidden = this.faceHidden(eye, face, room);
+        const away = (1 - Math.cos(turnBetween(looks[i]!, Math.atan2(eye.x - face.x, eye.z - face.z)))) / 2;
+        const counts = i === 0 ? GROUP_SHOT.player : 1;
+        worth += counts * ((hidden >= FACE_HIDDEN ? 2 : 0.2 * hidden) + 2 * inFront(eye, i) ** 2 + away);
+      });
+      if (best && worth >= best.worth) continue;
+      const camera = new PerspectiveCamera(pose.fov, this.camera.aspect);
+      camera.position.copy(eye);
+      camera.quaternion.copy(pose.quaternion);
+      camera.updateMatrixWorld(true);
+      // Things and other people before them.
+      worth += GROUP_SHOT.coverCost * this.covered(camera, 0.95 * eye.distanceTo(centre), room, 1);
+      if (!best || worth < best.worth) best = { pose, worth };
+    }
+    if (!best) return null;
+    // Another shot than before is cut to, not drifted to from the old one.
+    this.held = null;
+    this.drift = null;
+    this.groupAt = { pose: best.pose, stood };
+    return best.pose;
+  }
+
+  /**
+   * The nearest camera that has all of `points` in the clear part of the frame, over the panel on a
+   * phone and left of the drawer (the lens shift puts the frame's middle in that part's), looking at
+   * them from `yaw` round and `up` over them, in radians.
+   */
+  private fitted(points: readonly Vector3[], yaw: number, up: number): CameraPose {
+    const back = new Vector3(Math.sin(yaw) * Math.cos(up), Math.sin(up), Math.cos(yaw) * Math.cos(up));
+    const right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const over = back.clone().cross(right);
+    const fov = GROUP_SHOT.fov;
+    const half = Math.tan(MathUtils.degToRad(fov) / 2);
+    // How far each side of the frame's middle they may be, as slopes: across, over it and under it.
+    const across = half * this.camera.aspect * GROUP_SHOT.inside * (1 - this.aside);
+    const above = half * (1 - (this.band < 1 ? GROUP_SHOT.margin : TWO_SHOT.headroom));
+    const under = half * (2 * this.band - 1 - GROUP_SHOT.margin);
+    const at = points.map((p) => ({ x: p.dot(right), y: p.dot(over), z: -p.dot(back) }));
+    const most = (of: (p: (typeof at)[number]) => number) => Math.max(...at.map(of));
+    const least = (of: (p: (typeof at)[number]) => number) => Math.min(...at.map(of));
+    // Each side of the frame is a plane through the camera that every point is inside of.
+    const [rightmost, leftmost] = [most((p) => p.x - across * p.z), least((p) => p.x + across * p.z)];
+    const [top, foot] = [most((p) => p.y - above * p.z), least((p) => p.y + under * p.z)];
+    const z = Math.min(
+      (leftmost - rightmost) / (2 * across),
+      (foot - top) / (above + under),
+      least((p) => p.z) - GROUP_SHOT.off,
+    );
+    const x = (leftmost + rightmost) / 2;
+    const y = (top + above * z + foot - under * z) / 2;
+    const position = right.clone().multiplyScalar(x).addScaledVector(over, y).addScaledVector(back, -z);
+    const quaternion = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, over, back));
+    return { position, quaternion, fov };
   }
 
   private twoShot(hotspot: string): CameraPose | null {

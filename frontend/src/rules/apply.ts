@@ -1484,7 +1484,12 @@ function converse(
       }
     }
     const participants = speakers.size > 1 ? [...speakers] : undefined;
-    events.push({ type: 'chatStarted', character: conversation.character, ...(participants && { participants }) });
+    events.push({
+      type: 'chatStarted',
+      character: conversation.character,
+      ...(participants && { participants }),
+      ...(conversation.title !== undefined && { title: conversation.title }),
+    });
     next = talkedTo(content, { ...next, chat: conversation.character }, conversation.character);
   } else if (!panel && node.type !== 'improv' && next.chat === conversation.character) {
     // Back in the room after a choice: the lines go over the speakers again.

@@ -99,11 +99,11 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect.poll(() => neighbour.boundingBox()).not.toBeNull();
   const box = (await neighbour.boundingBox())!;
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i, { timeout: 45_000 });
+  await expect(conversation(page)).toHaveAccessibleName('The Three Crows', { timeout: 45_000 });
   await expect(conversation(page).getByRole('button', { name: choiceText('sheryl-caw-act1', null, 'start') })).toBeVisible({ timeout: 15_000 });
-  // Group chat with the Three Crows keeps the room's wider view instead of a 1-on-1 close-up.
+  // The three crows talk together: one shot of them all with the player, held on the one the chat belongs to.
   const closeUp = (await game(page).getAttribute('data-close-up')) ?? '';
-  expect(closeUp).toBe('');
+  expect(closeUp).toBe('sheryl-caw');
   const at = await playerPosition(page);
 
   // Clicks on the neighbour, where he was in the room's view and where his button is now, do nothing.
@@ -114,7 +114,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(page.locator('.hotspots')).toHaveAttribute('inert', '');
   await page.waitForTimeout(1_500);
   await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
-  await expect(conversation(page)).toHaveAccessibleName(/Sheryl Caw/i);
+  await expect(conversation(page)).toHaveAccessibleName('The Three Crows');
   expect((await game(page).getAttribute('data-close-up')) ?? '').toBe(closeUp);
   expect(await playerPosition(page)).toEqual(at);
   expect(asked).toEqual([]);
