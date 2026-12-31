@@ -66,8 +66,8 @@ describe('seats named by nested effects and outside the rooms (asset check)', ()
     [
       "a trigger's onFire",
       CHARACTERS,
-      (json) => (json.characters.find((c: Json) => c.id === 'cop').triggers = [{ id: 'sat', condition: 'the cat sat', onFire: [{ effects: throne }] }]),
-      'characters[id=cop].triggers[id=sat].onFire[0].effects[0].sit',
+      (json) => (json.characters.find((c: Json) => c.id === 'cop').triggers.find((t: Json) => t.id === 'cop-photo').onFire = [{ effects: throne }]),
+      'characters[id=cop].triggers[id=cop-photo].onFire[0].effects[0].sit',
     ],
   ])('refuses a missing seat in %s', (_, path, edit, field) => {
     const issues = validateAssets(registryFile, loadContent(broken(path, edit)), modelFiles);

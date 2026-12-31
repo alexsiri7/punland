@@ -76,6 +76,20 @@ An improvising character SHALL be told its holding goals, the open questions it 
 - GIVEN common knowledge limited to act 1
 - THEN an act 2 character is not offered it and does not get it as already told
 
+### Requirement: The game says what applies
+The game SHALL work out which parts of a character's sheet, which deals and in what state, and which world facts apply, and send them by id; the backend SHALL turn them into the prompt from the character's sheet, adding only its persona, the answer format and the tools, and SHALL refuse ids the sheet doesn't have.
+
+#### Scenario: Ids the sheet doesn't have
+- GIVEN a turn that names a part, a deal or a world fact by an id the backend doesn't have
+- WHEN the game sends it
+- THEN the backend refuses it, naming the ids, without calling the model or spending one of the day's turns
+- AND the game sends the turn once more without those ids
+
+#### Scenario: A game that sends no plan
+- GIVEN a page opened before the game sent what applies, whose turns carry the game's state alone
+- WHEN the player talks to a character
+- THEN it gives its canned line with the reason "unavailable", without calling the model or spending one of the day's turns
+
 ### Requirement: Showing a character an item
 In a conversation the player SHALL be able to show any carried item at any turn. Showing is a fact of the game: a trigger or deal that takes the item fires at once without the AI's judgement, and the character voices its reaction (its line without the AI). Using an item on a character in the room that no interaction or trigger of the character takes SHALL open the character's conversation with the item shown.
 
@@ -461,7 +475,7 @@ The view SHALL cut into and out of a close-up, with no camera move between the r
 - THEN the view follows them only a small part of the way
 
 ### Requirement: What the character knows now
-A character's sheet MAY gate brief, must-say, goal and trigger lines on the engine's conditions. Each turn SHALL carry the player's game state, briefing the character with exactly the lines whose conditions hold; the state SHALL only choose among the sheet's lines, never add one. The backend SHALL read every condition the game reads, the same way; a character sheet with a condition the backend doesn't know SHALL be refused when loaded.
+A character's sheet MAY gate brief, must-say, goal and trigger lines on the engine's conditions. Each turn SHALL carry the player's game state, briefing the character with exactly the lines whose conditions hold; the state SHALL only choose among the sheet's lines, never add one. Only the game SHALL work out whether a condition holds; a character sheet with a condition the backend doesn't know SHALL be refused when loaded.
 
 #### Scenario: After the guitar is fixed
 - GIVEN Sheryl's sheet briefs her that the guitar works once the goal "working-guitar" is reached

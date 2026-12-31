@@ -1,9 +1,9 @@
-import type { ActId, Brief, Character, CharacterId, Condition, DealGives, DealReveal, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { ActId, Brief, Character, CharacterId, Condition, Conditions, DealGives, DealReveal, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId, SheetParts } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
- * Character sheets (`backend/src/punland_api/content/characters/<id>.json`, or `characters/<id>.json`
- * in a bundle) checked with `validate.ts`'s own condition reader (#524).
+ * Character sheets (`content/characters/<id>.json`, the same files as the backend's, or
+ * `characters/<id>.json` in a bundle) checked with `validate.ts`'s own condition reader (#524).
  *
  * A sheet is a projection derived from validated content, not a separate source of truth for game
  * rules: every `when` is parsed as a real `Condition[]` against the game's ids, and every trigger
@@ -176,6 +176,34 @@ function warnUnknownKeys(field: Field, keys: Readonly<Record<string, true>>): vo
   for (const key of Object.keys(field.value)) {
     if (!Object.hasOwn(keys, key)) field.get(key).warn('is not a key a character sheet has here, and is ignored');
   }
+}
+
+/** What the sheet's parts wait on, for the engine to work out which apply (domain/prompt.ts). */
+export function sheetParts(sheet: Omit<CharacterSheet, 'id'>): SheetParts {
+  const waits = (entries: readonly { when?: Condition[] }[] | undefined): Conditions[] =>
+    (entries ?? []).flatMap(({ when }) => (when?.length ? [when] : []));
+  return {
+    situation: waits(sheet.situation),
+    knows: waits(sheet.knowsText),
+    mustNotReveal: waits(sheet.mustNotReveal),
+    mustSay: waits(
+      sheet.must_say?.map(({ when = [], unless_carrying }) => ({
+        when: unless_carrying === undefined ? when : [...when, { not: { has: unless_carrying } }],
+      })),
+    ),
+    briefs: waits(sheet.brief),
+    goals: waits(sheet.goals),
+    triggers: (sheet.triggers ?? []).map(({ id, when = [], notYet = [] }) => ({
+      id,
+      when,
+      notYet: notYet.map((entry) => entry.when ?? []),
+    })),
+    knowledge: (sheet.knowledge ?? []).map(({ id, own = false, acts }) => ({
+      id,
+      own,
+      ...(acts !== undefined && { acts }),
+    })),
+  };
 }
 
 /** The condition reader from `validate.ts`, passed in so `sheets.ts` shares its exact rules. */

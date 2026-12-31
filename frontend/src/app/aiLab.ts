@@ -7,8 +7,8 @@
  * adds weight to the main game bundle.
  */
 
-import { type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, gameFacts, newGame } from '../domain';
-import { closedQuestions, helpsHere, helpsWith, openGoals, openQuestions, rankingsOf } from '../rules';
+import { type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, gameFacts, newGame, promptPlan } from '../domain';
+import { answers, closedQuestions, helpsHere, helpsWith, openGoals, openQuestions, rankingsOf } from '../rules';
 import { AiLabApi, type HistoryEntry, type LabPromptResponse } from '../services/aiLabApi';
 import {
   ContextWindowExceededError,
@@ -252,7 +252,7 @@ export function buildLabPresets(): readonly LabPreset[] {
 }
 
 export function buildLabFacts(content: Content, state: GameState, characterId: string): GameFacts {
-  return gameFacts(
+  const facts = gameFacts(
     content,
     state,
     openQuestions(content, state).map((q) => q.id),
@@ -265,6 +265,8 @@ export function buildLabFacts(content: Content, state: GameState, characterId: s
     },
     rankingsOf(content, state),
   );
+  const plan = promptPlan(content, state, characterId, facts, answers(content, state, characterId));
+  return plan ? { ...facts, plan } : facts;
 }
 
 interface ColumnRuntime {

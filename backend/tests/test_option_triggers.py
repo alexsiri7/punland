@@ -12,7 +12,7 @@ from punland_api.conversation import (
     scripted,
     with_picked,
 )
-from punland_api.facts import GameFacts
+from punland_api.facts import GameFacts, PromptPlan
 
 EDGAR = character_from(
     {
@@ -35,6 +35,7 @@ EDGAR = character_from(
     "second-crow",
     "test",
 )
+RULES_LEFT = GameFacts(plan=PromptPlan(triggers=["explained-rules", "took-guitar"]))
 
 
 def answer(*options: str, line: str = "Hello there.") -> Answer:
@@ -52,7 +53,7 @@ def test_a_marked_option_carries_the_trigger_it_sets_off() -> None:
 
 def test_the_model_is_told_which_triggers_an_option_may_set_off_even_on_an_opening() -> None:
     # Requirement: the replies are marked as they are made, the opening's too.
-    prompt = prepare(EDGAR, Conversation(), None, facts=GameFacts())
+    prompt = prepare(EDGAR, Conversation(), None, facts=RULES_LEFT)
     system = prompt.messages[0]["content"]
     assert '"(trigger: <id>)"' in system
     assert "- explained-rules:" in system
@@ -62,7 +63,7 @@ def test_the_model_is_told_which_triggers_an_option_may_set_off_even_on_an_openi
 
 def test_picking_a_marked_option_fires_its_trigger_and_the_model_only_voices_it() -> None:
     # Requirement: the trigger worked out when the reply was made fires when it is picked.
-    facts = GameFacts()
+    facts = RULES_LEFT
     first = prepare(EDGAR, Conversation(), "Hi.", facts=facts)
     conv, outcome = conclude(
         Conversation(),

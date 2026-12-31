@@ -51,10 +51,12 @@ import {
   hotspotName,
   nameOf,
   newGame,
+  promptPlan,
   withBandName,
 } from '../frontend/src/domain/index.ts';
 import {
   allHold,
+  answers,
   apply,
   closedQuestions,
   helpsHere,
@@ -137,7 +139,7 @@ function resolveContentRoot(dir: string): string {
   return dir;
 }
 
-function loadContentFromDir(dir: string) {
+function readContentDir(dir: string) {
   const contentDir = resolveContentRoot(dir);
   if (!fs.existsSync(contentDir)) {
     throw new Error(`Content directory not found: ${contentDir}`);
@@ -149,7 +151,8 @@ function loadContentFromDir(dir: string) {
       const rel = `${prefix}/${entry.name}`;
       if (entry.isDirectory()) walk(full, rel);
       else if (entry.name.endsWith('.json')) {
-        files[rel] = JSON.parse(fs.readFileSync(full, 'utf8'));
+        // A sheet is read by the path a bundle has it at.
+        files[rel.replace(/^content\/characters\//, 'characters/')] = JSON.parse(fs.readFileSync(full, 'utf8'));
       }
     }
   };
@@ -161,7 +164,18 @@ function loadContentFromDir(dir: string) {
   return content;
 }
 
-type LoadedContent = ReturnType<typeof loadContentFromDir>;
+type LoadedContent = ReturnType<typeof readContentDir>;
+
+/**
+ * The content of `dir`, with this repo's character sheets and `says`: the backend talks from its own
+ * copy of those, whatever story is played, so what applies in a chat is worked out on the same copy
+ * (as frontend/src/app/games.ts `withBackendSheets` does for a draft).
+ */
+function loadContentFromDir(dir: string): LoadedContent {
+  const content = readContentDir(dir);
+  const { sheets, says } = readContentDir(DEFAULT_CONTENT_DIR);
+  return { ...content, says, ...(sheets && { sheets }) };
+}
 
 function savePersisted(stateFile: string, p: Persisted) {
   fs.mkdirSync(path.dirname(stateFile), { recursive: true });
@@ -646,6 +660,8 @@ async function doDialogueTurn(
     here: hh,
     character,
   });
+  const plan = promptPlan(content, p.state, character, facts, answers(content, p.state, character));
+  if (plan) facts.plan = plan;
 
   const turn = await chats.turn(character, reply, p.state.inventory.carried, facts, showing, fired, said, p.state.improv?.stay === true);
   syncAsked();

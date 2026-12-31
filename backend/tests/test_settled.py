@@ -5,10 +5,13 @@ used on the character, or an act that is over), the trigger is no longer offered
 the character as done. Once none of its triggers is left for the cat, its objective gives way to a
 friendly chat, and its canned line no longer asks for anything. Talk from before what is settled
 changed is kept as past, not sent as turns. The facts are what the game sends
-(frontend/src/domain/settled.ts); the sheets are the game's own.
+(frontend/src/domain/settled.ts), in settled_cases.json with the plan of each, which
+frontend/tests/unit/content/settled-plans.test.ts writes; the sheets are the game's own.
 """
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 
@@ -25,10 +28,7 @@ from punland_api.conversation import (
     settled_canned,
 )
 from punland_api.eligibility import objective_done
-from punland_api.facts import DealFact, GameFacts, all_hold
-
-AFTER_SHOW = {"first-show-played": True, "crows-marked": True, "mane-given": True}
-ACT1_DONE = ["arrival", "go-crows", "meet-crows", "fix-guitar", "shop-mend", "new-string"]
+from punland_api.facts import GameFacts, in_force
 
 
 @dataclass(frozen=True)
@@ -40,278 +40,19 @@ class Case:
     after: GameFacts
 
 
-def facts(**kwargs) -> GameFacts:
-    kwargs.setdefault("spent", [])
-    kwargs.setdefault("pending", [])
-    return GameFacts(**kwargs)
+def _facts(state: dict) -> GameFacts:
+    return GameFacts.model_validate(
+        {"spent": [], "pending": [], **state["facts"], "plan": state["plan"]}
+    )
 
 
-SHERYL_SPENT = [
-    "sheryl-caw/saw-broken-guitar",
-    "sheryl-caw/saw-working-guitar",
-]
-EDGAR_SPENT = ["second-crow/heard-own-song"]
-RUSSELL_SPENT = ["third-crow/saw-approval", "third-crow/saw-rosette"]
-# Sheryl Caw (or another crow) has told the cat how the crows decide.
-MET = {"crows-explained": True}
-
-SHERYL_BEFORE = facts(
-    act="1",
-    goals=ACT1_DONE,
-    carrying=["guitar", "master-song", "map"],
-    shown=["fix-guitar", "working-guitar"],
-    flags={**MET, "talked-sheryl-caw": True},
-    fired=["sheryl-caw/saw-broken-guitar"],
-    spent=["sheryl-caw/saw-broken-guitar"],
-    pending=["sheryl-caw/saw-working-guitar"],
-)
-
+# The first is Sheryl Caw's yes by the guitar used on her: the goal is reached and her trigger never
+# fired. The next is her yes by her trigger, and the one after her in the next act.
 CASES = [
-    # Her yes by the guitar used on her: the goal is reached, the trigger never fired.
-    Case(
-        "sheryl-caw",
-        SHERYL_BEFORE,
-        facts(
-            act="1",
-            goals=[*ACT1_DONE, "working-guitar", "convince-sheryl"],
-            carrying=["guitar", "master-song", "map"],
-            shown=["fix-guitar", "working-guitar"],
-            flags={**MET, "talked-sheryl-caw": True},
-            fired=["sheryl-caw/saw-broken-guitar"],
-            spent=SHERYL_SPENT,
-        ),
-    ),
-    # Her yes by her trigger, in the conversation.
-    Case(
-        "sheryl-caw",
-        SHERYL_BEFORE,
-        facts(
-            act="1",
-            goals=[*ACT1_DONE, "working-guitar", "convince-sheryl"],
-            carrying=["guitar", "master-song", "map"],
-            flags={**MET, "talked-sheryl-caw": True},
-            fired=["sheryl-caw/saw-broken-guitar", "sheryl-caw/saw-working-guitar"],
-            spent=SHERYL_SPENT,
-        ),
-    ),
-    # Act 2: the act's goals start empty, and she still sees the guitar he carries.
-    Case(
-        "sheryl-caw",
-        SHERYL_BEFORE,
-        facts(
-            act="2",
-            carrying=["guitar", "master-song", "own-song", "map"],
-            flags=AFTER_SHOW,
-            fired=["sheryl-caw/saw-broken-guitar"],
-            spent=SHERYL_SPENT,
-        ),
-    ),
-    Case(
-        "sheryl-caw",
-        SHERYL_BEFORE,
-        facts(
-            act="3",
-            carrying=["guitar", "master-song", "own-song", "map", "incognito-glasses"],
-            flags=AFTER_SHOW,
-            fired=["sheryl-caw/saw-broken-guitar"],
-            spent=SHERYL_SPENT,
-        ),
-    ),
-    Case(
-        "second-crow",
-        facts(
-            act="1",
-            goals=ACT1_DONE,
-            flags=MET,
-            carrying=["guitar", "master-song"],
-            shown=["own-song"],
-            fired=["second-crow/asked-for-song"],
-            spent=["second-crow/asked-for-song"],
-            pending=EDGAR_SPENT,
-        ),
-        facts(
-            act="1",
-            goals=[*ACT1_DONE, "own-song", "convince-edgar"],
-            flags=MET,
-            carrying=["guitar", "master-song"],
-            shown=["own-song"],
-            fired=["second-crow/asked-for-song"],
-            spent=["second-crow/asked-for-song", *EDGAR_SPENT],
-        ),
-    ),
-    Case(
-        "second-crow",
-        facts(
-            act="1",
-            goals=ACT1_DONE,
-            flags=MET,
-            carrying=["guitar", "master-song"],
-            fired=["second-crow/asked-for-song"],
-            spent=["second-crow/asked-for-song"],
-            pending=EDGAR_SPENT,
-        ),
-        facts(
-            act="2",
-            carrying=["guitar", "master-song", "own-song"],
-            flags=AFTER_SHOW,
-            fired=["second-crow/asked-for-song"],
-            spent=["second-crow/asked-for-song", "second-crow/asked-for-song-fixed", *EDGAR_SPENT],
-        ),
-    ),
-    Case(
-        "third-crow",
-        facts(
-            act="1",
-            goals=ACT1_DONE,
-            flags=MET,
-            carrying=["guitar"],
-            shown=["lives-here"],
-            fired=["third-crow/asked-for-proof"],
-            spent=["third-crow/asked-for-proof"],
-            pending=["third-crow/saw-approval"],
-        ),
-        facts(
-            act="1",
-            goals=[*ACT1_DONE, "lives-here", "convince-russell"],
-            flags=MET,
-            carrying=["guitar"],
-            shown=["lives-here"],
-            fired=["third-crow/asked-for-proof"],
-            spent=["third-crow/asked-for-proof", *RUSSELL_SPENT],
-        ),
-    ),
-    Case(
-        "third-crow",
-        facts(
-            act="1",
-            goals=ACT1_DONE,
-            flags=MET,
-            carrying=["guitar"],
-            fired=["third-crow/asked-for-proof"],
-            spent=["third-crow/asked-for-proof"],
-            pending=["third-crow/saw-approval"],
-        ),
-        facts(
-            act="2",
-            carrying=["guitar", "own-song"],
-            flags=AFTER_SHOW,
-            fired=["third-crow/asked-for-proof"],
-            spent=["third-crow/asked-for-proof", *RUSSELL_SPENT],
-        ),
-    ),
-    Case(
-        "cop",
-        facts(act="arrive", carrying=["map"]),
-        facts(
-            act="crows",
-            carrying=["map"],
-            flags={"crows-marked": True},
-            known=["crows-pub"],
-        ),
-    ),
-    Case(
-        "cop",
-        facts(act="arrive", carrying=["map"]),
-        facts(
-            act="2",
-            carrying=["map", "guitar"],
-            flags=AFTER_SHOW,
-            known=["crows-pub"],
-        ),
-    ),
-    Case(
-        "mayor",
-        facts(act="1", carrying=["broken-guitar"], pending=["mayor/gave-mane"]),
-        facts(
-            act="1",
-            goals=["new-string"],
-            carrying=["broken-guitar", "mane-string"],
-            flags={"mane-given": True},
-            fired=["mayor/gave-mane"],
-            spent=["mayor/gave-mane", "mayor/gave-mane-ticket"],
-        ),
-    ),
-    Case(
-        "mayor",
-        facts(act="1", carrying=["broken-guitar"], pending=["mayor/gave-mane"]),
-        facts(
-            act="2",
-            carrying=["guitar"],
-            flags=AFTER_SHOW,
-            fired=["mayor/gave-mane"],
-            spent=["mayor/gave-mane", "mayor/gave-mane-ticket"],
-        ),
-    ),
-    Case(
-        "shop-owner",
-        facts(
-            act="1",
-            carrying=["broken-guitar"],
-            flags={"string-sold-out": True},
-            pending=["shop-owner/mended-guitar"],
-        ),
-        facts(
-            act="1",
-            goals=["new-string", "shop-mend", "fix-guitar"],
-            carrying=["guitar"],
-            flags={"string-sold-out": True, "mane-given": True, "guitar-strung": True},
-            fired=["shop-owner/strung-guitar", "shop-owner/mended-guitar"],
-            closed=["where-new-string"],
-            known=["mem-mayor"],
-            spent=["shop-owner/strung-guitar", "shop-owner/mended-guitar"],
-            deals={"shop-owner": [DealFact(id="redeem-jimi-guitar", state="hidden")]},
-        ),
-    ),
-    Case(
-        "shop-owner",
-        facts(
-            act="1",
-            carrying=["broken-guitar"],
-            flags={"string-sold-out": True},
-            pending=["shop-owner/mended-guitar"],
-        ),
-        facts(
-            act="2",
-            carrying=["guitar"],
-            flags={**AFTER_SHOW, "string-sold-out": True, "jimi-guitar-redeemed": True},
-            fired=["shop-owner/mended-guitar"],
-            closed=["where-new-string"],
-            spent=["shop-owner/mended-guitar"],
-            deals={"shop-owner": [DealFact(id="redeem-jimi-guitar", state="done")]},
-        ),
-    ),
-    # The bartender after the last of her triggers: the festival booker, in the act after.
-    Case(
-        "bartender",
-        facts(
-            act="1",
-            carrying=["broken-guitar"],
-            flags={"milk-served": True},
-            pending=["bartender/offered-job"],
-        ),
-        facts(
-            act="4-band",
-            carrying=["guitar"],
-            flags={**AFTER_SHOW, "milk-served": True, "drank-milk": True, "job-offered": True},
-            fired=["bartender/offered-job", "bartender/hired", "bartender/serve-milk"],
-            closed=["where-string", "prove-local"],
-            known=["shop-strings", "meet-mayor", "trial-job", "job-hired", "prime-slot-ideas"],
-            spent=[
-                "bartender/offered-job",
-                "bartender/hired",
-                "bartender/prime-slot-plan",
-                "bartender/booked-prime-slot",
-                "bartender/serve-milk",
-                "bartender/milk-for-omelette",
-                "bartender/invited-to-rehearsals",
-                "bartender/basement-rehearsals",
-                "bartender/told-her-home",
-                "bartender/asked-about-her",
-                "bartender/thanked-bartender",
-            ],
-        ),
-    ),
+    Case(case["character"], _facts(case["before"]), _facts(case["after"]))
+    for case in json.loads((Path(__file__).parent / "settled_cases.json").read_text())
 ]
+SHERYL_BEFORE = CASES[0].before
 
 
 @pytest.fixture(scope="module")
@@ -325,7 +66,7 @@ def system(character: Character, f: GameFacts) -> str:
 
 def ask_briefs(character: Character, before: GameFacts) -> list[str]:
     """The briefs that hold before the objective: what the character asks for then."""
-    return [b.line for b in character.brief if b.when and all_hold(before, b.when)]
+    return [b.line for b in in_force(character.brief, before.applies.briefs) if b.when]
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda c: f"{c.character}-act{c.after.act}")
@@ -358,7 +99,7 @@ def test_after_its_objective_a_character_no_longer_asks(
     else:
         assert "already told the cat" in text
     # And it has something to say now: a brief for this state.
-    assert any(b.when and all_hold(case.after, b.when) for b in character.brief)
+    assert ask_briefs(character, case.after)
 
 
 def test_sheryl_after_the_guitar_neither_asks_for_it_nor_offers_her_trigger(

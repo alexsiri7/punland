@@ -1,21 +1,19 @@
 """What the game says about the player's game with each turn, for a character's lines that hold
 only under conditions (dialogue spec, "What the character knows now").
 
-The conditions are the engine's (frontend/src/rules/apply.ts `holds`), as content writes them:
-has, wearing, pickedUp, gathered, flag (with an optional `is`), stat (atLeast a number or another
-stat plus `plus`), highest (among, optional `tie`: "first" or "recent"), act, goal, shown, visited,
-world, known, talked, inBand, bandHas (with an optional `skill`), bandSize (atLeast, atMost),
-bandNamed (true), songs (atLeast, atMost), rank (ranking, entry, atMost), ago (flag/talked/shown,
-steps, optional `of`), week (atLeast, atMost), day (atLeast, atMost), showNight, dayOver, any and
-not. The shared parity fixture
-(frontend/tests/fixtures/conditions.json) keeps this evaluator in step with the engine; unknown
-conditions are refused when a sheet loads. The facts come from the player's browser, so they choose
-only among the lines a sheet already has: a forged request can turn an authored line on or off,
-never add one.
+The conditions are the engine's alone to work out (frontend/src/domain/conditions.ts): the game
+sends which parts of the character's sheet, and which `says` lines, apply now, by id (`PromptPlan`,
+made by frontend/src/domain/prompt.ts), and the backend writes them out from the sheet it loads.
+Here a condition is only checked for its shape as a sheet loads (`check_condition`), and hashed
+into the id of the entries that wait on it (`part_id`). The facts and the plan come from the
+player's browser, so they choose only among the lines a sheet already has: a forged request can
+turn an authored line on or off, never add one.
 """
 
-import math
+import json
 import unicodedata
+from collections.abc import Iterable
+from functools import cached_property
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
@@ -145,6 +143,43 @@ class DealFact(BaseModel):
     lapsed: bool = False
 
 
+PartId = Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]
+PartIds = Annotated[list[PartId], Field(max_length=MANY)]
+Ids = Annotated[list[Id], Field(max_length=MANY)]
+
+
+class PlannedHint(BaseModel):
+    """The step to give now of a hint ladder: a goal's id, or a deal's `<character>/<deal>`."""
+
+    id: Annotated[str, Field(max_length=130)]
+    step: int = Field(ge=0)
+
+
+class PromptPlan(BaseModel):
+    """What applies now of the character's sheet and the `says` lines, by id, as the game worked it
+    out (frontend/src/domain/prompt.ts). An entry that waits on nothing always applies and is never
+    listed."""
+
+    situation: PartIds = []
+    knows: PartIds = []
+    must_not_reveal: PartIds = []
+    must_say: PartIds = []
+    briefs: PartIds = []
+    goals: PartIds = []
+    says: PartIds = []
+    # The character's own triggers that may fire now.
+    triggers: Ids = []
+    # Its triggers that can't fire yet: the `notYet` entry to tell, or None when the trigger is
+    # another act's, which still counts as left to do.
+    not_yet: Annotated[dict[Id, PartId | None], Field(max_length=MANY)] = {}
+    # The `notYet` entry to tell of each deal it has stated.
+    deal_not_yet: Annotated[dict[Id, PartId], Field(max_length=MANY)] = {}
+    # The knowledge it can give now, and that on its sheet the cat already has.
+    answers: Ids = []
+    known: Ids = []
+    hints: Annotated[list[PlannedHint], Field(max_length=MANY)] = []
+
+
 class GameFacts(BaseModel):
     carrying: list[Id] = Field(default_factory=list, max_length=MANY)
     # The carried items the cat wears (the game's `worn`, schema 1.36), for `wearing` conditions.
@@ -232,6 +267,14 @@ class GameFacts(BaseModel):
     hint_asks: dict[Annotated[str, Field(max_length=130)], Annotated[int, Field(ge=0)]] = Field(
         default_factory=dict
     )
+
+    # None from a game that sends none (one loaded before #547): what applies can't be told.
+    plan: PromptPlan | None = None
+
+    @property
+    def applies(self) -> PromptPlan:
+        """The plan; without one, only what waits on nothing applies."""
+        return self.plan or PromptPlan()
 
     @field_validator("band_name", mode="before")
     @classmethod
@@ -457,201 +500,44 @@ def check_condition(condition: object) -> None:
         check_condition(condition["not"])
 
 
-def holds(facts: GameFacts, condition: object) -> bool:
-    """Whether one condition holds; raises ValueError for a condition this backend doesn't know."""
-    if not isinstance(condition, dict) or len(condition) == 0:
-        raise ValueError(f"unknown condition: {condition!r}")
-    if "has" in condition:
-        return condition["has"] in facts.carrying
-    if "wearing" in condition:
-        return condition["wearing"] in facts.wearing
-    if "pickedUp" in condition:
-        return condition["pickedUp"] in facts.picked_up
-    if "gathered" in condition:
-        return condition["gathered"] in facts.gathered
-    if "flag" in condition:
-        flag = condition["flag"]
-        if flag not in facts.flags:
-            return False
-        expected = condition.get("is", True)
-        actual = facts.flags[flag]
-        if isinstance(actual, bool) != isinstance(expected, bool):
-            return False
-        return actual == expected
-    if "stat" in condition:
-        at_least = _amount(facts, condition.get("atLeast"))
-        if at_least is None:
-            return False
-        return facts.stats.get(condition["stat"], 0) >= at_least
-    if "highest" in condition:
-        tie = condition.get("tie", "first")
-        if tie not in ("first", "recent"):
-            return False
-        return _highest(facts, condition.get("among"), tie) == condition["highest"]
-    if "act" in condition:
-        return facts.act == condition["act"]
-    if "goal" in condition:
-        return condition["goal"] in facts.goals
-    if "shown" in condition:
-        return condition["shown"] in facts.shown
-    if "visited" in condition:
-        return condition["visited"] in facts.visited
-    if "world" in condition:
-        return facts.world == condition["world"]
-    if "known" in condition:
-        return condition["known"] in facts.known
-    if "talked" in condition:
-        return condition["talked"] in facts.talked
-    if "named" in condition:
-        # The browser sends the characters whose names the cat hasn't heard (schema 1.70).
-        return condition["named"] not in facts.strangers
-    if "inBand" in condition:
-        return any(m.character == condition["inBand"] for m in facts.band)
-    if "bandHas" in condition:
-        skill = condition.get("skill", 1)
-        if not _is_number(skill):
-            return False
-        return any(m.instrument == condition["bandHas"] and m.skill >= skill for m in facts.band)
-    if "bandSize" in condition:
-        size = condition["bandSize"]
-        at_least = size.get("atLeast", 0) if isinstance(size, dict) else None
-        at_most = size.get("atMost", math.inf) if isinstance(size, dict) else None
-        if not _is_number(at_least) or not _is_number(at_most):
-            return False
-        return at_least <= len(facts.band) <= at_most
-    if "bandNamed" in condition:
-        if condition["bandNamed"] is not True:
-            return False
-        return bool(facts.band_name and facts.band_name.strip())
-    if "songs" in condition:
-        songs = condition["songs"]
-        if not isinstance(songs, dict):
-            return False
-        at_least = songs.get("atLeast", 0)
-        at_most = songs.get("atMost", math.inf)
-        if not _is_number(at_least) or not _is_number(at_most):
-            return False
-        return at_least <= facts.songs <= at_most
-    if "rank" in condition:
-        ranking = facts.rankings.get(condition["rank"])
-        entry = condition.get("entry")
-        at_most = condition.get("atMost")
-        if (
-            ranking is None
-            or not isinstance(entry, str)
-            or not _is_number(at_most)
-            or entry not in ranking
-        ):
-            return False
-        return ranking.index(entry) + 1 <= at_most
-    if "ago" in condition:
-        target = condition["ago"]
-        steps = condition.get("steps")
-        of = condition.get("of")
-        if not isinstance(target, dict) or not _is_nonneg_int(steps):
-            return False
-        stamp = _stamp_of(facts, target)
-        if stamp is None:
-            return False
-        if of is None:
-            return facts.steps - stamp.step >= steps
-        if of == "week" and "week" not in facts.stats:
-            return facts.week - stamp.week >= steps
-        if of == "day" and "day" not in facts.stats:
-            return facts.day - stamp.day >= steps
-        return facts.stats.get(of, 0) - stamp.stats.get(of, 0) >= steps
-    if "week" in condition:
-        week = condition["week"]
-        if not isinstance(week, dict):
-            return False
-        at_least = week.get("atLeast", 0)
-        at_most = week.get("atMost", math.inf)
-        if not _is_number(at_least) or not _is_number(at_most):
-            return False
-        return at_least <= facts.week <= at_most
-    if "day" in condition:
-        day = condition["day"]
-        if not isinstance(day, dict):
-            return False
-        at_least = day.get("atLeast", 0)
-        at_most = day.get("atMost", math.inf)
-        if not _is_number(at_least) or not _is_number(at_most):
-            return False
-        return at_least <= facts.day <= at_most
-    if "showNight" in condition:
-        if condition["showNight"] is not True:
-            return False
-        return facts.weekActionsLeft == 0
-    if "dayOver" in condition:
-        if condition["dayOver"] is not True:
-            return False
-        return facts.dayOver
-    if "any" in condition:
-        items = condition["any"]
-        if not isinstance(items, list) or len(items) == 0:
-            raise ValueError(f"invalid 'any' condition: {condition!r}")
-        return any(holds(facts, c) for c in items)
-    if "not" in condition:
-        return not holds(facts, condition["not"])
-    raise ValueError(f"unknown condition: {condition!r}")
+def _canonical(value: object) -> object:
+    """`value` with whole floats as ints, as JavaScript has no other way to write them."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, (list, tuple)):
+        return [_canonical(v) for v in value]
+    if isinstance(value, dict):
+        return {k: _canonical(v) for k, v in value.items()}
+    return value
 
 
-def _amount(facts: GameFacts, amount: object) -> float | None:
-    """A number, or another stat plus its offset ({stat, plus?}); None for anything else."""
-    if isinstance(amount, bool):
-        return None
-    if isinstance(amount, (int, float)):
-        return amount
-    if isinstance(amount, dict) and isinstance(amount.get("stat"), str):
-        plus = amount.get("plus", 0)
-        if isinstance(plus, bool) or not isinstance(plus, (int, float)):
-            return None
-        return facts.stats.get(amount["stat"], 0) + plus
-    return None
+def part_id(when: Iterable[dict]) -> str:
+    """The id of the entries that wait on `when`: a hash of the conditions (64-bit FNV-1a), the same
+    as the game's `partId` (frontend/src/domain/prompt.ts)."""
+    text = json.dumps(
+        _canonical(tuple(when)), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    digest = 0xCBF29CE484222325
+    for byte in text.encode():
+        digest = ((digest ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return f"{digest:016x}"
 
 
-def _highest(facts: GameFacts, among: object, tie: str = "first") -> str | None:
-    """Highest stat in `among`; on a tie, first listed or most recently raised."""
-    if not isinstance(among, list):
-        return None
-    best: tuple[str, float, int] | None = None
-    for stat in among:
-        if not isinstance(stat, str):
-            return None
-        value = facts.stats.get(stat, 0)
-        if tie == "recent":
-            stamp = facts.stamps.stats.get(stat)
-            step = stamp.step if stamp is not None else -1
-        else:
-            step = -1
-        if (
-            best is None
-            or value > best[1]
-            or (tie == "recent" and value == best[1] and step > best[2])
-        ):
-            best = (stat, value, step)
-    return best[0] if best else None
+class Conditional:
+    """An entry of a sheet, or a `says` line, that applies while its conditions hold."""
+
+    when: tuple[dict, ...]
+
+    @cached_property
+    def part(self) -> str:
+        """What a plan names it by; entries that wait on the same conditions share it."""
+        return part_id(self.when)
 
 
-def _stamp_of(facts: GameFacts, target: dict) -> Stamp | None:
-    if "flag" in target and isinstance(target["flag"], str):
-        return facts.stamps.flags.get(target["flag"])
-    if "talked" in target and isinstance(target["talked"], str):
-        return facts.stamps.talked.get(target["talked"])
-    if "shown" in target and isinstance(target["shown"], str):
-        goal = target["shown"]
-        stamp = facts.stamps.shown.get(goal)
-        if stamp is not None:
-            return stamp
-        # A goal already shown from the start of the game has no explicit stamp: treat as step 0.
-        if goal in facts.shown:
-            return Stamp(step=0, week=0, day=0)
-        return None
-    return None
-
-
-def all_hold(facts: GameFacts, conditions: tuple[dict, ...]) -> bool:
-    return all(holds(facts, c) for c in conditions)
+def in_force[E: Conditional](entries: Iterable[E], ids: Iterable[str]) -> list[E]:
+    """The entries that apply: those that wait on nothing, and those the plan names in `ids`."""
+    named = frozenset(ids)
+    return [e for e in entries if not e.when or e.part in named]
 
 
 def with_names(facts: GameFacts | None, names: dict[str, str]) -> GameFacts | None:

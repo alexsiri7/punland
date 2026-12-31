@@ -106,9 +106,8 @@ def test_character_content_loads() -> None:
         "mayor",
         "shop-owner",
     } <= characters.keys()
-    cop_lines = [(m.line, m.unless_carrying) for m in characters["cop"].must_say]
-    assert len(cop_lines) == 1
-    assert cop_lines[0][0].strip() and cop_lines[0][1] == "map"
+    (cop_line,) = characters["cop"].must_say
+    assert cop_line.line.strip() and {"not": {"has": "map"}} in cop_line.when
     # The cop names The Three Crows himself, the fact the cat obtains off the coach.
     assert ("crows-named", True) in [(k.id, k.own) for k in characters["cop"].knowledge]
     # The bartender tells what she knows as the cat chats: the music shop and the
@@ -155,13 +154,14 @@ def test_character_content_loads() -> None:
 
 
 def test_must_say_items_are_frontend_items() -> None:
-    # The frontend sends `carrying` as ids from its items.json; a renamed item would leave a
-    # character's must_say line on for good.
+    # The game knows items by the ids in its items.json; a renamed item would leave a character's
+    # must_say line on for good.
     items_json = Path(__file__).parents[2] / "frontend/src/content/items.json"
     items = json.loads(items_json.read_text())["items"]
-    for character in load_characters().values():
-        for must in character.must_say:
-            assert must.unless_carrying in (None, *items), (character.id, must.unless_carrying)
+    sheets = Path(__file__).parents[1] / "src/punland_api/content/characters"
+    for path in sheets.glob("*.json"):
+        for must in json.loads(path.read_text()).get("must_say", []):
+            assert must.get("unless_carrying") in (None, *items), path.name
 
 
 def test_answer_matches_the_frontend_wire_shape() -> None:

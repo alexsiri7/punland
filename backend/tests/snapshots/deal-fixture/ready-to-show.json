@@ -1,0 +1,101 @@
+{
+  "when": "The house is full, and the cat carries the flyer he asks to see.",
+  "reply": "My name is on a flyer.",
+  "facts": {
+    "carrying": [
+      "guitar",
+      "flyer"
+    ],
+    "wearing": [],
+    "picked_up": [],
+    "gathered": [],
+    "flags": {
+      "sold-out": true
+    },
+    "stats": {
+      "fame": 0,
+      "skill": 1
+    },
+    "act": "one",
+    "goals": [],
+    "visited": [
+      "street"
+    ],
+    "world": "street",
+    "shown": [
+      "guitar",
+      "job"
+    ],
+    "fired": [],
+    "spent": [],
+    "pending": [],
+    "story": {
+      "active": [
+        "Fix the guitar",
+        "Get a job"
+      ],
+      "reached": [],
+      "carrying": [
+        "Guitar",
+        "Flyer"
+      ],
+      "wearing": [],
+      "band": [],
+      "at": "The pub"
+    },
+    "known": [],
+    "talked": [],
+    "met": [],
+    "questions": [],
+    "closed": [],
+    "objectives": [
+      {
+        "id": "guitar",
+        "name": "Fix the guitar"
+      },
+      {
+        "id": "job",
+        "name": "Get a job"
+      }
+    ],
+    "helps": [],
+    "band": [],
+    "rankings": {},
+    "steps": 0,
+    "week": 0,
+    "stamps": {
+      "flags": {},
+      "talked": {},
+      "shown": {}
+    },
+    "deals": {
+      "doorman": [
+        {
+          "id": "audition",
+          "state": "hidden"
+        },
+        {
+          "id": "guest-list",
+          "state": "ready"
+        }
+      ]
+    },
+    "plan": {
+      "situation": [],
+      "knows": [],
+      "must_not_reveal": [],
+      "must_say": [],
+      "briefs": [
+        "64bc20d2adbab816"
+      ],
+      "goals": [],
+      "says": [],
+      "triggers": [],
+      "not_yet": {},
+      "deal_not_yet": {},
+      "answers": [],
+      "known": [],
+      "hints": []
+    }
+  }
+}

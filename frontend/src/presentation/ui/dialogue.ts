@@ -17,6 +17,7 @@ import {
   nameOf,
   namesIn,
   type Offer,
+  promptPlan,
   type ShowMatch,
   songMasterCritique,
   type SongPick,
@@ -1109,6 +1110,8 @@ export function createDialoguePanel(
       session.rankings?.(),
       moodOf,
     );
+    const plan = promptPlan(session.content, state, character, facts, session.answersOf?.(character) ?? []);
+    if (plan) facts.plan = plan;
     const firedId = show ? backendFiredId(show.fired) : undefined;
     const leadIn = text === null && show === undefined && openingLine ? withBandName(openingLine, state.bandName) : undefined;
     let streamedLine: string | undefined;

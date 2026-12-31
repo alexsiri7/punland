@@ -574,7 +574,7 @@ The player SHALL be able to name and rename the band by clicking the `[BAND NAME
 - THEN the prompt includes the band's name and substitutes `{band}` in sheet lines
 
 ### Requirement: Conditions
-A `talked` condition SHALL hold once the player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them). An `any` condition SHALL hold when at least one of its conditions holds; an empty `any` is refused. Both SHALL hold the same in the game and in the backend.
+A `talked` condition SHALL hold once the player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them). An `any` condition SHALL hold when at least one of its conditions holds; an empty `any` is refused.
 
 #### Scenario: Gated on talking to a character
 - GIVEN a hotspot gated on `talked` for a character
@@ -717,7 +717,7 @@ When `weeks.day.eve` names a room (schema 1.72), the day whose end brings show n
 - AND a `sleep` effect when no eve is being played does nothing
 
 ### Requirement: Show night
-A `{ showNight: true }` condition (schema 1.51) SHALL hold in both engine and backend once the week's actions or days are used up and the show is due (`weekActionsLeft === 0`), until the show closes the week. Characters gated on `showNight` SHALL be absent on ordinary days and placed on show night, while the show hotspot remains usable.
+A `{ showNight: true }` condition (schema 1.51) SHALL hold once the week's actions or days are used up and the show is due (`weekActionsLeft === 0`), until the show closes the week. Characters gated on `showNight` SHALL be absent on ordinary days and placed on show night, while the show hotspot remains usable.
 
 #### Scenario: Holding Pen crowd appears only on show night
 - GIVEN a Holding Pen character with `presentWhen: [{ showNight: true }]` and a show hotspot
@@ -727,12 +727,12 @@ A `{ showNight: true }` condition (schema 1.51) SHALL hold in both engine and ba
 - THEN `{ showNight: true }` holds, the character is placed, and the show hotspot stays usable until it closes the week
 
 ### Requirement: Day conditions and HUD
-A `day` condition (`atLeast`, `atMost`, or both), `dayOver`, and `ago` with `of: "day"` SHALL evaluate the same way in engine and backend. Day state (`day`, `weekStartDay`, pending day transitions and stamps) SHALL survive save and load. When `weeks.unit` is `"days"`, the HUD SHALL show the current day of the week alongside remaining days, or show due.
+A `day` condition (`atLeast`, `atMost`, or both), `dayOver`, and `ago` with `of: "day"` SHALL also gate what a character is told in chats. Day state (`day`, `weekStartDay`, pending day transitions and stamps) SHALL survive save and load. When `weeks.unit` is `"days"`, the HUD SHALL show the current day of the week alongside remaining days, or show due.
 
 #### Scenario: Day conditions and ago of day
 - GIVEN a flag set on day 1
 - WHEN `endDay` runs twice so `day` reaches 3
-- THEN `{ day: { atLeast: 3 } }` and `{ ago: { flag }, steps: 2, of: "day" }` both hold in engine and backend
+- THEN `{ day: { atLeast: 3 } }` and `{ ago: { flag }, steps: 2, of: "day" }` both hold
 
 #### Scenario: Day state survives save and load
 - WHEN a game mid-week with `day`, `weekStartDay` and stamps is saved and loaded

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
-import { fromSave, newGame, toSave } from '../../src/domain';
+import { type Content, fromSave, newGame, partId, toSave } from '../../src/domain';
 import type { DialogueBackend } from '../../src/presentation/ui/dialogue';
 import { createProgress } from '../../src/presentation/ui/progress';
 import { createWeekResultsView } from '../../src/presentation/ui/weekResults';
@@ -116,6 +116,25 @@ describe('week results UI and goals week status (#570, #571)', () => {
     view.element.querySelector<HTMLButtonElement>('.week-results-close')!.click();
     expect(view.open()).toBe(false);
     expect(weekEl.textContent).toBe('Week 2 · 2 actions left');
+  });
+
+  it("asks the director with the world's lines that hold now, and only those", async () => {
+    // Dialogue spec, "The game says what applies": a plan without them would leave the backend with none.
+    const content: Content = {
+      ...makeContent(),
+      says: [
+        { text: 'It is pouring.', when: [{ flag: 'raining' }] },
+        { text: 'It is dry.', when: [{ not: { flag: 'raining' } }] },
+      ],
+    };
+    const raining = { ...newGame(content), flags: { raining: true } };
+    const session = new GameSession(content, raining, { save: async () => {} });
+    const directWeek = vi.fn().mockResolvedValue(null);
+    createWeekResultsView(document, session, { turn: async () => null, directWeek });
+    session.dispatch({ type: 'activate', hotspot: 'stage' });
+    arrive(session);
+    expect(directWeek).toHaveBeenCalledTimes(1);
+    expect(directWeek.mock.calls[0]![1].plan).toEqual({ says: [partId([{ flag: 'raining' }])] });
   });
 
   it('resumes asking the director on reload without re-running show effects', async () => {

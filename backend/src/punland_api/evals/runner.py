@@ -496,6 +496,33 @@ async def judge_turn(
     return ok, why if ok else f"{', '.join(parts)} false: {why}"
 
 
+def _conditions(character: Character, says: tuple[Says, ...]) -> tuple[dict, ...]:
+    """Every condition a plan of this character is worked out from."""
+    entries = (
+        *character.situation,
+        *character.knows_text,
+        *character.must_not_reveal,
+        *character.must_say,
+        *character.brief,
+        *character.goals,
+        *character.triggers,
+        *(entry for item in (*character.triggers, *character.deals) for entry in item.not_yet),
+        *says,
+    )
+    return tuple(condition for entry in entries for condition in entry.when)
+
+
+def _reads_known(condition: Any, knowledge: str) -> bool:
+    """Whether a condition, or one inside it, waits on the cat knowing this."""
+    if isinstance(condition, list):
+        return any(_reads_known(c, knowledge) for c in condition)
+    if not isinstance(condition, dict):
+        return False
+    return condition.get("known") == knowledge or any(
+        _reads_known(c, knowledge) for c in condition.values()
+    )
+
+
 async def _run_dialogue_once(
     case: DialogueCase,
     character: Character,
@@ -599,6 +626,12 @@ async def _run_dialogue_once(
                     if kid not in known_set:
                         state.known.append(kid)
                         known_set.add(kid)
+                        # The plan is of the first turn, and nothing here can work out another.
+                        if any(_reads_known(c, kid) for c in _conditions(character, says)):
+                            failures.append(
+                                f"{scope}: the cat now knows {kid!r}, which the sheet or `says` "
+                                "waits on: the case's plan no longer holds, so split the case"
+                            )
                 elif fid.startswith("give:"):
                     did = fid[len("give:") :]
                     for df in state.deals.get(character.id, ()):

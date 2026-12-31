@@ -135,6 +135,11 @@ export function holds(content: Content, state: GameState, condition: Condition, 
   return !holds(content, state, condition.not, world);
 }
 
+/** `{act}` or `{not: {act}}`: a condition on which act is being played. */
+export function isActCondition(condition: Condition): boolean {
+  return 'act' in condition || ('not' in condition && 'act' in condition.not);
+}
+
 /** Whether every condition holds, for `world` conditions in `world`. */
 export function allHold(
   content: Content,

@@ -32,7 +32,7 @@ from punland_api.conversation import (
     with_suggested,
     without_repeats,
 )
-from punland_api.facts import DealFact, GameFacts, Story, Whereabout
+from punland_api.facts import DealFact, GameFacts, PromptPlan, Story, Whereabout
 from punland_api.model import Reply, ToolCall
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
@@ -60,6 +60,9 @@ RUSSELL = character_from(
     "third-crow",
     "test",
 )
+
+# All of his triggers may fire.
+RUSSELLS = PromptPlan(triggers=[t.id for t in RUSSELL.triggers])
 
 ELVIS = character_from(
     {
@@ -120,6 +123,7 @@ def test_structured_options_parse_and_validate_with_full_backwards_compat() -> N
         carrying=["broken-guitar"],
         story=Story(carrying=["Broken guitar"]),
         strangers=["third-crow"],
+        plan=RUSSELLS,
     )
     prompt = prepare(RUSSELL, Conversation(), "Hi.", facts=facts)
     conv, outcome = conclude(Conversation(), prompt, ans)
@@ -218,11 +222,12 @@ def test_one_call_inline_triggers_fire_without_second_model_call(
         ],
     }
     model = ScriptedModel(inline_reply)
+    state = {"act": "1", "plan": RUSSELLS.model_dump()}
     client = TestClient(create_app(settings(), model=model, rules=[]))
     res = client.post(
         "/dialogue/turn",
         headers=PLAYER,
-        json={"character": "third-crow", "reply": "Can I play here?", "state": {"act": "1"}},
+        json={"character": "third-crow", "reply": "Can I play here?", "state": state},
     )
     assert res.status_code == 200
     body = res.json()
@@ -240,6 +245,7 @@ def test_one_call_inline_choice_deal_infers_instrument_from_reply(
         "act": "2",
         "spent": [],
         "deals": {"elvis-parsley": [{"id": "join", "state": "ready", "can_give": True}]},
+        "plan": {},
     }
     inline_no_inst = {
         "line": "Count me in on the low end, kid!",
@@ -410,6 +416,7 @@ def test_compact_mode_caps_history_whereabouts_and_prompt_size() -> None:
         act="1",
         carrying=["broken-guitar", "map"],
         questions=["where-string"],
+        plan=PromptPlan(triggers=["serve-milk"], answers=["shop-strings"]),
         story=Story(
             active=["Play the pub", "Fix the guitar"],
             reached=["Arrive in Punland"],
@@ -544,6 +551,7 @@ def test_telemetry_reports_two_call_tool_fallback_and_option_repairs(
         "here": ["get-egg"],
         "spent": [],
         "pending": [],
+        "plan": RUSSELLS.model_dump(),
     }
     with caplog.at_level(logging.INFO, logger="punland_api.dialogue"):
         res = client.post(
@@ -572,6 +580,7 @@ def test_evaluate_supports_inline_triggers_and_instrument_inference(
         "act": "2",
         "spent": [],
         "deals": {"elvis-parsley": [{"id": "join", "state": "ready", "can_give": True}]},
+        "plan": {},
     }
     raw = json.dumps(
         {

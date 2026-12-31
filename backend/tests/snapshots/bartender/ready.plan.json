@@ -1,0 +1,61 @@
+{
+  "situation": [],
+  "knows": [],
+  "must_not_reveal": [
+    "571f407a77a236cd",
+    "89a1d6f38aa626ba"
+  ],
+  "must_say": [],
+  "briefs": [
+    "5f43a38c6688c007",
+    "4b9e0932c5da6233"
+  ],
+  "goals": [
+    "89a1d6f38aa626ba"
+  ],
+  "says": [
+    "9aeba887afb6d334",
+    "070f1f3d37225697",
+    "ffeb7685e81d3b71",
+    "fd33e2c0992a72dd",
+    "78982bd04ffda146",
+    "96fe475536e45e0e"
+  ],
+  "triggers": [
+    "hired"
+  ],
+  "not_yet": {
+    "invited-to-rehearsals": null,
+    "basement-rehearsals": null
+  },
+  "deal_not_yet": {},
+  "answers": [
+    "job-hired"
+  ],
+  "known": [
+    "shop-strings",
+    "trial-job"
+  ],
+  "hints": [
+    {
+      "id": "own-song",
+      "step": 0
+    },
+    {
+      "id": "get-approval",
+      "step": 0
+    },
+    {
+      "id": "get-job",
+      "step": 0
+    },
+    {
+      "id": "get-address",
+      "step": 0
+    },
+    {
+      "id": "lives-here",
+      "step": 0
+    }
+  ]
+}

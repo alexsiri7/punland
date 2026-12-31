@@ -40,6 +40,7 @@ from .conversation import (
     with_picked,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
+from .eligibility import unknown_ids
 from .facts import MANY, GameFacts, Id, Name, with_names
 from .model import Model, Reply, ToolCall
 from .turn import (
@@ -74,6 +75,16 @@ def dev_only(account: Account, *, allow_local: bool = False) -> None:
     """Dev-only routes run on dev-site sessions (or local dev with test_login); never production."""
     if account.site != DEV and not allow_local:
         raise HTTPException(status_code=403, detail="dev site or local only")
+
+
+def refuse_unknown(unknown: dict[str, list[str]]) -> None:
+    """400 for a plan that names parts this backend's content doesn't have, naming them: the game
+    drops them and asks again (frontend services/dialogue.ts `postFacts`)."""
+    if unknown:
+        log.warning("the game's plan names ids this backend's content lacks: %s", unknown)
+        raise HTTPException(
+            status_code=400, detail={"message": "unknown plan ids", "unknown": unknown}
+        )
 
 
 class TurnRequest(BaseModel):
@@ -362,7 +373,21 @@ async def _load_turn_context(
     if character is None:
         raise HTTPException(status_code=404, detail="unknown character")
     with_names(body.state, {cid: sheet.name for cid, sheet in sheets.items()})
+    if body.state is not None and body.state.plan is not None:
+        refuse_unknown(unknown_ids(body.state, world_says, character, game_hints))
     return game, character, world_says, game_hints
+
+
+def lacks_plan(body: TurnRequest) -> bool:
+    """Whether the game says how it stands but not what applies: one loaded before #547. Its
+    character would be told none of what waits on a condition, what it must not reveal included, so
+    it is never asked of the model."""
+    return body.state is not None and body.state.plan is None
+
+
+def _require_plan(body: TurnRequest) -> None:
+    if lacks_plan(body):
+        raise HTTPException(status_code=400, detail="state has no plan")
 
 
 def stored_key(annie: AnnieRef | None, game: str | None, character: str) -> str:
@@ -503,9 +528,14 @@ def router(
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
-        # Past the account's turns for the day, the conversation goes on scripted (no model).
-        allowed = allowance.take(account.id, account.site)
-        if not allowed:
+        # Past the account's turns for the day, the conversation goes on scripted (no model), as it
+        # does for a game that sends no plan, which costs it no turn.
+        unasked: Fallback | None = None
+        if lacks_plan(body):
+            unasked = "unavailable"
+            log.warning("dialogue answered without the model: the game sent no plan")
+        elif not allowance.take(account.id, account.site):
+            unasked = "turns"
             log.warning("dialogue answered without the model: turns for the day are used up")
         key = stored_key(body.annie, game, character.id)
         started = time.monotonic()
@@ -533,8 +563,8 @@ def router(
                 answer: Answer | None = None
                 fired: tuple[str, ...] = ()
                 choices: dict[str, str] | None = None
-                reason: Fallback | None = "turns"
-                if allowed:
+                reason = unasked
+                if unasked is None:
                     with limits.charging(account.id, account.site):
                         answer, fired, choices, reason = await answer_turn(
                             model,
@@ -635,6 +665,7 @@ def router(
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
+        _require_plan(body)
         if body.use_store:
             key = stored_key(body.annie, game, character.id)
             conv = await store.get(account.player(), key)
@@ -677,6 +708,7 @@ def router(
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
+        _require_plan(body)
         if body.record:
             player = account.player()
             key = stored_key(body.annie, game, character.id)

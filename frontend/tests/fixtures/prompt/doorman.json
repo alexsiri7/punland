@@ -1,0 +1,47 @@
+{
+  "character": {
+    "id": "doorman",
+    "name": "Doorman",
+    "model": "character/busker",
+    "deals": [
+      {
+        "id": "audition",
+        "asks": "a name for yourself on the street before you go on stage",
+        "when": [{ "act": "one" }, { "flag": "introduced" }],
+        "reveal": { "effects": [], "line": "Nobody goes on stage without a name." },
+        "requires": [{ "stat": "fame", "atLeast": 10 }],
+        "notYet": [
+          { "when": [{ "not": { "flag": "busked" } }], "text": "You have never even heard him busk." },
+          { "when": [{ "not": { "stat": "fame", "atLeast": 5 } }], "text": "Hardly anyone on the street knows him." }
+        ],
+        "judge": "model",
+        "say": "Everybody on the street knows my name.",
+        "gives": { "effects": [{ "set": "on-the-bill", "to": true }], "line": "All right. You are on the bill." },
+        "done": "You put the cat on the bill."
+      },
+      {
+        "id": "guest-list",
+        "asks": "your name in print",
+        "when": [{ "flag": "sold-out" }],
+        "judge": "engine",
+        "show": ["flyer"],
+        "gives": { "effects": [], "line": "There you are, in print. In you go." },
+        "done": "You put the cat on the guest list."
+      }
+    ]
+  },
+  "sheet": {
+    "name": "Doorman",
+    "sheet": "You are the doorman of a small pub. You say little and mean it.",
+    "canned": "Not now.",
+    "player_objective": "get past you",
+    "brief": [
+      { "line": "It is raining." },
+      { "line": "The house is full tonight.", "when": [{ "flag": "sold-out" }] }
+    ],
+    "mustNotReveal": [
+      { "text": "who is on the guest list." },
+      { "text": "how many tickets are left.", "when": [{ "not": { "flag": "sold-out" } }] }
+    ]
+  }
+}

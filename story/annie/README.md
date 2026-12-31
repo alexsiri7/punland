@@ -41,6 +41,27 @@ committing and restore what only this repository holds**. Known so far: the phon
 `content/worlds.json`, and `status` and the order of the models in `assets/models.json`.
 `content/chats.json` is merged instead: stages Annie doesn't hold stay.
 
+Character sheets are written to both `backend/src/punland_api/content/characters/` (their words, for
+the AI) and `frontend/src/content/characters/` (their conditions, for the engine), and must stay
+identical.
+
+### After a sync that changes conditions, triggers, knowledge or hints
+
+Which parts of a sheet apply in the backend's eval and settledness cases is recorded by the engine.
+Two tests in `frontend/tests/unit/content/` fail when the story has moved on; refresh the records and
+commit them (`backend/evals/plans.json`, `backend/tests/settled_cases.json`):
+
+```bash
+cd frontend
+npx vitest run tests/unit/content/eval-plans.test.ts tests/unit/content/settled-plans.test.ts -u
+```
+
+### Editing while a game is played from Annie
+
+Reworded sheet text is told within seconds. A changed condition, or a new trigger, `notYet` or
+knowledge entry, needs a reload: the game being played works out what applies from the sheets it was
+opened with, and what those don't have is not told.
+
 ### Fixing tests in a sync pull request
 
 A failure in `frontend/tests/unit/content/` is about the story: either the story broke, or it
@@ -119,8 +140,7 @@ What stands between Annie and production:
 
 - **CI, for the folders a sync pull request changes.** The required `ci` check runs the content
   validators, unit and e2e tests when `frontend/` changes, and the backend's tests when `backend/`
-  does. A sync of character sheets alone changes only `backend/`, so it gets only the backend's
-  tests. All of these catch a story that is broken, not one that is hostile.
+  does. Character sheets are in both, so a sync of them gets both. All of these catch a story that is broken, not one that is hostile.
 - **The bundle writer, where [`scripts/story-sync.mjs`](../../scripts/story-sync.mjs) is what
   writes the export.** It writes only to the places [`.annie-bundle`](../../.annie-bundle) maps, and
   refuses the whole bundle, before writing anything, if a path would leave them, enter `.git` or go

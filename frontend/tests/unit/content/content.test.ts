@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type ContentFiles, loadContent, readContent, validateContent } from '../../../src/content';
+import { type ContentFiles, loadContent, readContent, SHEET_FILE, validateContent } from '../../../src/content';
 import { contentFiles as files } from './files';
 
 // Content is checked as it loads (architecture spec, "Validated content"): each problem names
@@ -7,9 +7,12 @@ import { contentFiles as files } from './files';
 
 type Json = Record<string, any>;
 
-/** The real content files, with `edit` applied to a copy of the one at `path`. */
+/**
+ * The real content files, with `edit` applied to a copy of the one at `path`. Without the character
+ * sheets, which an edited character no longer matches (sheets.test.ts checks that they do).
+ */
 function broken(path: string, edit: (file: Json) => void): ContentFiles {
-  const copy = structuredClone(files);
+  const copy = structuredClone(Object.fromEntries(Object.entries(files).filter(([file]) => !SHEET_FILE.test(file))));
   edit(copy[path] as Json);
   return copy;
 }

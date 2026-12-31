@@ -26,9 +26,10 @@ from .auth import SignedIn
 from .bundles import GAME_ID, GAME_ID_MAX
 from .characters import Says
 from .conversation import with_band_name
-from .dialogue import AnnieRef, annie_on_dev_only
+from .dialogue import AnnieRef, annie_on_dev_only, refuse_unknown
 from .dialogue_store import TurnAllowance
-from .facts import GameFacts, all_hold
+from .eligibility import unknown_ids
+from .facts import GameFacts, in_force
 from .model import Model
 
 log = logging.getLogger(__name__)
@@ -164,8 +165,7 @@ def build_messages(
     world_lines = (
         [
             with_band_name(line.text, band_name)
-            for line in world_says
-            if all_hold(body.state, line.when)
+            for line in in_force(world_says, body.state.applies.says)
         ]
         if body.state is not None
         else []
@@ -319,6 +319,8 @@ def router(
     @api.post("/week/direct")
     async def direct(body: DirectorRequest, account: SignedIn) -> DirectorAnswer:
         annie_on_dev_only(body.annie, account)
+        if body.state is not None:
+            refuse_unknown(unknown_ids(body.state, world_says))
         if not allowance.take(account.id, account.site):
             return DirectorAnswer(moves=None, news=None)
         messages = build_messages(body, world_says)

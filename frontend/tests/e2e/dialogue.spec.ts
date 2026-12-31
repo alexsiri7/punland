@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import tinaSheet from '../../src/content/characters/tina-turnip.json' with { type: 'json' };
+import { partId } from '../../src/domain';
 import { expect, test } from './fixtures';
 import {
   arrive,
@@ -215,8 +217,10 @@ test('What a turn tells of the game', async ({ page }) => {
     world: 'street',
   };
   const turn = { game: null, character: 'tina-turnip', reply: null };
+  // What of her sheet applies: what she saw (its first situation), and none of Act 3's briefs.
+  const plan = { situation: [partId(tinaSheet.situation[0]!.when)], briefs: [] };
   expect(asked).toMatchObject([
-    { ...turn, carrying: ['broken-guitar'], state: { ...state, carrying: ['broken-guitar'], picked_up: [] } },
+    { ...turn, carrying: ['broken-guitar'], state: { ...state, carrying: ['broken-guitar'], picked_up: [], plan } },
     {
       ...turn,
       carrying: ['broken-guitar', 'map'],
@@ -225,6 +229,7 @@ test('What a turn tells of the game', async ({ page }) => {
         carrying: ['broken-guitar', 'map'],
         picked_up: ['map'],
         fired: [],
+        plan,
         story: { carrying: [itemText('broken-guitar'), itemText('map')] },
       },
     },

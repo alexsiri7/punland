@@ -4,11 +4,11 @@ import { found, having, lineAt, linesOf, nonEmpty } from '../../support/story';
 
 export { found, having, lineAt, linesOf, nonEmpty };
 
-/** Every content file under src/ (section 2: content/ and the assets/ registry), by its path under src/. */
+/** Every content file under src/ (section 2: content/ and the assets/ registry), by its path under src/, a sheet's by its path in a bundle. */
 export const contentFiles: ContentFiles = Object.fromEntries(
   Object.entries(
     import.meta.glob(['/src/content/**/*.json', '/src/assets/**/*.json'], { eager: true, import: 'default' }),
-  ).map(([path, data]) => [path.replace(/^\/src\//, ''), data]),
+  ).map(([path, data]) => [path.replace(/^\/src\/(content\/(?=characters\/))?/, ''), data]),
 );
 
 // Lookups by id, so that a test names the part of the story it is about and never quotes its text:

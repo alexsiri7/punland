@@ -7,3 +7,4 @@ content/characters.json  backend/src/punland_api/content/characters.json
 content/says.json        backend/src/punland_api/content/says.json
 assets/models.json       frontend/src/assets/models.json
 characters/              backend/src/punland_api/content/characters/
+characters/              frontend/src/content/characters/

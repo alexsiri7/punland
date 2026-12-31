@@ -2,127 +2,152 @@
   {
     "facts": { "carrying": ["guitar"] },
     "condition": { "has": "guitar" },
-    "expected": true
+    "expected": true,
+    "id": "c6bce9ad64ed99cd"
   },
   {
     "facts": { "carrying": ["guitar"] },
     "condition": { "has": "map" },
-    "expected": false
+    "expected": false,
+    "id": "d3a9951719e8c73f"
   },
   {
     "facts": { "carrying": ["cap-and-glasses"], "wearing": ["cap-and-glasses"] },
     "condition": { "wearing": "cap-and-glasses" },
-    "expected": true
+    "expected": true,
+    "id": "6f77f6f669790c1d"
   },
   {
     "facts": { "carrying": ["cap-and-glasses"], "wearing": [] },
     "condition": { "wearing": "cap-and-glasses" },
-    "expected": false
+    "expected": false,
+    "id": "6f77f6f669790c1d"
   },
   {
     "facts": { "picked_up": ["map"] },
     "condition": { "pickedUp": "map" },
-    "expected": true
+    "expected": true,
+    "id": "7799a1b8f8281586"
   },
   {
     "facts": { "picked_up": ["map"] },
     "condition": { "pickedUp": "guitar" },
-    "expected": false
+    "expected": false,
+    "id": "988491af6fa56432"
   },
   {
     "facts": { "gathered": ["same-song"] },
     "condition": { "gathered": "same-song" },
-    "expected": true
+    "expected": true,
+    "id": "787bd5af46e4d769"
   },
   {
     "facts": { "gathered": ["same-song"] },
     "condition": { "gathered": "other-song" },
-    "expected": false
+    "expected": false,
+    "id": "1e6ef61c5e2acf2f"
   },
   {
     "facts": { "flags": { "talked": true } },
     "condition": { "flag": "talked" },
-    "expected": true
+    "expected": true,
+    "id": "8baf99af52000a32"
   },
   {
     "facts": { "flags": { "talked": false } },
     "condition": { "flag": "talked" },
-    "expected": false
+    "expected": false,
+    "id": "8baf99af52000a32"
   },
   {
     "facts": { "flags": { "talked": false } },
     "condition": { "flag": "talked", "is": false },
-    "expected": true
+    "expected": true,
+    "id": "8f5d002d8ef4acff"
   },
   {
     "facts": { "flags": { "coach": "gone" } },
     "condition": { "flag": "coach", "is": "gone" },
-    "expected": true
+    "expected": true,
+    "id": "27245e766e91c0a4"
   },
   {
     "facts": { "flags": { "coach": "gone" } },
     "condition": { "flag": "coach" },
-    "expected": false
+    "expected": false,
+    "id": "f3cff5f896a4ff33"
   },
   {
     "facts": { "flags": { "count": 1 } },
     "condition": { "flag": "count" },
-    "expected": false
+    "expected": false,
+    "id": "46073b0aeacbac30"
   },
   {
     "facts": { "flags": { "count": 1 } },
     "condition": { "flag": "count", "is": 1 },
-    "expected": true
+    "expected": true,
+    "id": "8c41cc9024ed7071"
   },
   {
     "facts": { "flags": {} },
     "condition": { "flag": "unset" },
-    "expected": false
+    "expected": false,
+    "id": "991b559614cefd76"
   },
   {
     "facts": { "stats": { "followers": 10 } },
     "condition": { "stat": "followers", "atLeast": 10 },
-    "expected": true
+    "expected": true,
+    "id": "b2054ca2d1684239"
   },
   {
     "facts": { "stats": { "followers": 10 } },
     "condition": { "stat": "followers", "atLeast": 11 },
-    "expected": false
+    "expected": false,
+    "id": "4316de5f78d859d0"
   },
   {
     "facts": { "stats": {} },
     "condition": { "stat": "followers", "atLeast": 0 },
-    "expected": true
+    "expected": true,
+    "id": "c361119638c09e94"
   },
   {
     "facts": { "stats": { "paws": 10, "dog": 9 } },
     "condition": { "stat": "paws", "atLeast": { "stat": "dog", "plus": 1 } },
-    "expected": true
+    "expected": true,
+    "id": "127bbf2ec03530fd"
   },
   {
     "facts": { "stats": { "paws": 10, "dog": 9 } },
     "condition": { "stat": "paws", "atLeast": { "stat": "dog", "plus": 2 } },
-    "expected": false
+    "expected": false,
+    "id": "d9519e56d9e00090"
   },
   {
     "facts": { "stats": { "paws": 9, "dog": 9 } },
     "condition": { "stat": "paws", "atLeast": { "stat": "dog" } },
-    "expected": true
+    "expected": true,
+    "id": "a3b041bcd78b8980"
   },
   {
     "facts": { "stats": { "looks": 4, "music": 4, "lyrics": 1 } },
     "condition": { "highest": "looks", "among": ["looks", "music", "lyrics"] },
-    "expected": true
+    "expected": true,
+    "id": "a92cdf8855530218"
   },
   {
     "facts": { "stats": { "looks": 4, "music": 4, "lyrics": 1 } },
     "condition": { "highest": "music", "among": ["looks", "music", "lyrics"] },
-    "expected": false
+    "expected": false,
+    "id": "deaddbba0b27b681"
   },
   {
     "facts": { "stats": { "looks": 4, "music": 4, "lyrics": 1 } },
     "condition": { "highest": "music", "among": ["music", "looks", "lyrics"] },
-    "expected": true
+    "expected": true,
+    "id": "ac8a063d32c37dc9"
   },
   {
     "facts": {
@@ -130,7 +155,8 @@
       "stamps": { "stats": { "lyrics": { "step": 2 }, "looks": { "step": 5 } } }
     },
     "condition": { "highest": "looks", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": true
+    "expected": true,
+    "id": "9787e19c82df28ab"
   },
   {
     "facts": {
@@ -138,7 +164,8 @@
       "stamps": { "stats": { "lyrics": { "step": 2 }, "looks": { "step": 5 } } }
     },
     "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": false
+    "expected": false,
+    "id": "87beaeb5ef9dd8ab"
   },
   {
     "facts": {
@@ -146,17 +173,20 @@
       "stamps": { "stats": { "lyrics": { "step": 2 }, "looks": { "step": 5 } } }
     },
     "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "first" },
-    "expected": true
+    "expected": true,
+    "id": "0fa83aa25ecdc59c"
   },
   {
     "facts": { "stats": { "lyrics": 4, "looks": 4, "music": 1 } },
     "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": true
+    "expected": true,
+    "id": "87beaeb5ef9dd8ab"
   },
   {
     "facts": { "stats": { "lyrics": 4, "looks": 4, "music": 1 } },
     "condition": { "highest": "looks", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": false
+    "expected": false,
+    "id": "9787e19c82df28ab"
   },
   {
     "facts": {
@@ -164,7 +194,8 @@
       "stamps": { "stats": { "looks": { "step": 0 } } }
     },
     "condition": { "highest": "looks", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": true
+    "expected": true,
+    "id": "9787e19c82df28ab"
   },
   {
     "facts": {
@@ -172,7 +203,8 @@
       "stamps": { "stats": { "lyrics": { "step": 3 }, "looks": { "step": 3 } } }
     },
     "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": true
+    "expected": true,
+    "id": "87beaeb5ef9dd8ab"
   },
   {
     "facts": {
@@ -180,77 +212,92 @@
       "stamps": { "stats": { "lyrics": { "step": 1 }, "looks": { "step": 9 } } }
     },
     "condition": { "highest": "lyrics", "among": ["lyrics", "looks", "music"], "tie": "recent" },
-    "expected": true
+    "expected": true,
+    "id": "87beaeb5ef9dd8ab"
   },
   {
     "facts": { "act": "1" },
     "condition": { "act": "1" },
-    "expected": true
+    "expected": true,
+    "id": "9aeba887afb6d334"
   },
   {
     "facts": { "act": "1" },
     "condition": { "act": "2" },
-    "expected": false
+    "expected": false,
+    "id": "7aef6aa0b26841cb"
   },
   {
     "facts": { "goals": ["working-guitar"], "shown": ["working-guitar"] },
     "condition": { "goal": "working-guitar" },
-    "expected": true
+    "expected": true,
+    "id": "99ce68081e3b0cee"
   },
   {
     "facts": { "goals": [], "shown": ["working-guitar"] },
     "condition": { "goal": "working-guitar" },
-    "expected": false
+    "expected": false,
+    "id": "99ce68081e3b0cee"
   },
   {
     "facts": { "goals": [], "shown": ["fix-guitar"] },
     "condition": { "shown": "fix-guitar" },
-    "expected": true
+    "expected": true,
+    "id": "58bafd01dd98b80e"
   },
   {
     "facts": { "goals": ["working-guitar"], "shown": ["working-guitar"] },
     "condition": { "shown": "working-guitar" },
-    "expected": true
+    "expected": true,
+    "id": "c7f0a7276e1a9dba"
   },
   {
     "facts": { "goals": [], "shown": [] },
     "condition": { "shown": "fix-guitar" },
-    "expected": false
+    "expected": false,
+    "id": "58bafd01dd98b80e"
   },
   {
     "facts": { "visited": ["pub"] },
     "condition": { "visited": "pub" },
-    "expected": true
+    "expected": true,
+    "id": "1b678e3e29b22e42"
   },
   {
     "facts": { "visited": ["pub"] },
     "condition": { "visited": "coach-station" },
-    "expected": false
+    "expected": false,
+    "id": "1238f58cf643d7aa"
   },
   {
     "facts": { "world": "street" },
     "condition": { "world": "street" },
-    "expected": true
+    "expected": true,
+    "id": "9cdd5b7f13c82a7e"
   },
   {
     "facts": { "world": "street" },
     "condition": { "world": "dream" },
-    "expected": false
+    "expected": false,
+    "id": "305719eb72e8a9e4"
   },
   {
     "facts": { "world": null },
     "condition": { "world": "street" },
-    "expected": false
+    "expected": false,
+    "id": "9cdd5b7f13c82a7e"
   },
   {
     "facts": { "known": ["shop-strings"] },
     "condition": { "known": "shop-strings" },
-    "expected": true
+    "expected": true,
+    "id": "b30203fe01924fb5"
   },
   {
     "facts": { "known": ["shop-strings"] },
     "condition": { "known": "meet-mayor" },
-    "expected": false
+    "expected": false,
+    "id": "4f4f291cc4cf04ca"
   },
   {
     "facts": {
@@ -260,42 +307,48 @@
       ]
     },
     "condition": { "inBand": "kurt" },
-    "expected": true
+    "expected": true,
+    "id": "ef0cd02a9ea69b17"
   },
   {
     "facts": {
       "band": [{ "character": "kurt", "instrument": "guitar", "skill": 4 }]
     },
     "condition": { "inBand": "sheryl-caw" },
-    "expected": false
+    "expected": false,
+    "id": "c60cfb4cc8b6946a"
   },
   {
     "facts": {
       "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
     },
     "condition": { "bandHas": "drums" },
-    "expected": true
+    "expected": true,
+    "id": "234a60129b0faa1d"
   },
   {
     "facts": {
       "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
     },
     "condition": { "bandHas": "drums", "skill": 2 },
-    "expected": true
+    "expected": true,
+    "id": "1facbe481a1b877e"
   },
   {
     "facts": {
       "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
     },
     "condition": { "bandHas": "drums", "skill": 3 },
-    "expected": false
+    "expected": false,
+    "id": "270927481de88645"
   },
   {
     "facts": {
       "band": [{ "character": "ringo", "instrument": "drums", "skill": 2 }]
     },
     "condition": { "bandHas": "bass" },
-    "expected": false
+    "expected": false,
+    "id": "9ba9b630c3da6e5f"
   },
   {
     "facts": {
@@ -305,7 +358,8 @@
       ]
     },
     "condition": { "bandSize": { "atLeast": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "5ae846b162d80ca1"
   },
   {
     "facts": {
@@ -315,7 +369,8 @@
       ]
     },
     "condition": { "bandSize": { "atLeast": 3 } },
-    "expected": false
+    "expected": false,
+    "id": "a913e6b7d7740ff0"
   },
   {
     "facts": {
@@ -325,7 +380,8 @@
       ]
     },
     "condition": { "bandSize": { "atMost": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "1690e03d45aea6f5"
   },
   {
     "facts": {
@@ -335,7 +391,8 @@
       ]
     },
     "condition": { "bandSize": { "atMost": 1 } },
-    "expected": false
+    "expected": false,
+    "id": "4537a05552d84526"
   },
   {
     "facts": {
@@ -345,117 +402,140 @@
       ]
     },
     "condition": { "bandSize": { "atLeast": 1, "atMost": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "550632c10f39b62a"
   },
   {
     "facts": { "band": [] },
     "condition": { "bandSize": { "atMost": 0 } },
-    "expected": true
+    "expected": true,
+    "id": "3bb4404f04f0d397"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
     "condition": { "rank": "charts", "entry": "dog", "atMost": 1 },
-    "expected": true
+    "expected": true,
+    "id": "cec37c01f6f19de5"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
     "condition": { "rank": "charts", "entry": "paws", "atMost": 3 },
-    "expected": true
+    "expected": true,
+    "id": "e612f5b16966d77a"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
     "condition": { "rank": "charts", "entry": "paws", "atMost": 2 },
-    "expected": false
+    "expected": false,
+    "id": "5696c2037688db93"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows"] } },
     "condition": { "rank": "charts", "entry": "paws", "atMost": 10 },
-    "expected": false
+    "expected": false,
+    "id": "05f9fbb5739ef880"
   },
   {
     "facts": { "rankings": {} },
     "condition": { "rank": "charts", "entry": "paws", "atMost": 1 },
-    "expected": false
+    "expected": false,
+    "id": "d2fa1a7b8643a778"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
     "condition": { "not": { "rank": "charts", "entry": "paws", "atMost": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "c10b9b2c886e4d68"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows", "paws", "hum"] } },
     "condition": { "not": { "rank": "charts", "entry": "paws", "atMost": 3 } },
-    "expected": false
+    "expected": false,
+    "id": "1df37e4a04c944e3"
   },
   {
     "facts": { "rankings": { "charts": ["dog", "crows"] } },
     "condition": { "not": { "rank": "charts", "entry": "paws", "atMost": 1 } },
-    "expected": true
+    "expected": true,
+    "id": "49065e6e66333df9"
   },
   {
     "facts": { "carrying": ["guitar"] },
     "condition": { "not": { "has": "map" } },
-    "expected": true
+    "expected": true,
+    "id": "893968742f5edd54"
   },
   {
     "facts": { "carrying": ["guitar"] },
     "condition": { "not": { "not": { "has": "guitar" } } },
-    "expected": true
+    "expected": true,
+    "id": "a8f3985b269ae19f"
   },
   {
     "facts": { "talked": ["third-crow"] },
     "condition": { "talked": "third-crow" },
-    "expected": true
+    "expected": true,
+    "id": "4ce36ceda3a72deb"
   },
   {
     "facts": { "talked": ["sheryl-caw"] },
     "condition": { "talked": "third-crow" },
-    "expected": false
+    "expected": false,
+    "id": "4ce36ceda3a72deb"
   },
   {
     "facts": { "talked": [] },
     "condition": { "not": { "talked": "third-crow" } },
-    "expected": true
+    "expected": true,
+    "id": "f9e39adfbf133104"
   },
   {
     "facts": { "carrying": ["mayors-approval"] },
     "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
-    "expected": true
+    "expected": true,
+    "id": "7c65654fcba357a2"
   },
   {
     "facts": { "carrying": ["mayors-rosette"] },
     "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
-    "expected": true
+    "expected": true,
+    "id": "7c65654fcba357a2"
   },
   {
     "facts": { "carrying": ["guitar"] },
     "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
-    "expected": false
+    "expected": false,
+    "id": "7c65654fcba357a2"
   },
   {
     "facts": { "carrying": ["mayors-approval", "mayors-rosette"] },
     "condition": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] },
-    "expected": true
+    "expected": true,
+    "id": "7c65654fcba357a2"
   },
   {
     "facts": { "carrying": ["guitar"] },
     "condition": { "not": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] } },
-    "expected": true
+    "expected": true,
+    "id": "777f89e0530e0253"
   },
   {
     "facts": { "carrying": ["mayors-rosette"] },
     "condition": { "not": { "any": [{ "has": "mayors-approval" }, { "has": "mayors-rosette" }] } },
-    "expected": false
+    "expected": false,
+    "id": "777f89e0530e0253"
   },
   {
     "facts": { "talked": ["third-crow"], "flags": {} },
     "condition": { "any": [{ "flag": "shortcut" }, { "any": [{ "talked": "sheryl-caw" }, { "talked": "third-crow" }] }] },
-    "expected": true
+    "expected": true,
+    "id": "36dcdbef25b660b7"
   },
   {
     "facts": { "talked": [] },
     "condition": { "any": [{ "not": { "talked": "third-crow" } }, { "has": "map" }] },
-    "expected": true
+    "expected": true,
+    "id": "4469f94cb869f546"
   },
   {
     "facts": {},
@@ -470,62 +550,74 @@
   {
     "facts": { "steps": 10, "stamps": { "flags": { "gig-elvis": { "step": 4 } } } },
     "condition": { "ago": { "flag": "gig-elvis" }, "steps": 6 },
-    "expected": true
+    "expected": true,
+    "id": "3f6fe255c017d5d6"
   },
   {
     "facts": { "steps": 9, "stamps": { "flags": { "gig-elvis": { "step": 4 } } } },
     "condition": { "ago": { "flag": "gig-elvis" }, "steps": 6 },
-    "expected": false
+    "expected": false,
+    "id": "3f6fe255c017d5d6"
   },
   {
     "facts": { "steps": 20, "stamps": { "flags": {} } },
     "condition": { "ago": { "flag": "never-set" }, "steps": 1 },
-    "expected": false
+    "expected": false,
+    "id": "d11332b9cd07e515"
   },
   {
     "facts": { "steps": 12, "talked": ["elvis"], "stamps": { "talked": { "elvis": { "step": 2 } } } },
     "condition": { "ago": { "talked": "elvis" }, "steps": 10 },
-    "expected": true
+    "expected": true,
+    "id": "3b6002cb39d37b82"
   },
   {
     "facts": { "steps": 11, "talked": ["elvis"], "stamps": { "talked": { "elvis": { "step": 2 } } } },
     "condition": { "ago": { "talked": "elvis" }, "steps": 10 },
-    "expected": false
+    "expected": false,
+    "id": "3b6002cb39d37b82"
   },
   {
     "facts": { "steps": 8, "shown": ["find-band"], "stamps": { "shown": { "find-band": { "step": 3 } } } },
     "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
-    "expected": true
+    "expected": true,
+    "id": "b7d5ff7257fc3f92"
   },
   {
     "facts": { "steps": 7, "shown": ["find-band"], "stamps": { "shown": { "find-band": { "step": 3 } } } },
     "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
-    "expected": false
+    "expected": false,
+    "id": "b7d5ff7257fc3f92"
   },
   {
     "facts": { "steps": 5, "shown": ["find-band"], "stamps": {} },
     "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
-    "expected": true
+    "expected": true,
+    "id": "b7d5ff7257fc3f92"
   },
   {
     "facts": { "steps": 4, "shown": ["find-band"], "stamps": {} },
     "condition": { "ago": { "shown": "find-band" }, "steps": 5 },
-    "expected": false
+    "expected": false,
+    "id": "b7d5ff7257fc3f92"
   },
   {
     "facts": { "steps": 10, "shown": [], "stamps": {} },
     "condition": { "ago": { "shown": "find-band" }, "steps": 0 },
-    "expected": false
+    "expected": false,
+    "id": "9e91447249e0832d"
   },
   {
     "facts": { "steps": 10, "week": 2, "shown": ["find-band"], "stamps": {} },
     "condition": { "ago": { "shown": "find-band" }, "steps": 2, "of": "week" },
-    "expected": true
+    "expected": true,
+    "id": "f7f56ad1a588b204"
   },
   {
     "facts": { "steps": 10, "week": 1, "shown": ["find-band"], "stamps": {} },
     "condition": { "ago": { "shown": "find-band" }, "steps": 2, "of": "week" },
-    "expected": false
+    "expected": false,
+    "id": "f7f56ad1a588b204"
   },
   {
     "facts": {
@@ -534,7 +626,8 @@
       "stamps": { "flags": { "gig-elvis": { "step": 2, "stats": { "gigs": 1 } } } }
     },
     "condition": { "ago": { "flag": "gig-elvis" }, "steps": 3, "of": "gigs" },
-    "expected": true
+    "expected": true,
+    "id": "3006ed1282ea7b3c"
   },
   {
     "facts": {
@@ -543,7 +636,8 @@
       "stamps": { "flags": { "gig-elvis": { "step": 2, "stats": { "gigs": 1 } } } }
     },
     "condition": { "ago": { "flag": "gig-elvis" }, "steps": 3, "of": "gigs" },
-    "expected": false
+    "expected": false,
+    "id": "3006ed1282ea7b3c"
   },
   {
     "facts": {
@@ -553,7 +647,8 @@
       "stamps": { "talked": { "elvis": { "step": 5, "week": 2 } } }
     },
     "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "week" },
-    "expected": true
+    "expected": true,
+    "id": "e9d71918fb219c78"
   },
   {
     "facts": {
@@ -563,127 +658,152 @@
       "stamps": { "talked": { "elvis": { "step": 5, "week": 2 } } }
     },
     "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "week" },
-    "expected": false
+    "expected": false,
+    "id": "e9d71918fb219c78"
   },
   {
     "facts": { "steps": 5, "stamps": { "flags": {} } },
     "condition": { "not": { "ago": { "flag": "gig-elvis" }, "steps": 1 } },
-    "expected": true
+    "expected": true,
+    "id": "bb381e164bc1b1d0"
   },
   {
     "facts": { "week": 2 },
     "condition": { "week": { "atLeast": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "d49015a2e81a8983"
   },
   {
     "facts": { "week": 1 },
     "condition": { "week": { "atLeast": 2 } },
-    "expected": false
+    "expected": false,
+    "id": "d49015a2e81a8983"
   },
   {
     "facts": { "week": 2 },
     "condition": { "week": { "atMost": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "4ac2027839b3dd47"
   },
   {
     "facts": { "week": 3 },
     "condition": { "week": { "atMost": 2 } },
-    "expected": false
+    "expected": false,
+    "id": "4ac2027839b3dd47"
   },
   {
     "facts": { "week": 2 },
     "condition": { "week": { "atLeast": 1, "atMost": 3 } },
-    "expected": true
+    "expected": true,
+    "id": "9d202b743fc4364d"
   },
   {
     "facts": { "week": 0 },
     "condition": { "not": { "week": { "atLeast": 1 } } },
-    "expected": true
+    "expected": true,
+    "id": "bc838dd9efdeb121"
   },
   {
     "facts": {},
     "condition": { "bandNamed": true },
-    "expected": false
+    "expected": false,
+    "id": "a0b3a7ff149dcccb"
   },
   {
     "facts": { "band_name": "The Alley Cats" },
     "condition": { "bandNamed": true },
-    "expected": true
+    "expected": true,
+    "id": "a0b3a7ff149dcccb"
   },
   {
     "facts": {},
     "condition": { "not": { "bandNamed": true } },
-    "expected": true
+    "expected": true,
+    "id": "d0b1494a95f89c58"
   },
   {
     "facts": { "band_name": "The Alley Cats" },
     "condition": { "not": { "bandNamed": true } },
-    "expected": false
+    "expected": false,
+    "id": "d0b1494a95f89c58"
   },
   {
     "facts": {},
     "condition": { "songs": { "atLeast": 1 } },
-    "expected": false
+    "expected": false,
+    "id": "47a2413d0b0d5058"
   },
   {
     "facts": {},
     "condition": { "songs": { "atMost": 0 } },
-    "expected": true
+    "expected": true,
+    "id": "d9780100d64a820d"
   },
   {
     "facts": { "songs": 0 },
     "condition": { "songs": { "atLeast": 1 } },
-    "expected": false
+    "expected": false,
+    "id": "47a2413d0b0d5058"
   },
   {
     "facts": { "songs": 1 },
     "condition": { "songs": { "atLeast": 1 } },
-    "expected": true
+    "expected": true,
+    "id": "47a2413d0b0d5058"
   },
   {
     "facts": { "songs": 2 },
     "condition": { "songs": { "atLeast": 1, "atMost": 2 } },
-    "expected": true
+    "expected": true,
+    "id": "e3543bd1fbaef474"
   },
   {
     "facts": { "songs": 3 },
     "condition": { "songs": { "atMost": 2 } },
-    "expected": false
+    "expected": false,
+    "id": "5520610dad8e03af"
   },
   {
     "facts": { "songs": 0 },
     "condition": { "not": { "songs": { "atLeast": 1 } } },
-    "expected": true
+    "expected": true,
+    "id": "71048c5de025bfc1"
   },
   {
     "facts": { "day": 3 },
     "condition": { "day": { "atLeast": 3 } },
-    "expected": true
+    "expected": true,
+    "id": "bc2a593ab07399ae"
   },
   {
     "facts": { "day": 2 },
     "condition": { "day": { "atLeast": 3 } },
-    "expected": false
+    "expected": false,
+    "id": "bc2a593ab07399ae"
   },
   {
     "facts": { "day": 3 },
     "condition": { "day": { "atMost": 3 } },
-    "expected": true
+    "expected": true,
+    "id": "af37fea5180fdb3a"
   },
   {
     "facts": { "day": 4 },
     "condition": { "day": { "atMost": 3 } },
-    "expected": false
+    "expected": false,
+    "id": "af37fea5180fdb3a"
   },
   {
     "facts": { "day": 3 },
     "condition": { "day": { "atLeast": 2, "atMost": 5 } },
-    "expected": true
+    "expected": true,
+    "id": "3a7079ee906e5d42"
   },
   {
     "facts": { "day": 0 },
     "condition": { "not": { "day": { "atLeast": 1 } } },
-    "expected": true
+    "expected": true,
+    "id": "614cddca56822549"
   },
   {
     "facts": {
@@ -693,7 +813,8 @@
       "stamps": { "flags": { "started-gig": { "step": 2, "week": 1, "day": 2 } } }
     },
     "condition": { "ago": { "flag": "started-gig" }, "steps": 3, "of": "day" },
-    "expected": true
+    "expected": true,
+    "id": "4266a5e44e51cc34"
   },
   {
     "facts": {
@@ -703,7 +824,8 @@
       "stamps": { "flags": { "started-gig": { "step": 2, "week": 1, "day": 2 } } }
     },
     "condition": { "ago": { "flag": "started-gig" }, "steps": 3, "of": "day" },
-    "expected": false
+    "expected": false,
+    "id": "4266a5e44e51cc34"
   },
   {
     "facts": {
@@ -714,71 +836,103 @@
       "stamps": { "talked": { "elvis": { "step": 5, "week": 1, "day": 6 } } }
     },
     "condition": { "ago": { "talked": "elvis" }, "steps": 2, "of": "day" },
-    "expected": true
+    "expected": true,
+    "id": "5808d8b124ad99bc"
   },
   {
     "facts": { "week": 1, "day": 7, "weekActionsLeft": 0 },
     "condition": { "showNight": true },
-    "expected": true
+    "expected": true,
+    "id": "f2acc1b7b564e20a"
   },
   {
     "facts": { "week": 1, "day": 3, "weekActionsLeft": 4 },
     "condition": { "showNight": true },
-    "expected": false
+    "expected": false,
+    "id": "f2acc1b7b564e20a"
   },
   {
     "facts": {},
     "condition": { "showNight": true },
-    "expected": false
+    "expected": false,
+    "id": "f2acc1b7b564e20a"
   },
   {
     "facts": { "week": 1, "day": 3, "weekActionsLeft": 4 },
     "condition": { "not": { "showNight": true } },
-    "expected": true
+    "expected": true,
+    "id": "26e7eac084e7901b"
   },
   {
     "facts": { "week": 1, "day": 7, "weekActionsLeft": 0 },
     "condition": { "not": { "showNight": true } },
-    "expected": false
+    "expected": false,
+    "id": "26e7eac084e7901b"
   },
   {
     "facts": { "dayOver": true },
     "condition": { "dayOver": true },
-    "expected": true
+    "expected": true,
+    "id": "726970ac82608bc7"
   },
   {
     "facts": { "dayOver": false },
     "condition": { "dayOver": true },
-    "expected": false
+    "expected": false,
+    "id": "726970ac82608bc7"
   },
   {
     "facts": {},
     "condition": { "dayOver": true },
-    "expected": false
+    "expected": false,
+    "id": "726970ac82608bc7"
   },
   {
     "facts": { "dayOver": false },
     "condition": { "not": { "dayOver": true } },
-    "expected": true
+    "expected": true,
+    "id": "683a48c1a1bc2714"
   },
   {
     "facts": { "dayOver": true },
     "condition": { "not": { "dayOver": true } },
-    "expected": false
+    "expected": false,
+    "id": "683a48c1a1bc2714"
   },
   {
     "facts": { "strangers": ["second-crow"] },
     "condition": { "named": "second-crow" },
-    "expected": false
+    "expected": false,
+    "id": "9b888b392a071912"
   },
   {
     "facts": { "strangers": ["second-crow"] },
     "condition": { "named": "bartender" },
-    "expected": true
+    "expected": true,
+    "id": "98dc93685b64455b"
   },
   {
     "facts": {},
     "condition": { "not": { "named": "second-crow" } },
-    "expected": false
+    "expected": false,
+    "id": "75a659f2aa26ecab"
+  },
+  {
+    "facts": { "flags": { "mood": "très café" } },
+    "condition": { "is": "très café", "flag": "mood" },
+    "expected": true,
+    "id": "1b5840c483a18e50"
+  },
+  {
+    "facts": { "stats": { "followers": 2 } },
+    "condition": { "stat": "followers", "atLeast": 2.0 },
+    "expected": true,
+    "id": "0fb53ba55a5dd89a"
+  },
+  {
+    "facts": { "stats": { "followers": 2 } },
+    "condition": { "stat": "followers", "atLeast": 2.5 },
+    "expected": false,
+    "id": "180b35c20a7356dd"
   }
 ]

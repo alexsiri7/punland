@@ -46,10 +46,9 @@ def test_the_sheet_reads_spread() -> None:
 
 
 def test_a_spread_item_is_answered_only_by_this_games_holder() -> None:
-    assert [t.id for t in offered_triggers(DOLLY, facts())] == []
-    assert [t.id for t in offered_triggers(DOLLY, facts(holds=["mayor-office"]))] == [
-        "answer-mayor-office"
-    ]
+    assert offered_triggers(DOLLY, facts(plan={})) == ()
+    holder = facts(holds=["mayor-office"], plan={"answers": ["mayor-office"]})
+    assert [t.id for t in offered_triggers(DOLLY, holder)] == ["answer-mayor-office"]
 
 
 def test_a_pointer_is_offered_a_refer_trigger_naming_the_holder() -> None:

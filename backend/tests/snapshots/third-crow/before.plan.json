@@ -1,0 +1,31 @@
+{
+  "situation": [
+    "52263d7fad700c96"
+  ],
+  "knows": [
+    "52263d7fad700c96"
+  ],
+  "must_not_reveal": [
+    "52263d7fad700c96"
+  ],
+  "must_say": [],
+  "briefs": [
+    "592c12396314a7ee",
+    "abee1ddf1ceff076"
+  ],
+  "goals": [],
+  "says": [
+    "9aeba887afb6d334"
+  ],
+  "triggers": [
+    "explained-rules",
+    "asked-for-proof"
+  ],
+  "not_yet": {
+    "saw-approval": "09612b07b5ecb5a5"
+  },
+  "deal_not_yet": {},
+  "answers": [],
+  "known": [],
+  "hints": []
+}

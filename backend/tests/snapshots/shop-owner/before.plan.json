@@ -1,0 +1,32 @@
+{
+  "situation": [
+    "9aeba887afb6d334"
+  ],
+  "knows": [],
+  "must_not_reveal": [
+    "9aeba887afb6d334"
+  ],
+  "must_say": [],
+  "briefs": [
+    "8d6df2f4297743b6",
+    "b6da958b36df3be5",
+    "6609d60383f7c325"
+  ],
+  "goals": [],
+  "says": [
+    "9aeba887afb6d334",
+    "78982bd04ffda146"
+  ],
+  "triggers": [
+    "took-guitar"
+  ],
+  "not_yet": {
+    "mended-guitar": "09612b07b5ecb5a5"
+  },
+  "deal_not_yet": {},
+  "answers": [],
+  "known": [
+    "shop-strings"
+  ],
+  "hints": []
+}

@@ -59,7 +59,8 @@ The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Ann
 
 #### Scenario: Playing a conversation from Annie with its sheet
 - WHEN a conversation is played in a game from Annie
-- THEN the character talks from its sheet in Annie's export, and an edit to it shows within seconds
+- THEN the character talks from its sheet in Annie's export, and a rewording of it shows within seconds
+- AND a changed condition, or a new trigger, `notYet` or knowledge entry, shows from the next time the game is loaded
 
 #### Scenario: Two projects from Annie with the same character
 - WHEN the author talks with a character in a game from one Annie project, then with the character of the same id in another project's game

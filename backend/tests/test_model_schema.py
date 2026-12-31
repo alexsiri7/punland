@@ -5,6 +5,7 @@ import json
 from typing import Any
 
 import httpx
+from plans import planned
 
 from punland_api.characters import Trigger
 from punland_api.conversation import fire_tool
@@ -190,7 +191,9 @@ def test_secret_name_strips_unspoken_vocative_even_when_not_in_strangers() -> No
     from punland_api.facts import GameFacts
 
     bartender = load_characters()["bartender"]
-    facts = GameFacts(act="2", talked=["bartender"], strangers=[])
+    facts = planned(
+        bartender, GameFacts(act="2", talked=["bartender"], strangers=[]), "your name: you keep it"
+    )
     prompt = prepare(bartender, Conversation(), "Hey there!", facts=facts)
     assert prompt.hide_name is True
     answer = Answer(

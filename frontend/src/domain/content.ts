@@ -11,7 +11,7 @@ export type RoomId = string & { readonly __brand: "RoomId" };
 export type ItemId = string & { readonly __brand: "ItemId" };
 export type WorldId = string & { readonly __brand: "WorldId" };
 export type HotspotId = string & { readonly __brand: "HotspotId" };
-/** A character's id is also the id of its sheet in the backend (backend/src/punland_api/content/characters). */
+/** A character's id is also the id of its sheet, here (src/content/characters) and in the backend (backend/src/punland_api/content/characters). */
 export type CharacterId = string & { readonly __brand: "CharacterId" };
 export type ObjectId = string & { readonly __brand: "ObjectId" };
 export type ActId = string & { readonly __brand: "ActId" };
@@ -63,6 +63,11 @@ export interface Content {
   watches: readonly Watch[];
   /** Game-wide facts told to every character when their conditions hold (content/says.json; none without one). */
   says: readonly Says[];
+  /**
+   * What the character sheets' parts wait on, by character id: `promptPlan` works out which apply.
+   * None from a `#draft=` link, which carries no sheets.
+   */
+  sheets?: Readonly<Record<string, SheetParts>>;
   /** By object id. */
   objects: Readonly<Record<string, Prop>>;
   /** The protagonist's display data; the name is characters.json's, or else content/protagonist.ts's. */
@@ -931,6 +936,27 @@ export interface Brief {
 export interface Says {
   when?: Condition[];
   text: string;
+}
+
+/** The conditions an entry waits on; the entry applies while they all hold. */
+export type Conditions = readonly Condition[];
+
+/**
+ * What a character sheet's parts wait on (dialogue spec, "The game says what applies"), without
+ * their words, which only the backend uses. An entry that waits on nothing always applies and is
+ * left out, but for a trigger or a `notYet`.
+ */
+export interface SheetParts {
+  situation: readonly Conditions[];
+  knows: readonly Conditions[];
+  mustNotReveal: readonly Conditions[];
+  /** With an entry's `unless_carrying` as one more condition. */
+  mustSay: readonly Conditions[];
+  briefs: readonly Conditions[];
+  goals: readonly Conditions[];
+  triggers: readonly { id: string; when: Conditions; notYet: readonly Conditions[] }[];
+  /** `acts`: when set, common knowledge applies only in those acts; the character's own always does. */
+  knowledge: readonly { id: string; own: boolean; acts?: readonly string[] }[];
 }
 
 /**

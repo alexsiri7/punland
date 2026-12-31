@@ -1,11 +1,11 @@
-"""Content packaging invariants: Tune Story's acts, characters, and says stay packaged with the
-backend and match frontend/src/content/ byte-for-byte."""
+"""Content packaging invariants: Tune Story's acts, characters, says and character sheets stay
+packaged with the backend and match frontend/src/content/ byte-for-byte: the game names what
+applies of its copy, and the backend tells it from this one."""
 
 import json
 from pathlib import Path
 
 from punland_api.characters import load_characters, load_hints, load_says
-from punland_api.facts import GameFacts, all_hold
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_CONTENT = REPO_ROOT / "backend" / "src" / "punland_api" / "content"
@@ -24,8 +24,13 @@ def test_backend_packages_says_deals_and_hints() -> None:
     assert sum(len(c.deals) for c in characters.values()) > 0
 
 
+def _sheets(content: Path) -> set[str]:
+    return {f"characters/{path.name}" for path in (content / "characters").iterdir()}
+
+
 def test_backend_content_matches_frontend_content() -> None:
-    for filename in SHARED_FILES:
+    assert _sheets(BACKEND_CONTENT) == _sheets(FRONTEND_CONTENT)
+    for filename in (*SHARED_FILES, *sorted(_sheets(BACKEND_CONTENT))):
         backend_path = BACKEND_CONTENT / filename
         frontend_path = FRONTEND_CONTENT / filename
         assert backend_path.is_file(), f"missing packaged backend file: {backend_path}"
@@ -56,38 +61,3 @@ def test_p0_content_invariants() -> None:
     colonel_asks = [d.asks for d in characters["colonel"].deals]
     assert len(colonel_asks) == 3
     assert len(set(colonel_asks)) == 3
-
-    # Bartender guards Nina's name in Acts 1, 2, and 3, and Act 1/2 briefs don't leak into Act 4.
-    bartender = characters["bartender"]
-    for act in ("1", "2", "3"):
-        active_mnr = [
-            p.text for p in bartender.must_not_reveal if all_hold(GameFacts(act=act), p.when)
-        ]
-        assert any("name" in text.lower() for text in active_mnr), (
-            f"missing name guard in act {act}"
-        )
-
-    act4_facts = GameFacts(
-        act="4",
-        goals=["clear-name", "play-prime-slot"],
-        flags={"first-show-played": True, "drank-milk": True},
-    )
-    starchy_cleared = [b for b in characters["starchy"].brief if {"goal": "clear-name"} in b.when]
-    assert starchy_cleared
-    assert not any(all_hold(act4_facts, b.when) for b in starchy_cleared)
-
-    husk_prime = [b for b in characters["husk"].brief if {"goal": "play-prime-slot"} in b.when]
-    assert husk_prime
-    assert not any(all_hold(act4_facts, b.when) for b in husk_prime)
-
-    shop_pawn_goals = [
-        g
-        for g in characters["shop-owner"].goals
-        if {"not": {"flag": "jimi-guitar-redeemed"}} in g.when
-    ]
-    assert shop_pawn_goals
-    assert not any(all_hold(act4_facts, g.when) for g in shop_pawn_goals)
-
-    bartender_milk = [b for b in bartender.brief if {"flag": "drank-milk"} in b.when]
-    assert bartender_milk
-    assert not any(all_hold(act4_facts, b.when) for b in bartender_milk)

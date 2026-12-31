@@ -16,11 +16,12 @@ import json
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
+from plans import plan_of, waiting
 
 from punland_api.app import create_app
 from punland_api.characters import Says, load_characters, says_from
 from punland_api.conversation import OWN_PLANS, Conversation, build_messages, prepare
-from punland_api.facts import GameFacts, Story
+from punland_api.facts import GameFacts, PromptPlan, Story, part_id
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
 NEVER_REACHES = ["I like your hat.", "Nice night for it.", "Is that a new door?"]
@@ -56,7 +57,7 @@ def turn(
     if carrying is not None:
         body["carrying"] = carrying
     if act is not None:
-        body["state"] = {"act": act, "carrying": carrying or []}
+        body["state"] = {"act": act, "carrying": carrying or [], "plan": {}}
     res = client.post("/dialogue/turn", headers=PLAYER, json=body)
     assert res.status_code == 200
     return res.json()
@@ -153,6 +154,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
                 "fired": ["sheryl-caw/saw-working-guitar"],
                 "spent": ["sheryl-caw/saw-working-guitar"],
                 "pending": [],
+                "plan": {},
             },
         },
     )
@@ -250,6 +252,7 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
                 "carrying": ["map"],
                 "flags": {"crows-explained": True},
                 "fired": [],
+                "plan": {},
             },
         },
     )
@@ -270,6 +273,7 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
                 "carrying": ["map"],
                 "flags": {"crows-explained": True},
                 "fired": [],
+                "plan": {},
             },
         },
     )
@@ -304,7 +308,12 @@ def test_turn_request_fired_requires_facts_fired_or_matching_showing() -> None:
             "reply": None,
             "showing": "Mayor Mane",
             "fired": "mended-guitar",
-            "state": {"act": "1", "carrying": ["guitar"], "fired": ["shop-owner/mended-guitar"]},
+            "state": {
+                "act": "1",
+                "carrying": ["guitar"],
+                "fired": ["shop-owner/mended-guitar"],
+                "plan": {},
+            },
         },
     )
     assert accepted.status_code == 200
@@ -397,9 +406,8 @@ def system_prompt(model: FakeModel) -> str:
     return model.calls[-1][0]["content"]
 
 
-def cop_turn(client: TestClient, reply: str | None, carrying: list[str], known: list[str]) -> None:
-    state = {"act": "star", "carrying": carrying, "known": known}
-    body = {"character": "cop", "reply": reply, "carrying": carrying, "state": state}
+def cop_turn(client: TestClient, reply: str | None, plan: PromptPlan) -> None:
+    body = {"character": "cop", "reply": reply, "state": {"plan": plan.model_dump()}}
     assert client.post("/dialogue/turn", headers=PLAYER, json=body).status_code == 200
 
 
@@ -407,33 +415,25 @@ def test_talking_to_the_beetroot_cop() -> None:
     # Requirement: Act 1 conversations. Fresh off the coach, asked where musicians play, the
     # beetroot cop names The Three Crows (the fact the cat obtains, "crows-named") and leaves
     # maps out of it; once the cat knows the name and has no map, he tells him to grab one so
-    # he can mark it. The lines are the story's (authored in Annie), read from his sheet.
-    from punland_api.facts import all_hold
-
+    # he can mark it. The lines are the story's (authored in Annie), read from his sheet, and when
+    # each applies is checked with it (frontend/tests/unit/content/plans.test.ts).
     cop = load_characters()["cop"]
-    without_map = [m.line for m in cop.must_say if m.unless_carrying == "map"]
-    assert without_map
-    fresh_briefs = [
-        b.line
-        for b in cop.brief
-        if all_hold(GameFacts(act="star", carrying=["broken-guitar"], known=[]), b.when)
-    ]
+    (take_a_map,) = [m.line for m in cop.must_say if {"not": {"has": "map"}} in m.when]
+    unnamed = {"not": {"known": "crows-named"}}
+    fresh_briefs = [b.line for b in cop.brief if unnamed in b.when]
     assert fresh_briefs
     model = FakeModel()
     client = dialogue_client(model)
-    cop_turn(client, None, ["broken-guitar"], [])
+    cop_turn(client, None, plan_of(cop, unnamed))
     prompt = system_prompt(model)
     assert cop.sheet in prompt
     for line in fresh_briefs:
         assert line in prompt
-    for line in without_map:
-        assert line not in prompt
-    cop_turn(client, "And how do I get there?", ["broken-guitar"], ["crows-named"])
-    for line in without_map:
-        assert line in system_prompt(model)
-    cop_turn(client, "Got one.", ["broken-guitar", "map"], ["crows-named"])
-    for line in without_map:
-        assert line not in system_prompt(model)
+    assert take_a_map not in prompt
+    cop_turn(client, "And how do I get there?", plan_of(cop, {"not": {"has": "map"}}))
+    assert take_a_map in system_prompt(model)
+    cop_turn(client, "Got one.", plan_of(cop))
+    assert take_a_map not in system_prompt(model)
 
 
 def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
@@ -476,34 +476,23 @@ def test_the_bartender_tells_as_you_chat() -> None:
     bartender = load_characters()["bartender"]
     knowledge = {k.id: k for k in bartender.knowledge}
 
-    def offered(
-        flags: dict, carrying: list[str], questions: tuple[str, ...] = ()
-    ) -> tuple[list[str], str]:
+    def told(reply: str | None, *questions: str) -> tuple[list[str], str]:
         facts = GameFacts(
             act="1",
-            flags={**flags, "milk-served": True, "job-offered": True},
-            carrying=carrying,
             questions=list(questions),
+            plan=PromptPlan(answers=["shop-strings", "meet-mayor"]),
         )
-        prompt = prepare(bartender, Conversation(), "Evening!", facts=facts)
-        # Milk is on offer all along (dialogue spec, "Milk at the bar"); the tips are what change.
-        ids = [t.id for t in prompt.offered if t.id != "serve-milk"]
-        return ids, prompt.messages[0]["content"]
+        prompt = prepare(bartender, Conversation(), reply, facts=facts)
+        return [t.id for t in prompt.offered], prompt.messages[0]["content"]
 
-    ids, system = offered({}, ["broken-guitar"])
+    ids, system = told("Evening!")
     assert ids == []
     assert knowledge["shop-strings"].fact not in system
-    ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",))
+    ids, system = told("Evening!", "where-string")
     assert ids == ["answer-shop-strings"] and knowledge["shop-strings"].fact in system
-    ids, system = offered({"talked-third-crow": True}, ["broken-guitar"], ("prove-local",))
+    ids, system = told("Evening!", "prove-local")
     assert ids == ["answer-meet-mayor"] and knowledge["meet-mayor"].fact in system
-    facts = GameFacts(
-        act="1",
-        flags={"talked-sheryl-caw": True, "milk-served": True, "job-offered": True},
-        carrying=["broken-guitar"],
-        questions=["where-string"],
-    )
-    assert prepare(bartender, Conversation(), None, facts=facts).offered == ()
+    assert told(None, "where-string")[0] == []
 
 
 def test_the_dev_site_sees_a_characters_internal_state() -> None:
@@ -572,6 +561,7 @@ def test_built_prompt_never_contains_flag_names_or_values() -> None:
         flags=secret_flags,
         stats={"score": 450},
         story=Story(active=["Play the pub"], reached=["Arrive"], carrying=["Broken guitar"]),
+        plan=PromptPlan(says=[part_id([{"flag": "hidden-deal-signed"}])]),
     )
     says = (
         Says(
@@ -622,10 +612,10 @@ def test_the_cats_goals_are_his_own_not_news() -> None:
     assert OWN_PLANS not in bare[0]["content"]
 
 
-def test_game_wide_says_line_in_and_out_by_stat() -> None:
+def test_game_wide_says_line_in_and_out_by_the_plan() -> None:
     # Requirement: The game in words (#530, schema 1.44). Scenario: Game-wide `says` lines.
-    # A `says` line appears in every character's prompt exactly when its `when` holds, without
-    # sending the underlying stat number.
+    # A `says` line appears in every character's prompt exactly when the game says it applies,
+    # without sending the underlying stat number.
     humming = "Folk on the High Street have started humming the cat's songs."
     says = says_from(
         {"says": [{"when": [{"stat": "score", "atLeast": 600}], "text": humming}]},
@@ -634,8 +624,12 @@ def test_game_wide_says_line_in_and_out_by_stat() -> None:
     model = FakeModel()
     client = TestClient(create_app(settings(), model=model, rules=[], says=says))
 
-    below = {"stats": {"score": 599}, "flags": {"act3-secret": True}}
-    at_threshold = {"stats": {"score": 600}, "flags": {"act3-secret": True}}
+    below = {"stats": {"score": 599}, "flags": {"act3-secret": True}, "plan": {}}
+    at_threshold = {
+        "stats": {"score": 600},
+        "flags": {"act3-secret": True},
+        "plan": {"says": waiting(says, "humming")},
+    }
 
     for character in ("cop", "bartender"):
         res = client.post(

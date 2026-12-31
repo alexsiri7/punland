@@ -86,6 +86,7 @@ def test_prompt_matches_turn_without_calling_model_or_storing_history() -> None:
         "fired": [],
         "spent": [],
         "pending": ["bartender/serve-milk"],
+        "plan": {"triggers": ["serve-milk"]},
     }
     prompt_res = client.post(
         "/dialogue/prompt",
@@ -147,6 +148,7 @@ def test_evaluate_runs_parse_answer_and_fired_triggers_statelessly() -> None:
         "fired": [],
         "spent": [],
         "pending": ["bartender/serve-milk"],
+        "plan": {"triggers": ["serve-milk"]},
     }
     raw = json.dumps(
         {
@@ -240,6 +242,7 @@ def test_evaluate_reports_unparseable_output_and_opening_turn() -> None:
         "fired": [],
         "spent": [],
         "pending": ["bartender/serve-milk"],
+        "plan": {"triggers": ["serve-milk"]},
     }
     bad_with_trigger = client.post(
         "/dialogue/evaluate",

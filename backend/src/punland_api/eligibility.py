@@ -1,18 +1,14 @@
 """What a character may do now: the story's eligibility rules, apart from the prompt's wording.
 
 Pure functions of a character's sheet and the game's facts: which triggers, answers, referrals,
-deals and hints are open to the cat, and what is spent. They are the backend's counterpart of the
-engine's rules in frontend/src/rules/apply.ts, and the two must agree:
-
-- `offered_triggers`: `triggersOf`, and `triggerOf` for those that may fire now
-- `answers`: `answers`
-- `referrals`: `referrals`
-- `knowledge_active`: the act limit in `canGive`
-
-tests/test_condition_parity.py checks `answers` against fixtures shared with the frontend.
+deals and hints are open to the cat, and what is spent. Which conditions hold is the game's to say,
+in the facts' plan (facts.py `PromptPlan`); `answers` words its triggers as the engine's `answers`
+(frontend/src/rules/apply.ts) does, which tests/test_condition_parity.py checks against fixtures
+shared with the frontend.
 """
 
 import re
+from collections.abc import Iterable, Mapping
 
 from .characters import (
     Character,
@@ -21,10 +17,11 @@ from .characters import (
     HintStep,
     Knowledge,
     NotYet,
+    Says,
     Trigger,
     collect_hints,
 )
-from .facts import DealFact, GameFacts, Objective, all_hold
+from .facts import Conditional, DealFact, GameFacts, Objective
 
 DEAL_REVEAL_PREFIX = "reveal:"
 DEAL_GIVE_PREFIX = "give:"
@@ -73,7 +70,7 @@ def trigger_by_id(
     if found is None and trigger_id.startswith(ANSWER_PREFIX):
         kid = trigger_id[len(ANSWER_PREFIX) :]
         for k in character.knowledge:
-            if k.id == kid and (facts is None or knowledge_active(k, facts)):
+            if k.id == kid and (facts is None or applies_now(k, facts)):
                 found = Trigger(id=trigger_id, condition=k.fact, line=k.line)
                 break
     if found is None and trigger_id.startswith(REFER_PREFIX):
@@ -110,8 +107,8 @@ def _matches_showing(trigger: Trigger, showing: str | None) -> bool:
 
 
 def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Trigger, ...]:
-    """The character's triggers and deal actions that may fire now: not spent triggers whose
-    conditions hold, answers to open questions/objectives, unrevealed deals (`reveal:<id>`), and
+    """The character's triggers and deal actions that may fire now: the unspent triggers the
+    plan lists, answers to open questions/objectives, unrevealed deals (`reveal:<id>`), and
     ready model-judged deals (`give:<id>`)."""
     if facts is None:
         return ()
@@ -119,7 +116,7 @@ def offered_triggers(character: Character, facts: GameFacts | None) -> tuple[Tri
     own = tuple(
         t
         for t in character.triggers
-        if f"{character.id}/{t.id}" not in spent and all_hold(facts, t.when)
+        if f"{character.id}/{t.id}" not in spent and t.id in facts.applies.triggers
     )
     deal_tools: list[Trigger] = []
     for deal, fact in deal_states(character, facts):
@@ -180,21 +177,21 @@ def has_unspent_triggers(
                 continue
             if fact.state in ("unrevealed", "stated", "ready"):
                 return True
-    pending = frozenset(facts.pending or ()) if facts is not None else frozenset()
-    for t in character.triggers:
-        key = f"{character.id}/{t.id}"
-        if key in spent:
-            continue
-        if facts is None:
-            return True
-        if (
-            facts.spent is None
-            or key in pending
-            or all_hold(facts, t.when)
-            or not_yet_for(t, facts) is not None
-        ):
-            return True
-    return False
+    return any(
+        facts is None or facts.spent is None or left_to_do(character, t, facts)
+        for t in character.triggers
+        if f"{character.id}/{t.id}" not in spent
+    )
+
+
+def left_to_do(character: Character, trigger: Trigger, facts: GameFacts) -> bool:
+    """Whether an unspent trigger is still left for the cat: it still reaches a goal (`pending`),
+    may fire now, or can't yet for a reason the character may have to give."""
+    return (
+        f"{character.id}/{trigger.id}" in (facts.pending or ())
+        or trigger.id in facts.applies.triggers
+        or trigger.id in facts.applies.not_yet
+    )
 
 
 def spent_keys(facts: GameFacts) -> frozenset[str]:
@@ -221,11 +218,7 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         return []
     out = []
     for k in character.knowledge:
-        if (
-            k.id in facts.known
-            or not knowledge_active(k, facts)
-            or (k.spread and k.id not in facts.holds)
-        ):
+        if k.id in facts.known or k.id not in facts.applies.answers:
             continue
         asked = asked_of(character, facts, k)
         if not asked:
@@ -288,15 +281,15 @@ def referrals(
     return out
 
 
-def knowledge_active(k: Knowledge, facts: GameFacts) -> bool:
-    """Whether a knowledge item on the character's sheet applies in the current act (#532).
+def applies_now(k: Knowledge, facts: GameFacts) -> bool:
+    """Whether a knowledge item on the character's sheet is of the act being played (#532): the
+    plan has it, as one the cat already has or as one it can give."""
+    return k.id in facts.applies.known or k.id in facts.applies.answers
 
-    A character's own knowledge always applies; common knowledge with `acts` applies only while
-    `facts.act` is one of those acts.
-    """
-    if k.own or not k.acts:
-        return True
-    return facts.act is not None and facts.act in k.acts
+
+def told_already(character: Character, facts: GameFacts) -> list[Knowledge]:
+    """The knowledge items on the character's sheet that the cat already has."""
+    return [k for k in character.knowledge if k.id in facts.known and applies_now(k, facts)]
 
 
 def asked_of(character: Character, facts: GameFacts, k: Knowledge) -> list[str]:
@@ -347,36 +340,30 @@ def deal_states(character: Character, facts: GameFacts | None) -> list[tuple[Dea
     return [(deal, by_id[deal.id]) for deal in character.deals if deal.id in by_id]
 
 
-def not_yet_for(item: Trigger | Deal, facts: GameFacts) -> NotYet | None:
-    """The first `notYet` entry of `item` (trigger or deal) whose conditions hold, if any."""
-    return next((entry for entry in item.not_yet if all_hold(facts, entry.when)), None)
+def _not_yet_named(item: Trigger | Deal, part: str | None) -> NotYet | None:
+    """The `notYet` entry of `item` the plan names, if any."""
+    return next((entry for entry in item.not_yet if entry.part == part), None)
+
+
+def deal_not_yet(deal: Deal, facts: GameFacts) -> NotYet | None:
+    """Why a stated deal isn't ready, if its sheet gives a reason that applies."""
+    return _not_yet_named(deal, facts.applies.deal_not_yet.get(deal.id))
 
 
 def not_yet_triggers(
     character: Character, facts: GameFacts, just_fired: Trigger | None = None
 ) -> tuple[tuple[Trigger, NotYet], ...]:
-    """Unspent triggers whose own `when` fails, paired with their first holding `notYet` entry."""
+    """The unspent triggers of this act that can't fire yet, each with why."""
     spent = spent_keys(facts)
     skip = just_fired.id if just_fired is not None else None
     out: list[tuple[Trigger, NotYet]] = []
     for t in character.triggers:
-        if t.id == skip or f"{character.id}/{t.id}" in spent or all_hold(facts, t.when):
+        if t.id == skip or f"{character.id}/{t.id}" in spent:
             continue
-        # A trigger of another act is not "not yet": it isn't in this act's story at all.
-        if not all_hold(facts, tuple(c for c in t.when if _is_act_condition(c))):
-            continue
-        entry = not_yet_for(t, facts)
+        entry = _not_yet_named(t, facts.applies.not_yet.get(t.id))
         if entry is not None:
             out.append((t, entry))
     return tuple(out)
-
-
-def _is_act_condition(condition: dict) -> bool:
-    """`{"act": ...}` or `{"not": {"act": ...}}`: a condition on which act is being played."""
-    if set(condition) == {"act"}:
-        return True
-    inner = condition.get("not") if set(condition) == {"not"} else None
-    return isinstance(inner, dict) and set(inner) == {"act"}
 
 
 def stated_deal_not_yet(character: Character, facts: GameFacts | None) -> str | None:
@@ -385,7 +372,7 @@ def stated_deal_not_yet(character: Character, facts: GameFacts | None) -> str | 
         return None
     for deal, fact in deal_states(character, facts):
         if fact.state == "stated":
-            entry = not_yet_for(deal, facts)
+            entry = deal_not_yet(deal, facts)
             if entry is not None:
                 return entry.text
     return None
@@ -395,15 +382,14 @@ def objective_done(character: Character, facts: GameFacts | None) -> bool:
     """Whether nothing the character holds is left for the cat: none of its triggers, none of its
     deals, and none of its knowledge.
 
-    A trigger is left while it is not spent and either may fire now, still reaches a goal
-    (`pending`), or has a holding `notYet` entry (a gated trigger the character must still refuse
-    in character keeps the objective open); a deal while its state is unrevealed, stated or ready;
-    its own knowledge while the cat doesn't know it and one of its questions isn't closed
-    (`closed`: answered, or closed by the story) or one of its goals is an open objective, and
-    common knowledge while it answers one of his open questions or objectives. Only a game that
-    says what is spent (`spent`) can tell; any other keeps the objective, as before.
+    A trigger is left while it is not spent and `left_to_do` (a gated trigger the character must
+    still refuse in character keeps the objective open); a deal while its state is unrevealed,
+    stated or ready; its own knowledge while the cat doesn't know it and one of its questions isn't
+    closed (`closed`: answered, or closed by the story) or one of its goals is an open objective,
+    and common knowledge while it answers one of his open questions or objectives. Only a game that
+    says what is spent (`spent`) and what applies (`plan`) can tell; any other keeps the objective.
     """
-    if facts is None or facts.spent is None:
+    if facts is None or facts.spent is None or facts.plan is None:
         return False
     if (
         not character.triggers
@@ -425,14 +411,10 @@ def objective_done(character: Character, facts: GameFacts | None) -> bool:
         if any(fact.state in ("unrevealed", "stated", "ready") for _, fact in states):
             return False
     spent = spent_keys(facts)
-    pending = frozenset(facts.pending or ())
-    for t in character.triggers:
-        key = f"{character.id}/{t.id}"
-        if key not in spent and (
-            key in pending or all_hold(facts, t.when) or not_yet_for(t, facts) is not None
-        ):
-            return False
-    return True
+    return not any(
+        f"{character.id}/{t.id}" not in spent and left_to_do(character, t, facts)
+        for t in character.triggers
+    )
 
 
 def still_open(character: Character, facts: GameFacts, answer: str) -> bool:
@@ -449,77 +431,69 @@ def unlocked_hints(
     facts: GameFacts | None,
     hints: tuple[HintLadder, ...] = (),
 ) -> list[tuple[HintLadder, str, HintStep]]:
-    """The highest unlocked hint step for each open goal or deal visible to `character` (#553).
+    """The hint step the plan gives now of each ladder, with what the ladder is for (#553).
 
     Non-hint-givers (`character.gives_hints is False`) never receive any hints.
     """
     if not character.gives_hints or facts is None:
         return []
-    all_ladders = collect_hints(hints, {character.id: character})
-    if not all_ladders:
-        return []
-    objective_names = {o.id: o.name for o in facts.objectives}
-    seen: set[str] = set()
-    out: list[tuple[HintLadder, str, HintStep]] = []
-    for ladder in all_ladders:
-        if ladder.id in seen:
-            continue
-        if ladder.deal_owner is None:
-            if ladder.act is not None and facts.act is not None and ladder.act != facts.act:
-                continue
-            if ladder.id in facts.goals:
-                continue
-            if ladder.id not in facts.shown and ladder.id not in objective_names:
-                continue
-            stamp = facts.stamps.shown.get(ladder.id)
-            elapsed = max(0, facts.steps - (stamp.step if stamp is not None else 0))
-            asks = facts.hint_asks.get(ladder.id, 0)
-            label = objective_names.get(ladder.id, ladder.name)
-        else:
-            deal_fact = next(
-                (d for d in facts.deals.get(ladder.deal_owner, ()) if d.id == ladder.deal_id),
-                None,
-            )
-            if deal_fact is None or deal_fact.state not in ("stated", "ready"):
-                continue
-            if ladder.reaches and ladder.reaches in facts.goals:
-                continue
-            deal_key = f"{ladder.deal_owner}/{ladder.deal_id}"
-            stamp = (
-                facts.stamps.shown.get(ladder.reaches) if ladder.reaches else None
-            ) or facts.stamps.stated.get(deal_key)
-            elapsed = max(0, facts.steps - (stamp.step if stamp is not None else 0))
-            asks = facts.hint_asks.get(ladder.id, 0)
-            label = (
-                objective_names.get(ladder.reaches)
-                if ladder.reaches and ladder.reaches in objective_names
-                else ladder.name
-            )
-        step = highest_unlocked_hint(ladder.steps, elapsed, asks)
-        if step is not None:
-            seen.add(ladder.id)
-            out.append((ladder, label, step))
-    return out
+    steps = {hint.id: hint.step for hint in facts.applies.hints}
+    names = {o.id: o.name for o in facts.objectives}
+    return [
+        (ladder, names.get(ladder.id, ladder.name), ladder.steps[steps[ladder.key]])
+        for ladder in collect_hints(hints, {character.id: character})
+        if ladder.key in steps
+    ]
 
 
-def highest_unlocked_hint(
-    steps: tuple[HintStep, ...], elapsed_steps: int, asks: int
-) -> HintStep | None:
-    """The step of `steps` to give now, or None when none is unlocked yet: the highest unlocked,
-    but time alone never skips a step, as in the frontend's domain/hints.ts. Before the player
-    asks, and on the first ask, that is the first step; each further ask may go one step on. Steps
-    unlocked by their own `asks` count as before."""
-    best: HintStep | None = None
-    for i, step in enumerate(steps):
-        by_asks = step.after_asks is not None and asks >= step.after_asks
-        in_turn = i <= max(0, asks - 1)
-        if by_asks or (in_turn and hint_step_unlocked(step, elapsed_steps, asks)):
-            best = step
-    return best
+def unknown_ids(
+    facts: GameFacts,
+    says: tuple[Says, ...],
+    character: Character | None = None,
+    hints: tuple[HintLadder, ...] = (),
+) -> dict[str, list[str]]:
+    """The ids in the game's plan, by field, that these lines and this sheet don't have, and under
+    `deals` those of the character's deals: the game was loaded with another version of them. With
+    no character, only the plan's `says` is looked at."""
+    plan = facts.applies
+
+    def missing(sent: Iterable[str], known: Iterable[str]) -> list[str]:
+        have = frozenset(known)
+        return [i for i in sent if i not in have]
+
+    def missing_parts(sent: list[str], entries: tuple[Conditional, ...]) -> list[str]:
+        return missing(sent, (entry.part for entry in entries))
+
+    unknown = {"says": missing_parts(plan.says, says)}
+    if character is not None:
+        triggers = {t.id: t for t in character.triggers}
+        deals = {d.id: d for d in character.deals}
+        steps = {ladder.key: len(ladder.steps) for ladder in hints}
+        knowledge = [k.id for k in character.knowledge]
+        unknown |= {
+            "situation": missing_parts(plan.situation, character.situation),
+            "knows": missing_parts(plan.knows, character.knows_text),
+            "must_not_reveal": missing_parts(plan.must_not_reveal, character.must_not_reveal),
+            "must_say": missing_parts(plan.must_say, character.must_say),
+            "briefs": missing_parts(plan.briefs, character.brief),
+            "goals": missing_parts(plan.goals, character.goals),
+            "triggers": missing(plan.triggers, triggers),
+            "not_yet": _missing_not_yet(plan.not_yet, triggers),
+            "deal_not_yet": _missing_not_yet(plan.deal_not_yet, deals),
+            "answers": missing(plan.answers, knowledge),
+            "known": missing(plan.known, knowledge),
+            "hints": [h.id for h in plan.hints if h.step >= steps.get(h.id, 0)],
+            "deals": missing((d.id for d in facts.deals.get(character.id, ())), deals),
+        }
+    return {field: ids for field, ids in unknown.items() if ids}
 
 
-def hint_step_unlocked(step: HintStep, elapsed_steps: int, asks: int) -> bool:
-    """Whether one hint step has unlocked from story steps since shown or asks to hint-givers."""
-    return (step.after_steps is not None and elapsed_steps >= step.after_steps) or (
-        step.after_asks is not None and asks >= step.after_asks
-    )
+def _missing_not_yet(
+    sent: Mapping[str, str | None], items: Mapping[str, Trigger | Deal]
+) -> list[str]:
+    """The items of a `not_yet` map that don't exist, and the entries those that do don't have."""
+    return [item for item in sent if item not in items] + [
+        part
+        for item, part in sent.items()
+        if part is not None and item in items and _not_yet_named(items[item], part) is None
+    ]

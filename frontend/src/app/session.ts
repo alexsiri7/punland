@@ -11,9 +11,11 @@ import {
   type Offer,
   type Question,
   toSave,
+  type Trigger,
   type World,
 } from '../domain';
 import {
+  answers,
   apply,
   closedQuestions,
   helpsWith,
@@ -186,6 +188,10 @@ export class GameSession {
 
   helpsWith(character: string): string[] {
     return helpsWith(this.content, this.current, character);
+  }
+
+  answersOf(character: string): Trigger[] {
+    return answers(this.content, this.current, character);
   }
 
   helpsHere(): string[] {

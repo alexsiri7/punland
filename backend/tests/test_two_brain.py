@@ -11,6 +11,7 @@ import httpx
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
+from plans import plan_of
 
 from punland_api import config
 from punland_api.app import create_app
@@ -22,7 +23,7 @@ from punland_api.conversation import (
     conclude,
     prepare,
 )
-from punland_api.facts import GameFacts, LatestSong, Story
+from punland_api.facts import GameFacts, LatestSong, PromptPlan, Story
 from punland_api.model import RequestyModel, _LineDeltaExtractor
 from punland_api.turn import AFTER_FIRING, answer_turn
 
@@ -153,6 +154,7 @@ def test_npc_brain_surfaces_only_active_trigger_item_note() -> None:
         spent=["sheryl-caw/saw-broken-guitar"],
         pending=["sheryl-caw/saw-working-guitar"],
         story=Story(active=["Convince Sheryl Caw"], carrying=["Guitar", "Map"]),
+        plan=PromptPlan(triggers=["saw-working-guitar"]),
     )
     prompt = prepare(
         sheryl,
@@ -848,6 +850,7 @@ def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
         ],
         helps=["last-orders"],
         story=story,
+        plan=plan_of(bart, {"stat": "bond", "atLeast": 4}, triggers=["told-her-name"]),
     )
     prompt = prepare(
         bart,
@@ -916,6 +919,7 @@ def test_act4_star_pidge_hilton_hides_carried_and_includes_story_context() -> No
         flags={"encore-together": True},
         helps=["do-interview"],
         story=story,
+        plan=plan_of(pidge, {"not": {"goal": "star-headline"}}, {"flag": "encore-together"}),
     )
     prompt = prepare(
         pidge,
@@ -974,6 +978,15 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
         known=["bob-grows-herbs", "gordon-has-cheese"],
         met=["bob-marrow"],
         story=story,
+        plan=plan_of(
+            bob,
+            says=[
+                s
+                for s in says
+                for told in ("bob-grows-herbs", "gordon-has-cheese")
+                if {"known": told} in s.when or {"flag": "new-song-fresh"} in s.when
+            ],
+        ),
     )
     prompt = prepare(bob, conv, None, frozenset(["guitar"]), facts, says=says)
     cat_user = build_cat_options_messages(prompt)[1]["content"]
@@ -1145,6 +1158,7 @@ def _edgar_with_the_song(**kwargs: Any) -> Any:
             active=["Bring Edgar Allan Caw an original song"],
             carrying=["Map", "The Song Master's song"],
         ),
+        plan=PromptPlan(triggers=["heard-own-song"]),
     )
     return prepare(
         load_characters()["second-crow"],

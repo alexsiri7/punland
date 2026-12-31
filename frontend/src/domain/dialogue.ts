@@ -7,6 +7,7 @@ import { rankOf } from './conditions';
 import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { type DealFact, dealFacts } from './deals';
 import { strangers } from './names';
+import type { PromptPlan } from './prompt';
 import { settled } from './settled';
 import { fallbackSongReason, memoryName, songMasterCritique } from './song';
 import { spreadOf } from './spread';
@@ -270,6 +271,8 @@ export interface GameFacts {
   hint_asks?: Record<string, number>;
   /** Engine-derived deal states per character id (schema 1.47); omitted when no character has deals. */
   deals?: Record<string, DealFact[]>;
+  /** Which parts of the sheet apply (`promptPlan`); a week's director has only `says`. */
+  plan?: Partial<PromptPlan>;
 }
 
 /** The player's open goals and those the character can help with, for `gameFacts`. */
