@@ -1,4 +1,4 @@
-import type { BandStatus, Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, World } from '../domain';
+import type { BandStatus, Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, Trigger, World } from '../domain';
 import type { Holding } from './hold';
 
 /** What is new in the online world, which the UI flashes (rules `news`). */
@@ -33,8 +33,8 @@ export interface Session extends Holding {
   openGoals?(): Goal[];
   /** The open goals `character` can help with (rules `helpsWith`). */
   helpsWith?(character: string): string[];
-  /** The knowledge items `character` can give now, by id (rules `answers`). */
-  answersOf?(character: string): string[];
+  /** The triggers for the knowledge `character` can give now (rules `answers`). */
+  answersOf?(character: string): Trigger[];
   /** The open goals something in this room can help with, deepest only (rules `helpsHere`). */
   helpsHere?(): string[];
   /** Each ranking's placed entry ids in order (rules `rankingsOf`), for `rank` conditions. */

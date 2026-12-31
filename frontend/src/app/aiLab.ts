@@ -7,7 +7,7 @@
  * adds weight to the main game bundle.
  */
 
-import { type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, ANSWER_PREFIX, gameFacts, newGame, promptPlan } from '../domain';
+import { type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, gameFacts, newGame, promptPlan } from '../domain';
 import { answers, closedQuestions, helpsHere, helpsWith, openGoals, openQuestions, rankingsOf } from '../rules';
 import { AiLabApi, type HistoryEntry, type LabPromptResponse } from '../services/aiLabApi';
 import {
@@ -265,8 +265,7 @@ export function buildLabFacts(content: Content, state: GameState, characterId: s
     },
     rankingsOf(content, state),
   );
-  const canGive = answers(content, state, characterId).map(({ id }) => id.slice(ANSWER_PREFIX.length));
-  const plan = promptPlan(content, state, characterId, facts, canGive);
+  const plan = promptPlan(content, state, characterId, facts, answers(content, state, characterId));
   return plan ? { ...facts, plan } : facts;
 }
 

@@ -1,5 +1,5 @@
 import { allHold, isActCondition } from './conditions';
-import { type Conditions, type Content, firedKey } from './content';
+import { ANSWER_PREFIX, type Conditions, type Content, firedKey, type Trigger } from './content';
 import type { DealFact } from './deals';
 import type { GameFacts } from './dialogue';
 import { unlockedHints } from './hints';
@@ -74,7 +74,7 @@ export function saysInForce(content: Content, state: GameState, world: string | 
 
 /**
  * The plan for a turn with `character`, whose `facts` the turn sends too; `answers` are the
- * knowledge items it can give now (rules `answers`). None when the game doesn't have the
+ * triggers for the knowledge it can give now (rules `answers`). None when the game doesn't have the
  * character's sheet: a plan without its conditions would leave out what it must not reveal.
  */
 export function promptPlan(
@@ -82,7 +82,7 @@ export function promptPlan(
   state: GameState,
   character: string,
   facts: GameFacts,
-  answers: readonly string[],
+  answers: readonly Trigger[],
 ): PromptPlan | undefined {
   const sheet = content.sheets && Object.hasOwn(content.sheets, character) ? content.sheets[character] : undefined;
   if (!sheet) return undefined;
@@ -123,7 +123,7 @@ export function promptPlan(
     triggers,
     not_yet: notYet,
     deal_not_yet: dealNotYet,
-    answers: applies.map(({ id }) => id).filter((id) => answers.includes(id)),
+    answers: applies.map(({ id }) => id).filter((id) => answers.some((answer) => answer.id === `${ANSWER_PREFIX}${id}`)),
     known: applies.map(({ id }) => id).filter((id) => facts.known?.includes(id)),
     hints: unlockedHints(content, state, character, {
       unasked: true,

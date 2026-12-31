@@ -6,7 +6,6 @@ import { type CharacterSheet, sheetParts } from '../../../src/content/sheets';
 import {
   type Act,
   type ActId,
-  ANSWER_PREFIX,
   type Character,
   type CharacterId,
   type Content,
@@ -22,6 +21,7 @@ import {
   type RoomId,
   type StatId,
   TOWN_MORNING_MINUTE,
+  type Trigger,
   type WorldId,
 } from '../../../src/domain';
 import { answers } from '../../../src/rules';
@@ -30,56 +30,6 @@ export type Facts = Partial<GameFacts>;
 
 /** The act of facts that name none: no condition is of it. */
 const NO_ACT = '(none)';
-
-/**
- * How each fact reaches the plan: `state`, in the game `fromFacts` makes of them; `plan`, read by
- * `planFrom` or `promptPlan` itself; `words`, only by the backend, as it writes the prompt. A new
- * fact fails the typecheck until it is placed here, and in `fromFacts` if a condition reads it.
- */
-export const FACTS = {
-  carrying: 'state',
-  wearing: 'state',
-  picked_up: 'state',
-  gathered: 'state',
-  flags: 'state',
-  stats: 'state',
-  act: 'state',
-  goals: 'state',
-  visited: 'state',
-  world: 'state',
-  shown: 'state',
-  known: 'state',
-  talked: 'state',
-  strangers: 'state',
-  band: 'state',
-  band_name: 'state',
-  songs: 'state',
-  rankings: 'state',
-  steps: 'state',
-  week: 'state',
-  day: 'state',
-  weekActionsLeft: 'state',
-  dayOver: 'state',
-  stamps: 'state',
-  hint_asks: 'state',
-  fired: 'plan',
-  spent: 'plan',
-  questions: 'plan',
-  objectives: 'plan',
-  holds: 'plan',
-  deals: 'plan',
-  plan: 'plan',
-  pending: 'words',
-  story: 'words',
-  met: 'words',
-  closed: 'words',
-  helps: 'words',
-  here: 'words',
-  refers: 'words',
-  whereabouts: 'words',
-  band_feedback: 'words',
-  latest_song: 'words',
-} satisfies Record<keyof GameFacts, 'state' | 'plan' | 'words'>;
 
 /** The minimal Content, GameState and world matching `facts`. */
 export function fromFacts(facts: Facts): { content: Content; state: GameState; world: string | null } {
@@ -276,7 +226,7 @@ export function planFrom(story: StoryFiles, character: string, facts: Facts): Pr
  * The knowledge the character can give, by the rules' own `answers`, in a game whose questions and
  * goals are just the open ones and whose knowledge is just what the character could give.
  */
-function answersFrom(story: StoryFiles, character: string, facts: Facts): string[] {
+function answersFrom(story: StoryFiles, character: string, facts: Facts): Trigger[] {
   const { content, state } = fromFacts(facts.act === undefined ? {} : { act: facts.act });
   const sheet = story.sheets[character];
   const could = (sheet?.knowledge ?? []).filter(
@@ -296,5 +246,5 @@ function answersFrom(story: StoryFiles, character: string, facts: Facts): string
     knowledge: Object.fromEntries(could.map(({ id, answers: to, fact, line }) => [id, { id, answers: to, fact, line }])),
   };
   const asked = { ...state, asked: [...(facts.questions ?? [])] };
-  return answers(asking, asked, character).map(({ id }) => id.slice(ANSWER_PREFIX.length));
+  return answers(asking, asked, character);
 }
