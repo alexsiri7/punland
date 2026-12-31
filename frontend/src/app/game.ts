@@ -2,6 +2,7 @@ import { picturesOf } from '../assets/pictures';
 import { keptHeard, writtenChats } from './writtenChats';
 import { safeLocalStorage } from '../services/storage';
 import { type AnnieRef, chatEditing, saveConversationToAnnie } from './chatEdits';
+import { conditionPicker } from './chatConditions';
 import { reportButton } from './report';
 import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
@@ -581,6 +582,7 @@ export async function playGame(
               state: atState,
               conversation: conv,
               playedLines: chatLines.map((l) => l.text),
+              conditionPicker: conditionPicker(session.content, atState),
               name: (by) => (by === 'player' ? session.content.protagonist.name : nameOf(session.content, atState, by)),
               save: async (updated: Conversation) => {
                 const problem = await saveConversationToAnnie(annie, updated);

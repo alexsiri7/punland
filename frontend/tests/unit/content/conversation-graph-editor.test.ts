@@ -10,11 +10,13 @@ import {
   cloneConversation,
   deleteChoiceOption,
   deleteNode,
+  renameNodeId,
   serializeConversationForAnnie,
   toggleLineSpeaker,
 } from '../../../src/presentation/ui/conversationGraph';
 import { openConversationGraphEditor } from '../../../src/presentation/ui/conversationGraphEditor';
 import { saveConversationToAnnie } from '../../../src/app/chatEdits';
+import { conditionPicker } from '../../../src/app/chatConditions';
 
 const content = loadContent();
 
@@ -59,23 +61,34 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
     const payload = serializeConversationForAnnie(draft);
     expect(Array.isArray(payload.nodes)).toBe(true);
     expect(payload.id).toBe('cop-act1');
+
+    // Renaming a node id rewires references throughout the conversation
+    expect(renameNodeId(draft, 'crows-where', 'pub-directions')).toBe('pub-directions');
+    expect(draft.nodes['crows-where']).toBeUndefined();
+    expect(draft.nodes['pub-directions']?.id).toBe('pub-directions');
+    const startNode = draft.nodes['start'];
+    if (startNode?.type === 'choice') {
+      expect(startNode.options.some((o) => o.next === 'pub-directions')).toBe(true);
+    }
   });
 });
 
 describe('openConversationGraphEditor UI', () => {
-  it('deletes an option, adds a new option, toggles Outline view, and saves + replays', async () => {
+  it('starts collapsed, supports renaming cards, bottom inspector editing, deleting/adding options, and save+replay', async () => {
     const host = document.createElement('div');
     document.body.append(host);
     const conv = content.conversations['cop-act1']!;
+    const state = newGame(content);
     let savedConv: Conversation | null = null;
     const replay = vi.fn();
 
     const handle = openConversationGraphEditor(document, host, {
       title: 'Beet cop',
       content,
-      state: newGame(content),
+      state,
       conversation: conv,
       playedLines: ["That'll be it."],
+      conditionPicker: conditionPicker(content, state),
       name: (by) => (by === 'player' ? content.protagonist.name : by),
       save: async (updated) => {
         savedConv = updated;
@@ -83,6 +96,23 @@ describe('openConversationGraphEditor UI', () => {
       },
       replay,
     });
+
+    // Cards start collapsed (no .conv-card-body rendered yet)
+    expect(host.querySelectorAll('.conv-card.collapsed').length).toBeGreaterThan(0);
+    expect(host.querySelectorAll('.conv-card-body').length).toBe(0);
+
+    // Expand all cards
+    const expandAll = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-btn')].find((b) => b.textContent === 'Expand all')!;
+    expandAll.click();
+    expect(host.querySelectorAll('.conv-card.expanded').length).toBeGreaterThan(0);
+
+    // Click an option to open the bottom inspector and edit its text & add a precondition
+    const fairRow = host.querySelector<HTMLElement>('[data-opt-key="star-c2:1"]')!;
+    expect(fairRow).not.toBeNull();
+    fairRow.click();
+    const insp = host.querySelector<HTMLElement>('.conv-inspector')!;
+    expect(insp.hidden).toBe(false);
+    expect(insp.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Fair enough.');
 
     // Delete "Fair enough."
     const delBtn = host.querySelector<HTMLButtonElement>('button[aria-label=\'Delete option "Fair enough."\']');
