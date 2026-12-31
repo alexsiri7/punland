@@ -34,6 +34,12 @@ describe('conversationGraph: Beat-Card grouping, loops, and mutations', () => {
     expect(edges.some((e) => e.toCard === 'start' && e.isLoop)).toBe(true);
     // Played path is flagged.
     expect(edges.some((e) => e.played)).toBe(true);
+
+    // Reachability filter hides unreachable stages (e.g. bartender-offline has many acts/stages).
+    const bartenderConv = content.conversations['bartender-offline']!;
+    const filtered = buildConversationGraph(bartenderConv, content, state, new Set(), new Set(), { reachableOnly: true });
+    expect(filtered.cards.length).toBeGreaterThan(0);
+    expect(filtered.cards.length).toBeLessThan(filtered.totalCards);
   });
 
   it('supports deleting an option (Fair enough.), adding an option, inserting/deleting lines, and Annie serialization', () => {
@@ -107,13 +113,18 @@ describe('openConversationGraphEditor UI', () => {
     expandAll.click();
     expect(host.querySelectorAll('.conv-card.expanded').length).toBeGreaterThan(0);
 
-    // Click an option to open the bottom inspector and edit its text & add a precondition
+    // Click an option to open the bottom inspector and test "Open →" jumping to the target card
     const fairRow = host.querySelector<HTMLElement>('[data-opt-key="star-c2:1"]')!;
     expect(fairRow).not.toBeNull();
     fairRow.click();
     const insp = host.querySelector<HTMLElement>('.conv-inspector')!;
     expect(insp.hidden).toBe(false);
     expect(insp.querySelector<HTMLTextAreaElement>('textarea')?.value).toBe('Fair enough.');
+    const openTargetBtn = insp.querySelector<HTMLButtonElement>('.conv-jump-btn')!;
+    expect(openTargetBtn.disabled).toBe(false);
+    openTargetBtn.click();
+    // "Fair enough." goes to `start`, so jumping opens & selects `start`
+    expect(insp.querySelector('.conv-insp-title')?.textContent).toContain('start');
 
     // Delete "Fair enough."
     const delBtn = host.querySelector<HTMLButtonElement>('button[aria-label=\'Delete option "Fair enough."\']');

@@ -152,8 +152,10 @@ export function openConversationGraphEditor(
   let panX = 0;
   let panY = 0;
 
-  // Cards start collapsed by default (showing only their title + ports).
+  // Cards start collapsed by default (showing only their title + ports), filtered to the active stage.
   const expandedCards = new Set<string>();
+  const pinnedNodes = new Set<string>();
+  let reachableOnly = true;
   const customPos = new Map<string, { x: number; y: number }>();
   let selection: Selection | null = null;
   let simState: GameState = structuredClone(options.state);
@@ -200,7 +202,19 @@ export function openConversationGraphEditor(
   stateBadge.className = 'conv-graph-state-pill';
   stateBadge.textContent = `Live: Act ${options.state.act} · ${roomName}`;
 
-  headerLeft.append(titleEl, idPill, seg, stateBadge);
+  const filterSeg = doc.createElement('div');
+  filterSeg.className = 'conv-graph-seg';
+  const stageTab = doc.createElement('button');
+  stageTab.type = 'button';
+  stageTab.className = 'conv-graph-seg-btn active';
+  stageTab.textContent = 'This stage';
+  const allTab = doc.createElement('button');
+  allTab.type = 'button';
+  allTab.className = 'conv-graph-seg-btn';
+  allTab.textContent = 'All';
+  filterSeg.append(stageTab, allTab);
+
+  headerLeft.append(titleEl, idPill, seg, filterSeg, stateBadge);
 
   const headerRight = doc.createElement('div');
   headerRight.className = 'conv-graph-header-actions';
@@ -312,6 +326,7 @@ export function openConversationGraphEditor(
     b.addEventListener('click', () => {
       newCardPop.hidden = true;
       const id = addNewCard(draft, kind);
+      pinnedNodes.add(id);
       expandedCards.add(id);
       selection = { kind: 'card', cardId: id };
       render();
@@ -513,8 +528,57 @@ export function openConversationGraphEditor(
 
   let currentCards: BeatCard[] = [];
   let currentEdges: GraphEdge[] = [];
+  let currentCardOfNode = new Map<string, string>();
   const cardEls = new Map<string, HTMLElement>();
   const portEls = new Map<string, HTMLElement>();
+
+  /** Expands, selects, and pans the canvas to focus a target node (used by "Open →" next to "Result (goes to)"). */
+  function jumpToNode(targetNodeId: string) {
+    if (!Object.hasOwn(draft.nodes, targetNodeId)) return;
+    const cardId = currentCardOfNode.get(targetNodeId) ?? targetNodeId;
+    if (reachableOnly && !currentCards.some((c) => c.id === cardId)) {
+      reachableOnly = false;
+      stageTab.classList.remove('active');
+      allTab.classList.add('active');
+    }
+    expandedCards.add(cardId);
+    const node = draft.nodes[targetNodeId]!;
+    if (node.type === 'line') selection = { kind: 'line', cardId, nodeId: targetNodeId };
+    else if (node.type === 'action') selection = { kind: 'action', cardId, nodeId: targetNodeId };
+    else if (node.type === 'branch') selection = { kind: 'branch', cardId, branchNodeId: targetNodeId };
+    else selection = { kind: 'card', cardId };
+    render();
+    const targetCard = currentCards.find((c) => c.id === cardId);
+    if (targetCard && viewMode === 'graph') {
+      const wrapW = canvasWrap.clientWidth || 1000;
+      const wrapH = canvasWrap.clientHeight || 540;
+      panX = Math.round(wrapW / 2 - (targetCard.x + 195) * zoom);
+      panY = Math.round(Math.min(40, wrapH / 3 - targetCard.y * zoom));
+      applyTransform();
+    }
+  }
+
+  /** Renders a target `<select>` paired with a one-click "Open →" button that expands & centers the target card. */
+  function makeTargetRow(current: NodeNext, onChange: (val: string) => void, allowNew = false): HTMLElement {
+    const row = doc.createElement('div');
+    row.className = 'conv-insp-target-row';
+    const sel = makeTargetSelect(current, allowNew);
+    const openBtn = doc.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'conv-graph-btn primary conv-jump-btn';
+    openBtn.textContent = 'Open →';
+    openBtn.title = 'Expand and jump to this card';
+    openBtn.disabled = !current;
+    openBtn.addEventListener('click', () => {
+      if (sel.value && sel.value !== '__new__') jumpToNode(sel.value);
+    });
+    sel.addEventListener('change', () => {
+      openBtn.disabled = !sel.value || sel.value === '__new__';
+      onChange(sel.value);
+    });
+    row.append(sel, openBtn);
+    return row;
+  }
   let dragWire: WireSource | null = null;
   let dragEndX = 0;
   let dragEndY = 0;
@@ -1049,24 +1113,29 @@ export function openConversationGraphEditor(
         }),
       );
 
-      // Right column: result target dropdown
+      // Right column: result target dropdown + Open → button
       const resCol = doc.createElement('div');
       resCol.className = 'conv-insp-col';
       const rLbl = doc.createElement('label');
       rLbl.className = 'conv-insp-label';
       rLbl.textContent = 'Result (goes to)';
-      const sel = makeTargetSelect(opt.next, true);
-      sel.addEventListener('change', () => {
-        if (sel.value === '__new__') {
-          const created = addNewCard(draft, 'line');
-          updateChoiceOption(draft, choiceNodeId, optionIndex, { next: created });
-          expandedCards.add(created);
-        } else {
-          updateChoiceOption(draft, choiceNodeId, optionIndex, { next: sel.value === '' ? null : sel.value });
-        }
-        render();
-      });
-      resCol.append(rLbl, sel);
+      resCol.append(
+        rLbl,
+        makeTargetRow(
+          opt.next,
+          (val) => {
+            if (val === '__new__') {
+              const created = addNewCard(draft, 'line');
+              updateChoiceOption(draft, choiceNodeId, optionIndex, { next: created });
+              expandedCards.add(created);
+            } else {
+              updateChoiceOption(draft, choiceNodeId, optionIndex, { next: val === '' ? null : val });
+            }
+            render();
+          },
+          true,
+        ),
+      );
 
       grid.append(textCol, condCol, resCol);
     } else if (selection.kind === 'line') {
@@ -1147,18 +1216,25 @@ export function openConversationGraphEditor(
       const nLbl = doc.createElement('label');
       nLbl.className = 'conv-insp-label';
       nLbl.textContent = 'Result (goes to)';
-      const sel = makeTargetSelect(lineNode.next, true);
-      sel.addEventListener('change', () => {
-        if (sel.value === '__new__') {
-          const created = addNewCard(draft, 'line');
-          lineNode.next = created;
-          expandedCards.add(created);
-        } else {
-          lineNode.next = sel.value === '' ? null : sel.value;
-        }
-        render();
-      });
-      metaCol.append(idLbl, idInput, nLbl, sel);
+      metaCol.append(
+        idLbl,
+        idInput,
+        nLbl,
+        makeTargetRow(
+          lineNode.next,
+          (val) => {
+            if (val === '__new__') {
+              const created = addNewCard(draft, 'line');
+              lineNode.next = created;
+              expandedCards.add(created);
+            } else {
+              lineNode.next = val === '' ? null : val;
+            }
+            render();
+          },
+          true,
+        ),
+      );
 
       textCol.className = 'conv-insp-col';
       grid.append(textCol, fxCol, metaCol);
@@ -1196,18 +1272,23 @@ export function openConversationGraphEditor(
       const nLbl = doc.createElement('label');
       nLbl.className = 'conv-insp-label';
       nLbl.textContent = 'Result (goes to)';
-      const sel = makeTargetSelect(actNode.next, true);
-      sel.addEventListener('change', () => {
-        if (sel.value === '__new__') {
-          const created = addNewCard(draft, 'line');
-          actNode.next = created;
-          expandedCards.add(created);
-        } else {
-          actNode.next = sel.value === '' ? null : sel.value;
-        }
-        render();
-      });
-      metaCol.append(nLbl, sel);
+      metaCol.append(
+        nLbl,
+        makeTargetRow(
+          actNode.next,
+          (val) => {
+            if (val === '__new__') {
+              const created = addNewCard(draft, 'line');
+              actNode.next = created;
+              expandedCards.add(created);
+            } else {
+              actNode.next = val === '' ? null : val;
+            }
+            render();
+          },
+          true,
+        ),
+      );
 
       grid.append(fxCol, metaCol);
     } else if (selection.kind === 'branch') {
@@ -1235,12 +1316,13 @@ export function openConversationGraphEditor(
         const lbl = doc.createElement('label');
         lbl.className = 'conv-insp-label';
         lbl.textContent = `${arm.toUpperCase()} goes to`;
-        const sel = makeTargetSelect(bNode[arm]);
-        sel.addEventListener('change', () => {
-          bNode[arm] = sel.value === '' ? null : sel.value;
-          render();
-        });
-        armsCol.append(lbl, sel);
+        armsCol.append(
+          lbl,
+          makeTargetRow(bNode[arm], (val) => {
+            bNode[arm] = val === '' ? null : val;
+            render();
+          }),
+        );
       }
       grid.append(condCol, armsCol);
     } else {
@@ -1706,7 +1788,11 @@ export function openConversationGraphEditor(
   }
 
   function render() {
-    const graph = buildConversationGraph(draft, options.content, simState, playedTexts);
+    const graph = buildConversationGraph(draft, options.content, simState, playedTexts, expandedCards, {
+      reachableOnly,
+      pinnedNodes,
+    });
+    currentCardOfNode = graph.cardOfNode;
     currentCards = graph.cards.map((c) => {
       const saved = customPos.get(c.id);
       return saved ? { ...c, x: saved.x, y: saved.y } : c;
@@ -1714,6 +1800,9 @@ export function openConversationGraphEditor(
     currentEdges = graph.edges;
     cardEls.clear();
     portEls.clear();
+
+    stageTab.textContent = reachableOnly ? `This stage (${currentCards.length})` : 'This stage';
+    allTab.textContent = `All (${graph.totalCards})`;
 
     const allExpanded = currentCards.length > 0 && currentCards.every((c) => expandedCards.has(c.id));
     expandAllBtn.textContent = allExpanded ? 'Collapse all' : 'Expand all';
@@ -1760,6 +1849,19 @@ export function openConversationGraphEditor(
     viewMode = 'outline';
     outlineTab.classList.add('active');
     graphTab.classList.remove('active');
+    render();
+  });
+
+  stageTab.addEventListener('click', () => {
+    reachableOnly = true;
+    stageTab.classList.add('active');
+    allTab.classList.remove('active');
+    render();
+  });
+  allTab.addEventListener('click', () => {
+    reachableOnly = false;
+    allTab.classList.add('active');
+    stageTab.classList.remove('active');
     render();
   });
 
