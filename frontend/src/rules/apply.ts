@@ -1510,8 +1510,13 @@ function converse(
         ],
       };
     }
-    case 'action':
-      return { state: next, effects: [...node.effects, ...on(node.next)] };
+    case 'action': {
+      // One that closes the chat (`closeChat`) ends it there: going on to a choice, as a character's
+      // written chat does after every answer, would open the drawer again with the same options.
+      const closes = node.effects.some((e) => 'closeChat' in e);
+      const onward = closes && node.next !== null && conversation.nodes[node.next]?.type === 'choice' ? null : node.next;
+      return { state: next, effects: [...node.effects, ...on(onward)] };
+    }
     case 'branch':
       return { state: next, effects: on(allHold(content, next, node.if) ? node.then : node.else) };
     case 'improv':
