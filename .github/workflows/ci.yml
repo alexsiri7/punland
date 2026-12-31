@@ -109,10 +109,10 @@ jobs:
   e2e:
     # End-to-end tests (Playwright, headless Chromium) against dist/ served with
     # the production _headers: fails on page errors, console errors or CSP
-    # violations. Split into 9 time-balanced shards (scripts/e2e-shard.mjs),
+    # violations. Split into 18 time-balanced shards (scripts/e2e-shard.mjs),
     # each on its own runner (one worker each: software WebGL starves parallel
     # tests), reusing the dist/ artifact built by the frontend job.
-    name: e2e (${{ matrix.shard }}/9)
+    name: e2e (${{ matrix.shard }}/18)
     needs: [changes, frontend]
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -120,7 +120,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
     defaults:
       run:
         working-directory: frontend
@@ -156,10 +156,10 @@ jobs:
           icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)
           test -n "$icd"
           echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
-      - name: Run E2E shard ${{ matrix.shard }}/9
+      - name: Run E2E shard ${{ matrix.shard }}/18
         run: |
           args=$(node scripts/e2e-shard.mjs ${{ matrix.shard }})
-          echo "Shard ${{ matrix.shard }}/9 args: $args"
+          echo "Shard ${{ matrix.shard }}/18 args: $args"
           # shellcheck disable=SC2086
           npm run test:e2e -- $args
         env:

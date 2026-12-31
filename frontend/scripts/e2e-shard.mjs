@@ -6,27 +6,87 @@ import { fileURLToPath } from 'node:url';
  * Time-balanced Playwright E2E shard assignments for CI.
  *
  * Playwright's built-in `--shard=k/N` splits by test count in file order, which clusters the
- * slowest specs (`progress.spec.ts` and `scenes.spec.ts`) onto one runner. Splitting those two
- * files in half and grouping the remaining specs by measured CI runtime keeps every shard near
- * ~3–4 minutes. Any new `*.spec.ts` file not listed here is automatically distributed across the
- * non-subsharded buckets so new tests can never be silently skipped.
+ * slowest specs onto a handful of runners. Sub-sharding the four heaviest specs (`scenes.spec.ts`,
+ * `dialogue.spec.ts`, `progress.spec.ts`, `triggers.spec.ts`) and packing the remaining specs by
+ * measured CI runtime keeps every shard near ~4–7 minutes (18 shards total, within GitHub's 20
+ * concurrent runner limit for public repos). Any new `*.spec.ts` file not listed here is
+ * automatically distributed across the non-subsharded buckets so new tests can never be silently
+ * skipped.
  */
 export const SHARDS = [
-  { specs: ['scenes.spec.ts'], shard: '1/2' },
-  { specs: ['scenes.spec.ts'], shard: '2/2' },
-  { specs: ['progress.spec.ts'], shard: '1/2' },
-  { specs: ['progress.spec.ts'], shard: '2/2' },
-  { specs: ['inventory.spec.ts', 'follow.spec.ts', 'look.spec.ts', 'play.spec.ts', 'site.spec.ts'] },
-  { specs: ['dialogue.spec.ts', 'models.spec.ts', 'annie.spec.ts', 'title.spec.ts', 'ui.spec.ts'] },
-  { specs: ['triggers.spec.ts', 'song.spec.ts', 'settled.spec.ts', 'zz-accounts.spec.ts'] },
-  { specs: ['worlds.spec.ts', 'bundle-loading.spec.ts', 'dev.spec.ts', 'pictures.spec.ts'] },
-  { specs: ['mobile.spec.ts', 'draft.spec.ts'] },
+  { specs: ['scenes.spec.ts'], shard: '1/3' },
+  { specs: ['scenes.spec.ts'], shard: '2/3' },
+  { specs: ['scenes.spec.ts'], shard: '3/3' },
+  { specs: ['dialogue.spec.ts'], shard: '1/3' },
+  { specs: ['dialogue.spec.ts'], shard: '2/3' },
+  { specs: ['dialogue.spec.ts'], shard: '3/3' },
+  { specs: ['progress.spec.ts'], shard: '1/3' },
+  { specs: ['progress.spec.ts'], shard: '2/3' },
+  { specs: ['progress.spec.ts'], shard: '3/3' },
+  { specs: ['triggers.spec.ts'], shard: '1/2' },
+  { specs: ['triggers.spec.ts'], shard: '2/2' },
+  { specs: ['mobile.spec.ts', 'hangout.spec.ts', 'band-name.spec.ts', 'ui.spec.ts'] },
+  { specs: ['inventory.spec.ts', 'hints.spec.ts', 'instant.spec.ts', 'band-stage.spec.ts', 'play.spec.ts'] },
+  {
+    specs: [
+      'song.spec.ts',
+      'zz-accounts.spec.ts',
+      'cheese-sack.spec.ts',
+      'telemetry.spec.ts',
+      'sing-along.spec.ts',
+      'hotspot-names.spec.ts',
+    ],
+  },
+  {
+    specs: [
+      'dev.spec.ts',
+      'deals.spec.ts',
+      'follow.spec.ts',
+      'photo-shoot.spec.ts',
+      'strangers.spec.ts',
+      'title.spec.ts',
+      'look.spec.ts',
+    ],
+  },
+  {
+    specs: [
+      'worlds.spec.ts',
+      'bundle-loading.spec.ts',
+      'annie.spec.ts',
+      'draft.spec.ts',
+      'crime-museum.spec.ts',
+      'literal-village-posters.spec.ts',
+    ],
+  },
+  {
+    specs: [
+      'models.spec.ts',
+      'ai-toggle.spec.ts',
+      'posts.spec.ts',
+      'act2-playtest-fixes.spec.ts',
+      'online-news.spec.ts',
+      'paws-room.spec.ts',
+      'facts.spec.ts',
+    ],
+  },
+  {
+    specs: [
+      'online-redesign.spec.ts',
+      'act2-opening.spec.ts',
+      'weeks.spec.ts',
+      'settled.spec.ts',
+      'gutter-passage.spec.ts',
+      'pictures.spec.ts',
+      'ai-lab.spec.ts',
+      'site.spec.ts',
+    ],
+  },
 ];
 
 export const SHARD_COUNT = SHARDS.length;
 
 /** 1-based shard indices that accept newly added specs (lightest full-file shards first). */
-const OVERFLOW_SHARDS = [8, 5, 9, 6, 7];
+const OVERFLOW_SHARDS = [18, 13, 15, 16, 12, 14, 17];
 
 /**
  * Returns Playwright CLI arguments for 1-based `shardIndex` given all `*.spec.ts` basenames in

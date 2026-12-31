@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { discoverSpecs, SHARD_COUNT, SHARDS, shardArgs } from '../../scripts/e2e-shard.mjs';
 
@@ -46,5 +49,12 @@ describe('e2e shard partitioning', () => {
     const specs = discoverSpecs();
     expect(() => shardArgs(0, specs)).toThrow();
     expect(() => shardArgs(SHARDS.length + 1, specs)).toThrow();
+  });
+
+  it('matches the shard matrix in .github/workflows/ci.yml', () => {
+    const ciPath = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.github/workflows/ci.yml');
+    const ci = readFileSync(ciPath, 'utf8');
+    const expected = Array.from({ length: SHARD_COUNT }, (_, i) => i + 1).join(', ');
+    expect(ci).toContain(`shard: [${expected}]`);
   });
 });
