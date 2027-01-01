@@ -261,6 +261,30 @@ describe('openConversationGraphEditor UI', () => {
     lineTa.dispatchEvent(new Event('input'));
     expect(sidebar.querySelectorAll('.conv-tr-text')[0]?.textContent).toBe('Updated cop line!');
 
+    // Set gesture and mood on the selected line -> tags appear on the line row
+    const gSel = host.querySelector<HTMLSelectElement>('.conv-inspector select[aria-label="Line gesture"]')!;
+    expect(gSel).not.toBeNull();
+    gSel.value = 'headshake';
+    gSel.dispatchEvent(new Event('change'));
+    const mSel = host.querySelector<HTMLSelectElement>('.conv-inspector select[aria-label="Line mood"]')!;
+    expect(mSel).not.toBeNull();
+    mSel.value = 'smug';
+    mSel.dispatchEvent(new Event('change'));
+    const lineTags = [...host.querySelectorAll(`[data-line-id="${lineNode.id}"] .conv-tag.muted`)].map((t) => t.textContent);
+    expect(lineTags).toContain('headshake');
+    expect(lineTags).toContain('smug');
+
+    // Deleting the last option of a choice node is prevented so validation can never break
+    const singleChoice = cloneConversation(conv);
+    const firstChoice = Object.values(singleChoice.nodes).find((n) => n.type === 'choice')!;
+    if (firstChoice.type === 'choice') {
+      while (firstChoice.options.length > 1) {
+        expect(deleteChoiceOption(singleChoice, firstChoice.id, 0)).toBe(true);
+      }
+      expect(deleteChoiceOption(singleChoice, firstChoice.id, 0)).toBe(false);
+      expect(firstChoice.options).toHaveLength(1);
+    }
+
     // Click the second transcript line (a choice option) -> opens that option in the bottom inspector
     sidebar.querySelectorAll<HTMLButtonElement>('.conv-tr-item')[1]!.click();
     const optTa = host.querySelector<HTMLTextAreaElement>('.conv-inspector textarea[aria-label="Selected option text"]')!;

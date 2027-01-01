@@ -8,6 +8,8 @@ import {
   type DialogueNode,
   type Effect,
   type GameState,
+  type Gesture,
+  type Mood,
   type NodeNext,
 } from '../../domain';
 
@@ -160,6 +162,24 @@ export function toggleLineSpeaker(conv: Conversation, nodeId: string): void {
 export function setLineSpeaker(conv: Conversation, nodeId: string, speaker: CharacterId | 'player'): void {
   const node = mutableNodes(conv)[nodeId];
   if (node?.type === 'line') node.speaker = speaker;
+}
+
+/** Sets or clears a `line` node's `gesture` and/or `mood` animation. */
+export function setLineAnimation(
+  conv: Conversation,
+  nodeId: string,
+  patch: { gesture?: Gesture | null; mood?: Mood | null },
+): void {
+  const node = mutableNodes(conv)[nodeId];
+  if (node?.type !== 'line') return;
+  if (patch.gesture !== undefined) {
+    if (patch.gesture === null) delete node.gesture;
+    else node.gesture = patch.gesture;
+  }
+  if (patch.mood !== undefined) {
+    if (patch.mood === null) delete node.mood;
+    else node.mood = patch.mood;
+  }
 }
 
 /** Inserts a new `line` node immediately after `afterNodeId`, preserving its outgoing `next`. */
@@ -327,10 +347,12 @@ export function addChoiceOption(
   return { optionIndex: insertAt, ...(createdNodeId ? { createdNodeId } : {}) };
 }
 
-/** Deletes an option from a `choice` node (e.g. removing "Fair enough."). */
+/** Deletes an option from a `choice` node (refuses to delete the last remaining option to keep the conversation valid). */
 export function deleteChoiceOption(conv: Conversation, choiceNodeId: string, optionIndex: number): boolean {
   const node = mutableNodes(conv)[choiceNodeId];
-  if (node?.type !== 'choice' || optionIndex < 0 || optionIndex >= node.options.length) return false;
+  if (node?.type !== 'choice' || node.options.length <= 1 || optionIndex < 0 || optionIndex >= node.options.length) {
+    return false;
+  }
   node.options.splice(optionIndex, 1);
   return true;
 }

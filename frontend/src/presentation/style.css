@@ -9792,6 +9792,20 @@ body {
   cursor: pointer;
 }
 
+.conv-insp-anim-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.conv-insp-anim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 /* Recent conversation transcript sidebar */
 .conv-transcript-sidebar {
   width: 268px;
