@@ -7,6 +7,10 @@ import {
   type DialogueNode,
   type Effect,
   type GameState,
+  GESTURES,
+  type Gesture,
+  MOODS,
+  type Mood,
   type NodeNext,
   withBandName,
 } from '../../domain';
@@ -26,6 +30,7 @@ import {
   type GraphEdge,
   renameNodeId,
   reorderCardLine,
+  setLineAnimation,
   setLineSpeaker,
   setNodeEffects,
   updateChoiceOption,
@@ -209,6 +214,10 @@ export function openConversationGraphEditor(
   // Cards start collapsed by default (showing only their title + ports), filtered to the active stage.
   const expandedCards = new Set<string>();
   const pinnedNodes = new Set<string>();
+  for (const item of transcriptItems) {
+    if (item.ref?.kind === 'line') pinnedNodes.add(item.ref.nodeId);
+    else if (item.ref?.kind === 'option') pinnedNodes.add(item.ref.choiceNodeId);
+  }
   let reachableOnly = true;
   const customPos = new Map<string, { x: number; y: number }>();
   let selection: Selection | null = null;
@@ -1320,11 +1329,16 @@ export function openConversationGraphEditor(
       delBtn.type = 'button';
       delBtn.className = 'conv-graph-btn ghost';
       delBtn.textContent = 'Delete option';
+      delBtn.disabled = choiceNode.options.length <= 1;
+      if (delBtn.disabled) {
+        delBtn.title = 'A choice must keep at least one option (delete the card instead)';
+      }
       delBtn.addEventListener('click', () => {
-        deleteChoiceOption(draft, choiceNodeId, optionIndex);
-        onOptionDeleted(choiceNodeId, optionIndex);
-        selection = null;
-        render();
+        if (deleteChoiceOption(draft, choiceNodeId, optionIndex)) {
+          onOptionDeleted(choiceNodeId, optionIndex);
+          selection = null;
+          render();
+        }
       });
       headActions.append(delBtn, closeInsp);
 
@@ -1452,7 +1466,62 @@ export function openConversationGraphEditor(
           el.textContent = ta.value || '(empty)';
         }
       });
-      textCol.append(tHead, ta);
+
+      const animRow = doc.createElement('div');
+      animRow.className = 'conv-insp-anim-row';
+
+      const gestureField = doc.createElement('div');
+      gestureField.className = 'conv-insp-anim-field';
+      const gLbl = doc.createElement('label');
+      gLbl.className = 'conv-insp-label';
+      gLbl.textContent = 'Gesture (animation)';
+      const gSel = doc.createElement('select');
+      gSel.className = 'conv-insp-select';
+      gSel.setAttribute('aria-label', 'Line gesture');
+      const gNone = doc.createElement('option');
+      gNone.value = '';
+      gNone.textContent = '(none)';
+      gSel.append(gNone);
+      for (const g of GESTURES) {
+        const o = doc.createElement('option');
+        o.value = g;
+        o.textContent = g;
+        gSel.append(o);
+      }
+      gSel.value = lineNode.gesture ?? '';
+      gSel.addEventListener('change', () => {
+        setLineAnimation(draft, nodeId, { gesture: gSel.value ? (gSel.value as Gesture) : null });
+        render();
+      });
+      gestureField.append(gLbl, gSel);
+
+      const moodField = doc.createElement('div');
+      moodField.className = 'conv-insp-anim-field';
+      const mLbl = doc.createElement('label');
+      mLbl.className = 'conv-insp-label';
+      mLbl.textContent = 'Mood (expression)';
+      const mSel = doc.createElement('select');
+      mSel.className = 'conv-insp-select';
+      mSel.setAttribute('aria-label', 'Line mood');
+      const mNone = doc.createElement('option');
+      mNone.value = '';
+      mNone.textContent = '(none)';
+      mSel.append(mNone);
+      for (const m of MOODS) {
+        const o = doc.createElement('option');
+        o.value = m;
+        o.textContent = m;
+        mSel.append(o);
+      }
+      mSel.value = lineNode.mood ?? '';
+      mSel.addEventListener('change', () => {
+        setLineAnimation(draft, nodeId, { mood: mSel.value ? (mSel.value as Mood) : null });
+        render();
+      });
+      moodField.append(mLbl, mSel);
+
+      animRow.append(gestureField, moodField);
+      textCol.append(tHead, ta, animRow);
 
       // Middle column: effects attached right after this line (goals, learned facts, flags, items)
       const fxCol = doc.createElement('div');
@@ -1949,7 +2018,22 @@ export function openConversationGraphEditor(
           if (deleteNode(draft, nid)) render();
         });
 
-        row.append(spSel, textSpan, addBelow, delLine);
+        row.append(spSel, textSpan);
+        if (node.gesture) {
+          const gTag = doc.createElement('span');
+          gTag.className = 'conv-tag muted';
+          gTag.textContent = node.gesture;
+          gTag.title = `Gesture: ${node.gesture}`;
+          row.append(gTag);
+        }
+        if (node.mood) {
+          const mTag = doc.createElement('span');
+          mTag.className = 'conv-tag muted';
+          mTag.textContent = node.mood;
+          mTag.title = `Mood: ${node.mood}`;
+          row.append(mTag);
+        }
+        row.append(addBelow, delLine);
         bodyEl.append(row);
       } else if (node.type === 'action') {
         const fxRow = doc.createElement('div');
@@ -2064,16 +2148,20 @@ export function openConversationGraphEditor(
           delOpt.type = 'button';
           delOpt.className = 'conv-mini-btn danger';
           delOpt.textContent = '×';
-          delOpt.title = 'Delete option';
+          delOpt.disabled = node.options.length <= 1;
+          delOpt.title = delOpt.disabled
+            ? 'A choice must keep at least one option (delete the card instead)'
+            : 'Delete option';
           delOpt.setAttribute('aria-label', `Delete option "${opt.text}"`);
           delOpt.addEventListener('click', (e) => {
             e.stopPropagation();
-            deleteChoiceOption(draft, nid, idx);
-            onOptionDeleted(nid, idx);
-            if (selection?.kind === 'option' && selection.choiceNodeId === nid && selection.optionIndex === idx) {
-              selection = null;
+            if (deleteChoiceOption(draft, nid, idx)) {
+              onOptionDeleted(nid, idx);
+              if (selection?.kind === 'option' && selection.choiceNodeId === nid && selection.optionIndex === idx) {
+                selection = null;
+              }
+              render();
             }
-            render();
           });
 
           optRow.append(num, textWrap);
@@ -2253,7 +2341,30 @@ export function openConversationGraphEditor(
     options.replay?.();
   });
 
+  /** Checks that `draft` will pass Punland's conversation validator before saving to Annie. */
+  function validateDraft(): string | null {
+    for (const node of Object.values(draft.nodes)) {
+      if (node.type === 'choice') {
+        if (node.options.length === 0) {
+          return `Can't save: choice "${node.id}" must have at least one option.`;
+        }
+        const emptyIdx = node.options.findIndex((o) => o.text.trim() === '');
+        if (emptyIdx >= 0) {
+          return `Can't save: option #${emptyIdx + 1} in "${node.id}" is empty.`;
+        }
+      } else if (node.type === 'line' && node.text.trim() === '') {
+        return `Can't save: line "${node.id}" is empty.`;
+      }
+    }
+    return null;
+  }
+
   const doSave = async (andReplay: boolean) => {
+    const invalid = validateDraft();
+    if (invalid) {
+      statusEl.textContent = invalid;
+      return;
+    }
     saveBtn.disabled = true;
     saveReplayBtn.disabled = true;
     statusEl.textContent = 'Saving…';
