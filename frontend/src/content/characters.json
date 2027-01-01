@@ -9873,7 +9873,7 @@
               ]
             }
           ],
-          "line": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
+          "line": "NO LOXES? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
           "ask": "They changed the sign to NO LOXES. You can go in now."
         }
       ],
@@ -10022,12 +10022,12 @@
                   "to": true
                 },
                 {
-                  "say": "Spotless. And not one drop of water. Gordon must never know."
+                  "say": "Spotless."
                 }
               ]
             }
           ],
-          "line": "Gravy? For me? Slurp, slurp, sluuurp... There. Cleaner than the day it was made. Got any more?",
+          "line": "Gravy? For me? Slurp, slurp, sluuurp... Got any more?",
           "useItem": "dirty-plate"
         },
         {

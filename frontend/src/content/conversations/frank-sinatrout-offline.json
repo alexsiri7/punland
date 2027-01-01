@@ -95,7 +95,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -130,22 +129,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "acts1-2-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "frank-sinatrout"
-            },
-            {
-              "inBand": "frank-sinatrout"
             }
-          ]
+          ],
+          "next": "acts1-2-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",
@@ -168,86 +165,12 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-join-band",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "frank-sinatrout"
-        }
-      ],
-      "next": null
-    },
-    {
-      "id": "disguised-switch-instrument",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "frank-sinatrout"
-        }
-      ],
-      "next": null
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's your take on Bark Anthony's new material?",
           "next": "disguised-bark-songs"
-        },
-        {
-          "text": "Join my band?",
-          "next": "disguised-join-band",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "stat": "score",
-              "atLeast": 500
-            },
-            {
-              "not": {
-                "inBand": "frank-sinatrout"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-frank-sinatrout"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-frank-sinatrout"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Could you switch instruments in the band?",
-          "next": "disguised-switch-instrument",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "frank-sinatrout"
-            },
-            {
-              "inBand": "frank-sinatrout"
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -299,7 +222,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -334,22 +256,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "frank-sinatrout"
-            },
-            {
-              "inBand": "frank-sinatrout"
             }
-          ]
+          ],
+          "next": "cleared-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",

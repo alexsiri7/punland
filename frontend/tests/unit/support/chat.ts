@@ -1,5 +1,5 @@
 import type { Command, Content, GameState } from '../../../src/domain';
-import { allHold } from '../../../src/rules';
+import { offeredChoiceOptions } from '../../../src/rules';
 
 /** A command, or one worked out from the state it is given in. */
 export type Step = Command | ((state: GameState) => Command);
@@ -7,9 +7,10 @@ export type Step = Command | ((state: GameState) => Command);
 /** `step` as the command to give in `state`. */
 export const commandOf = (step: Step, state: GameState): Command => (typeof step === 'function' ? step(state) : step);
 
+/** The replies offered now, as the engine numbers them for `choose`: a `once` reply already picked is not among them. */
 function optionsNow(content: Content, state: GameState) {
   const node = state.choosing && content.conversations[state.choosing.conversation]?.nodes[state.choosing.node];
-  return node?.type === 'choice' ? node.options.filter((o) => allHold(content, state, o.when)) : [];
+  return node?.type === 'choice' ? offeredChoiceOptions(content, state, state.choosing!.conversation, node) : [];
 }
 
 /** The target node ids of the replies a written conversation offers now (null ends the chat). */

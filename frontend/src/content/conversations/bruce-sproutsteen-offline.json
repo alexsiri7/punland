@@ -40,7 +40,7 @@
       "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "bruce-sproutsteen",
-      "text": "Watch your paws, kid \u2014 heavy luggage coming through. Glory days don't unload themselves.",
+      "text": "Watch your paws, kid — heavy luggage coming through. Glory days don't unload themselves.",
       "next": "acts1-2-questions"
     },
     {
@@ -78,7 +78,6 @@
         },
         {
           "text": "That's a nice jacket. Whose is it?",
-          "next": "acts1-2-jacket",
           "when": [
             {
               "act": "2"
@@ -90,16 +89,9 @@
               "not": {
                 "flag": "boss-jacket"
               }
-            },
-            {
-              "flag": "boss-jacket-asked"
-            },
-            {
-              "not": {
-                "flag": "boss-jacket"
-              }
             }
-          ]
+          ],
+          "next": "acts1-2-jacket"
         },
         {
           "text": "I'll leave you to it.",
@@ -122,44 +114,12 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-jacket",
-      "type": "line",
-      "speaker": "bruce-sproutsteen",
-      "text": "Still walking, I see.",
-      "next": "disguised-questions"
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "Seen anything unusual round the station lately?",
           "next": "disguised-anything-unusual"
-        },
-        {
-          "text": "That's a nice jacket. Whose is it?",
-          "next": "disguised-jacket",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "flag": "boss-jacket-asked"
-            },
-            {
-              "not": {
-                "flag": "boss-jacket"
-              }
-            },
-            {
-              "flag": "boss-jacket-asked"
-            },
-            {
-              "not": {
-                "flag": "boss-jacket"
-              }
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -171,7 +131,7 @@
       "id": "cleared-greeting",
       "type": "line",
       "speaker": "bruce-sproutsteen",
-      "text": "Born to run, kid \u2014 and now you get to stay! Go tear the roof off that basement.",
+      "text": "Born to run, kid — and now you get to stay! Go tear the roof off that basement.",
       "next": "cleared-questions"
     },
     {
@@ -182,44 +142,12 @@
       "next": "cleared-questions"
     },
     {
-      "id": "cleared-jacket",
-      "type": "line",
-      "speaker": "bruce-sproutsteen",
-      "text": "Still walking, I see.",
-      "next": "cleared-questions"
-    },
-    {
       "id": "cleared-questions",
       "type": "choice",
       "options": [
         {
           "text": "Thanks, Bruce!",
           "next": "cleared-thanks"
-        },
-        {
-          "text": "That's a nice jacket. Whose is it?",
-          "next": "cleared-jacket",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "flag": "boss-jacket-asked"
-            },
-            {
-              "not": {
-                "flag": "boss-jacket"
-              }
-            },
-            {
-              "flag": "boss-jacket-asked"
-            },
-            {
-              "not": {
-                "flag": "boss-jacket"
-              }
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",

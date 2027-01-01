@@ -17,6 +17,7 @@
               }
             }
           ],
+          "once": true,
           "next": "council-or-room"
         },
         {
@@ -88,7 +89,7 @@
         },
         {
           "text": "I need a room. I'm going to be a famous musician.",
-          "next": "charge-you-eighty"
+          "next": "greatest-of-all-time"
         }
       ]
     },
@@ -100,25 +101,11 @@
       "next": "start"
     },
     {
-      "id": "charge-you-eighty",
+      "id": "greatest-of-all-time",
       "type": "line",
       "speaker": "landlord",
-      "text": "Lovely. Call me when you're famous and I'll charge you eighty.",
-      "next": "reply-how-much-or-unfair"
-    },
-    {
-      "id": "reply-how-much-or-unfair",
-      "type": "choice",
-      "options": [
-        {
-          "text": "How much is it now?",
-          "next": "if-hired"
-        },
-        {
-          "text": "That seems unfair.",
-          "next": "supply-and-demand"
-        }
-      ]
+      "text": "Lovely. I'm sure you'll be the greatest of all time.",
+      "next": "start"
     },
     {
       "id": "supply-and-demand",
@@ -138,10 +125,6 @@
       "id": "ask-last-tenant-or-rent",
       "type": "choice",
       "options": [
-        {
-          "text": "Why did the last tenant leave?",
-          "next": "last-tenant-moved-on"
-        },
         {
           "text": "Can I rent one?",
           "next": "if-hired"
@@ -191,8 +174,8 @@
       "id": "needs-steady-job",
       "type": "line",
       "speaker": "landlord",
-      "text": "Fifty a week, and proof of a steady job. I love artists, kid, I just love getting paid more.",
-      "next": "add-goal-get-job"
+      "text": "Fifty a week, and proof of a steady job.",
+      "next": "needs-steady-job-line-2"
     },
     {
       "id": "add-goal-get-job",
@@ -342,7 +325,7 @@
       "type": "choice",
       "options": [
         {
-          "text": "Alright, tick it.",
+          "text": "Alright, I consent.",
           "next": "stares-at-paws"
         },
         {
@@ -497,6 +480,20 @@
       "speaker": "landlord",
       "text": "All signed and sealed, kid. Rent's due Fridays, and don't touch the boiler.",
       "next": "start"
+    },
+    {
+      "id": "needs-steady-job-line",
+      "type": "line",
+      "speaker": "landlord",
+      "text": " I love artists, kid, I just love getting paid more.",
+      "next": "add-goal-get-job"
+    },
+    {
+      "id": "needs-steady-job-line-2",
+      "type": "line",
+      "speaker": "player",
+      "text": "I'm an artist!",
+      "next": "needs-steady-job-line"
     }
   ]
 }

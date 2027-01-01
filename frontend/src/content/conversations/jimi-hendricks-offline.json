@@ -134,7 +134,7 @@
       "id": "guitar-pawned-switch-to-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
-      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
+      "text": "Smart call, kid—I'll hold down the bass till my red baby comes home.",
       "next": "guitar-pawned-switch-to-bass-result"
     },
     {
@@ -162,7 +162,6 @@
         },
         {
           "text": "Join my band on bass?",
-          "next": "guitar-pawned-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -197,11 +196,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "guitar-pawned-join-on-bass"
         },
         {
           "text": "Join my band and sing?",
-          "next": "guitar-pawned-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -247,11 +246,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "guitar-pawned-join-to-sing"
         },
         {
           "text": "Could you switch to bass?",
-          "next": "guitar-pawned-switch-to-bass",
           "when": [
             {
               "act": "2"
@@ -268,21 +267,9 @@
               "not": {
                 "bandHas": "bass"
               }
-            },
-            {
-              "inBand": "jimi-hendricks"
-            },
-            {
-              "not": {
-                "flag": "jimi-plays-lead"
-              }
-            },
-            {
-              "not": {
-                "bandHas": "bass"
-              }
             }
-          ]
+          ],
+          "next": "guitar-pawned-switch-to-bass"
         },
         {
           "text": "I'll leave you to it.",
@@ -355,24 +342,6 @@
       "next": "plays-lead-questions"
     },
     {
-      "id": "plays-lead-switch-to-bass",
-      "type": "line",
-      "speaker": "jimi-hendricks",
-      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
-      "next": "plays-lead-switch-to-bass-result"
-    },
-    {
-      "id": "plays-lead-switch-to-bass-result",
-      "type": "action",
-      "effects": [
-        {
-          "join": "jimi-hendricks",
-          "as": "bass"
-        }
-      ],
-      "next": "plays-lead-questions"
-    },
-    {
       "id": "plays-lead-questions",
       "type": "choice",
       "options": [
@@ -382,7 +351,6 @@
         },
         {
           "text": "Join my band on bass?",
-          "next": "plays-lead-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -417,11 +385,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "plays-lead-join-on-bass"
         },
         {
           "text": "Join my band and sing?",
-          "next": "plays-lead-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -467,42 +435,8 @@
                 }
               ]
             }
-          ]
-        },
-        {
-          "text": "Could you switch to bass?",
-          "next": "plays-lead-switch-to-bass",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "jimi-hendricks"
-            },
-            {
-              "not": {
-                "flag": "jimi-plays-lead"
-              }
-            },
-            {
-              "not": {
-                "bandHas": "bass"
-              }
-            },
-            {
-              "inBand": "jimi-hendricks"
-            },
-            {
-              "not": {
-                "flag": "jimi-plays-lead"
-              }
-            },
-            {
-              "not": {
-                "bandHas": "bass"
-              }
-            }
-          ]
+          ],
+          "next": "plays-lead-join-to-sing"
         },
         {
           "text": "I'll leave you to it.",
@@ -525,204 +459,12 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-join-on-bass",
-      "type": "line",
-      "speaker": "jimi-hendricks",
-      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "disguised-join-on-bass-result"
-    },
-    {
-      "id": "disguised-join-on-bass-result",
-      "type": "action",
-      "effects": [
-        {
-          "join": "jimi-hendricks",
-          "as": "bass"
-        },
-        {
-          "changeStat": "musicians",
-          "by": 1
-        },
-        {
-          "endDay": true
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-join-to-sing",
-      "type": "line",
-      "speaker": "jimi-hendricks",
-      "text": "Are you eggsperienced? You are now. I'm in, kid, till my real guitar comes home.",
-      "next": "disguised-join-to-sing-result"
-    },
-    {
-      "id": "disguised-join-to-sing-result",
-      "type": "action",
-      "effects": [
-        {
-          "join": "jimi-hendricks",
-          "as": "vocals"
-        },
-        {
-          "changeStat": "musicians",
-          "by": 1
-        },
-        {
-          "endDay": true
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-switch-to-bass",
-      "type": "line",
-      "speaker": "jimi-hendricks",
-      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
-      "next": "disguised-switch-to-bass-result"
-    },
-    {
-      "id": "disguised-switch-to-bass-result",
-      "type": "action",
-      "effects": [
-        {
-          "join": "jimi-hendricks",
-          "as": "bass"
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's your take on Bark Anthony's new songs?",
           "next": "disguised-bark-songs"
-        },
-        {
-          "text": "Join my band on bass?",
-          "next": "disguised-join-on-bass",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "stat": "score",
-              "atLeast": 150
-            },
-            {
-              "not": {
-                "inBand": "jimi-hendricks"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-jimi-hendricks"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-jimi-hendricks"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Join my band and sing?",
-          "next": "disguised-join-to-sing",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "any": [
-                {
-                  "flag": "jimi-terms-heard"
-                },
-                {
-                  "stat": "score",
-                  "atLeast": 150
-                }
-              ]
-            },
-            {
-              "stat": "score",
-              "atLeast": 150
-            },
-            {
-              "not": {
-                "inBand": "jimi-hendricks"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-jimi-hendricks"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-jimi-hendricks"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Could you switch to bass?",
-          "next": "disguised-switch-to-bass",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "jimi-hendricks"
-            },
-            {
-              "not": {
-                "flag": "jimi-plays-lead"
-              }
-            },
-            {
-              "not": {
-                "bandHas": "bass"
-              }
-            },
-            {
-              "inBand": "jimi-hendricks"
-            },
-            {
-              "not": {
-                "flag": "jimi-plays-lead"
-              }
-            },
-            {
-              "not": {
-                "bandHas": "bass"
-              }
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -798,7 +540,7 @@
       "id": "cleared-switch-to-bass",
       "type": "line",
       "speaker": "jimi-hendricks",
-      "text": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home.",
+      "text": "Smart call, kid—I'll hold down the bass till my red baby comes home.",
       "next": "cleared-switch-to-bass-result"
     },
     {
@@ -822,7 +564,6 @@
         },
         {
           "text": "Join my band on bass?",
-          "next": "cleared-join-on-bass",
           "when": [
             {
               "act": "2"
@@ -857,11 +598,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-on-bass"
         },
         {
           "text": "Join my band and sing?",
-          "next": "cleared-join-to-sing",
           "when": [
             {
               "act": "2"
@@ -907,11 +648,11 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-to-sing"
         },
         {
           "text": "Could you switch to bass?",
-          "next": "cleared-switch-to-bass",
           "when": [
             {
               "act": "2"
@@ -928,21 +669,9 @@
               "not": {
                 "bandHas": "bass"
               }
-            },
-            {
-              "inBand": "jimi-hendricks"
-            },
-            {
-              "not": {
-                "flag": "jimi-plays-lead"
-              }
-            },
-            {
-              "not": {
-                "bandHas": "bass"
-              }
             }
-          ]
+          ],
+          "next": "cleared-switch-to-bass"
         },
         {
           "text": "I'll leave you to it.",

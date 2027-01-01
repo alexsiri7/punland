@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { content, conversation, enterPub, startOutsidePub, talkTo } from './play';
+import { content, conversation, enterPub, pickNext, startOutsidePub, talkTo } from './play';
 
 // All character chats run deterministically from written conversation trees/chats:
 // Settings no longer offers a Character AI toggle, and talking never calls /dialogue/turn.
@@ -28,8 +28,8 @@ test('Settings has no Character AI toggle and chats run deterministically withou
   // Offline mode plays the character's conversation tree with numbered choices and a Leave option (no AI calls).
   await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
   await expect(panel.getByRole('button', { name: /Leave/ })).toBeVisible();
-  const firstChoice = panel.locator('.dialogue-options button').first();
-  await firstChoice.click();
+  // A question that comes back to the list: the first one offered may end the chat, as the job offer does.
+  await pickNext(page, 'bartender-offline', 'act1-three-crows');
   await expect(panel.locator('.dialogue-options button').first()).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: '/tmp/punland-offline-chat.png' });
   expect(serverCalls).toBe(0);

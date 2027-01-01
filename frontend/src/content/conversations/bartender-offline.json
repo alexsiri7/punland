@@ -157,687 +157,64 @@
       "id": "milktini-greeting",
       "type": "line",
       "speaker": "bartender",
-      "text": "Milktini's still full. Take your time \u2014 it's not going anywhere.",
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-any-work",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Maybe. Let's see if you're any good. Wire up the amps downstairs, clean the basement bathroom, and cook Gordon something he doesn't throw at the wall.",
-      "next": "milktini-questions"
+      "text": "Milktini's still full. Take your time — it's not going anywhere.",
+      "next": "act1-questions"
     },
     {
       "id": "milktini-order",
       "type": "line",
       "speaker": "bartender",
-      "text": "One house Milktini \u2014 shaken frothy, whisper of vermouth, anchovy on a stick. Put your money away, kid \u2014 I like your face.",
-      "next": "milktini-questions"
+      "text": "One house Milktini — shaken frothy, whisper of vermouth, anchovy on a stick. Put your money away, kid — I like your face.",
+      "next": "milktini-order-fx"
     },
     {
       "id": "milktini-songwriting",
       "type": "line",
       "speaker": "bartender",
       "text": "Try asking around in the coop or in the music shop?",
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "milktini-questions"
+      "next": "act1-questions"
     },
     {
       "id": "milktini-ingredients",
       "type": "line",
       "speaker": "bartender",
       "text": "Cream, dry vermouth, and one anchovy for courage.",
-      "next": "milktini-questions"
+      "next": "act1-questions"
     },
     {
       "id": "milktini-another",
       "type": "line",
       "speaker": "bartender",
       "text": "There's a full one in your paw. Finish that before I start running a dairy.",
-      "next": "milktini-questions"
+      "next": "act1-questions"
     },
     {
       "id": "milktini-many-cats",
       "type": "line",
       "speaker": "bartender",
       "text": "Plenty. Usually they show up with a broken instrument and leave with a tab.",
-      "next": "milktini-questions"
+      "next": "act1-questions"
     },
     {
       "id": "milktini-busy-night",
       "type": "line",
       "speaker": "bartender",
       "text": "Loud. The birds complain, the kitchen shouts, and I polish the same three glasses until someone buys a round.",
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "milktini-guitar-string-result"
-    },
-    {
-      "id": "milktini-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "milktini-who-is-citizen-result"
-    },
-    {
-      "id": "milktini-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "milktini-chores-done-result"
-    },
-    {
-      "id": "milktini-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-reach-the-top",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Get yourself a page online, kid. Folk can't follow what they can't find.",
-      "next": "milktini-reach-the-top-result"
-    },
-    {
-      "id": "milktini-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "prime-slot-ideas"
-        },
-        {
-          "set": "band-name-asked",
-          "to": true
-        },
-        {
-          "addGoal": "make-page"
-        },
-        {
-          "startDay": true
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "milktini-all-chores-done-result"
-    },
-    {
-      "id": "milktini-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "milktini-watch-rehearsal-result"
-    },
-    {
-      "id": "milktini-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "milktini-rehearse-here-result"
-    },
-    {
-      "id": "milktini-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-tell-her-home",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
-      "next": "milktini-tell-her-home-result"
-    },
-    {
-      "id": "milktini-tell-her-home-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "told-her-home",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-how-she-got-bar",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
-      "next": "milktini-how-she-got-bar-result"
-    },
-    {
-      "id": "milktini-how-she-got-bar-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "asked-about-her",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "milktini-thank-her-result"
-    },
-    {
-      "id": "milktini-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "milktini-be-with-you-result"
-    },
-    {
-      "id": "milktini-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-memorable-song",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "The ones that know who they're singing to, kid. A whole room, one person at the bar, or just yourself. The rest I've forgotten by closing.",
-      "next": "milktini-memorable-song-result"
-    },
-    {
-      "id": "milktini-memorable-song-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "song-listener"
-        }
-      ],
-      "next": "milktini-questions"
-    },
-    {
-      "id": "milktini-questions",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Is there any work going here?",
-          "next": "milktini-any-work"
-        },
-        {
-          "text": "Could I get a Milktini?",
-          "next": "milktini-order"
-        },
-        {
-          "text": "Does anyone in Punland teach songwriting?",
-          "next": "milktini-songwriting"
-        },
-        {
-          "text": "Are you a long-standing citizen?",
-          "next": "milktini-citizen",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "shown": "get-approval"
-            },
-            {
-              "not": {
-                "goal": "get-approval"
-              }
-            }
-          ]
-        },
-        {
-          "text": "What's actually in a Milktini?",
-          "next": "milktini-ingredients"
-        },
-        {
-          "text": "Can I have another Milktini?",
-          "next": "milktini-another"
-        },
-        {
-          "text": "Do you get many cats in here?",
-          "next": "milktini-many-cats"
-        },
-        {
-          "text": "What's a busy night like in here?",
-          "next": "milktini-busy-night"
-        },
-        {
-          "text": "Where do I get a string for my guitar?",
-          "next": "milktini-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "milktini-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "milktini-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "milktini-reach-the-top",
-          "when": [
-            {
-              "not": {
-                "known": "prime-slot-ideas"
-              }
-            },
-            {
-              "shown": "prime-slot"
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "milktini-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Want to come watch the band rehearse?",
-          "next": "milktini-watch-rehearsal",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my band rehearse downstairs?",
-          "next": "milktini-rehearse-here",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Tell her about Literal Village.",
-          "next": "milktini-tell-her-home",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "told-her-home"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How did you come to run this bar?",
-          "next": "milktini-how-she-got-bar",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "asked-about-her"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "milktini-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "milktini-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
-        },
-        {
-          "text": "What makes a song stay with you?",
-          "next": "milktini-memorable-song",
-          "when": [
-            {
-              "not": {
-                "known": "song-listener"
-              }
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
-            },
-            {
-              "flag": "song-lesson"
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "flag": "band-name-asked"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": null
-        }
-      ]
+      "next": "act1-questions"
     },
     {
       "id": "needs-room-greeting",
       "type": "line",
       "speaker": "bartender",
       "text": "You've got the look of someone who needs a roof and a wage.",
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "needs-room-questions"
+      "next": "act1-questions"
     },
     {
       "id": "needs-room-whos-hiring",
       "type": "line",
       "speaker": "bartender",
-      "text": "You're leaning on it. I'm short a paw tonight \u2014 if you can handle the basement and survive Gordon.",
-      "next": "needs-room-whos-hiring-result"
+      "text": "I'm short a paw tonight — you could work here. If you can handle the job.",
+      "next": "needs-room-whos-hiring-line-4"
     },
     {
       "id": "needs-room-whos-hiring-result",
@@ -845,620 +222,19 @@
       "effects": [
         {
           "addGoal": "do-chores"
+        },
+        {
+          "closeChat": true
         }
       ],
-      "next": "needs-room-questions"
+      "next": "act1-questions"
     },
     {
       "id": "needs-room-who-lets-rooms",
       "type": "line",
       "speaker": "bartender",
-      "text": "Not my line. Ask around the Co-op \u2014 though landlords here won't hand over a key until you've got a wage.",
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-polishing-glass",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Looks busy. Lets me listen in without anyone noticing.",
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-three-crows",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "They run the stage downstairs. Three birds, three opinions, none of them cheap.",
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "needs-room-guitar-string-result"
-    },
-    {
-      "id": "needs-room-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "needs-room-who-is-citizen-result"
-    },
-    {
-      "id": "needs-room-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "needs-room-chores-done-result"
-    },
-    {
-      "id": "needs-room-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-reach-the-top",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Get yourself a page online, kid. Folk can't follow what they can't find.",
-      "next": "needs-room-reach-the-top-result"
-    },
-    {
-      "id": "needs-room-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "prime-slot-ideas"
-        },
-        {
-          "set": "band-name-asked",
-          "to": true
-        },
-        {
-          "addGoal": "make-page"
-        },
-        {
-          "startDay": true
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "needs-room-all-chores-done-result"
-    },
-    {
-      "id": "needs-room-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "needs-room-watch-rehearsal-result"
-    },
-    {
-      "id": "needs-room-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "needs-room-rehearse-here-result"
-    },
-    {
-      "id": "needs-room-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-tell-her-home",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
-      "next": "needs-room-tell-her-home-result"
-    },
-    {
-      "id": "needs-room-tell-her-home-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "told-her-home",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-how-she-got-bar",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
-      "next": "needs-room-how-she-got-bar-result"
-    },
-    {
-      "id": "needs-room-how-she-got-bar-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "asked-about-her",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "needs-room-thank-her-result"
-    },
-    {
-      "id": "needs-room-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "needs-room-be-with-you-result"
-    },
-    {
-      "id": "needs-room-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-memorable-song",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "The ones that know who they're singing to, kid. A whole room, one person at the bar, or just yourself. The rest I've forgotten by closing.",
-      "next": "needs-room-memorable-song-result"
-    },
-    {
-      "id": "needs-room-memorable-song-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "song-listener"
-        }
-      ],
-      "next": "needs-room-questions"
-    },
-    {
-      "id": "needs-room-questions",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Are you a long-standing citizen?",
-          "next": "needs-room-citizen",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "shown": "get-approval"
-            },
-            {
-              "not": {
-                "goal": "get-approval"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Do you know anywhere that's hiring?",
-          "next": "needs-room-whos-hiring"
-        },
-        {
-          "text": "Do you know who lets rooms around here?",
-          "next": "needs-room-who-lets-rooms"
-        },
-        {
-          "text": "Why are you polishing a glass that's already clean?",
-          "next": "needs-room-polishing-glass"
-        },
-        {
-          "text": "What's the deal with those three crows?",
-          "next": "needs-room-three-crows"
-        },
-        {
-          "text": "Where do I get a string for my guitar?",
-          "next": "needs-room-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "needs-room-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "needs-room-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "needs-room-reach-the-top",
-          "when": [
-            {
-              "not": {
-                "known": "prime-slot-ideas"
-              }
-            },
-            {
-              "shown": "prime-slot"
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "needs-room-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Want to come watch the band rehearse?",
-          "next": "needs-room-watch-rehearsal",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my band rehearse downstairs?",
-          "next": "needs-room-rehearse-here",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Tell her about Literal Village.",
-          "next": "needs-room-tell-her-home",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "told-her-home"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How did you come to run this bar?",
-          "next": "needs-room-how-she-got-bar",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "asked-about-her"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "needs-room-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "needs-room-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
-        },
-        {
-          "text": "What makes a song stay with you?",
-          "next": "needs-room-memorable-song",
-          "when": [
-            {
-              "not": {
-                "known": "song-listener"
-              }
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
-            },
-            {
-              "flag": "song-lesson"
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "flag": "band-name-asked"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": null
-        }
-      ]
+      "text": "I wouldn't know, I stay in the flat over the pub. Ask around the Co-op?",
+      "next": "act1-questions"
     },
     {
       "id": "act1-greeting",
@@ -1478,14 +254,14 @@
       "id": "act1-three-crows",
       "type": "line",
       "speaker": "bartender",
-      "text": "They run the stage downstairs. I haven't figured out their pecking order yet.",
+      "text": "They own the pub. They're nice, not too strict. I haven't figured out their pecking order yet.",
       "next": "act1-questions"
     },
     {
       "id": "act1-polishing-glass",
       "type": "line",
       "speaker": "bartender",
-      "text": "Looks busy. Lets me listen in without anyone noticing.",
+      "text": "I need to keep my hands busy. Otherwise I claw the rug.",
       "next": "act1-questions"
     },
     {
@@ -1510,27 +286,10 @@
       "next": "act1-questions"
     },
     {
-      "id": "act1-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "act1-who-is-citizen-result"
-    },
-    {
-      "id": "act1-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
       "id": "act1-chores-done",
       "type": "line",
       "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
+      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired — you start behind the bar tomorrow night.",
       "next": "act1-chores-done-result"
     },
     {
@@ -1546,176 +305,6 @@
         {
           "set": "kitchen-job",
           "to": true
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-reach-the-top",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Get yourself a page online, kid. Folk can't follow what they can't find.",
-      "next": "act1-reach-the-top-result"
-    },
-    {
-      "id": "act1-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "prime-slot-ideas"
-        },
-        {
-          "set": "band-name-asked",
-          "to": true
-        },
-        {
-          "addGoal": "make-page"
-        },
-        {
-          "startDay": true
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "act1-all-chores-done-result"
-    },
-    {
-      "id": "act1-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "act1-watch-rehearsal-result"
-    },
-    {
-      "id": "act1-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "act1-rehearse-here-result"
-    },
-    {
-      "id": "act1-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-tell-her-home",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
-      "next": "act1-tell-her-home-result"
-    },
-    {
-      "id": "act1-tell-her-home-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "told-her-home",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-how-she-got-bar",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
-      "next": "act1-how-she-got-bar-result"
-    },
-    {
-      "id": "act1-how-she-got-bar-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "asked-about-her",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "act1-questions"
-    },
-    {
-      "id": "act1-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "act1-thank-her-result"
-    },
-    {
-      "id": "act1-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
         }
       ],
       "next": "act1-questions"
@@ -1763,8 +352,66 @@
       "type": "choice",
       "options": [
         {
+          "text": "Do you know anywhere that's hiring?",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "shown": "do-chores"
+              }
+            },
+            {
+              "not": {
+                "goal": "hired"
+              }
+            }
+          ],
+          "next": "needs-room-whos-hiring"
+        },
+        {
+          "text": "Do you know who lets rooms around here?",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-address"
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "once": true,
+          "next": "needs-room-who-lets-rooms"
+        },
+        {
+          "text": "The chores are done. Do I get the job?",
+          "when": [
+            {
+              "not": {
+                "known": "job-hired"
+              }
+            },
+            {
+              "act": "1"
+            },
+            {
+              "goal": "do-chores"
+            },
+            {
+              "not": {
+                "goal": "hired"
+              }
+            }
+          ],
+          "next": "act1-chores-done"
+        },
+        {
           "text": "Are you a long-standing citizen?",
-          "next": "act1-citizen",
           "when": [
             {
               "act": "1"
@@ -1777,19 +424,12 @@
                 "goal": "get-approval"
               }
             }
-          ]
-        },
-        {
-          "text": "What's the deal with those three crows?",
-          "next": "act1-three-crows"
-        },
-        {
-          "text": "Why are you polishing a glass that's already clean?",
-          "next": "act1-polishing-glass"
+          ],
+          "once": true,
+          "next": "act1-citizen"
         },
         {
           "text": "Where do I get a string for my guitar?",
-          "next": "act1-guitar-string",
           "when": [
             {
               "not": {
@@ -1810,211 +450,105 @@
                 "has": "mane-string"
               }
             }
-          ]
+          ],
+          "next": "act1-guitar-string"
         },
         {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "act1-who-is-citizen",
+          "text": "Does anyone in Punland teach songwriting?",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "once": true,
+          "next": "milktini-songwriting"
+        },
+        {
+          "text": "What makes a song stay with you?",
           "when": [
             {
               "not": {
-                "known": "meet-mayor"
+                "known": "song-listener"
               }
             },
             {
               "act": "1"
             },
             {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
+              "flag": "song-lesson"
             }
-          ]
+          ],
+          "next": "act1-memorable-song"
         },
         {
-          "text": "The chores are done. Do I get the job?",
-          "next": "act1-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "act1-reach-the-top",
-          "when": [
-            {
-              "not": {
-                "known": "prime-slot-ideas"
-              }
-            },
-            {
-              "shown": "prime-slot"
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "act1-all-chores-done",
+          "text": "Could I get a Milktini?",
           "when": [
             {
               "act": "1"
             },
             {
-              "goal": "do-chores"
-            },
-            {
               "not": {
-                "goal": "hired"
+                "has": "glass-of-milk"
               }
             }
-          ]
+          ],
+          "next": "milktini-order"
         },
         {
-          "text": "Want to come watch the band rehearse?",
-          "next": "act1-watch-rehearsal",
+          "text": "What's actually in a Milktini?",
           "when": [
             {
-              "act": "2"
+              "act": "1"
             },
             {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
+              "has": "glass-of-milk"
             }
-          ]
+          ],
+          "once": true,
+          "next": "milktini-ingredients"
         },
         {
-          "text": "Could my band rehearse downstairs?",
-          "next": "act1-rehearse-here",
+          "text": "What's the deal with those three crows?",
           "when": [
             {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
+              "act": "1"
             }
-          ]
+          ],
+          "once": true,
+          "next": "act1-three-crows"
         },
         {
-          "text": "Tell her about Literal Village.",
-          "next": "act1-tell-her-home",
+          "text": "Why are you polishing a glass that's already clean?",
           "when": [
             {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "told-her-home"
-              }
+              "act": "1"
             }
-          ]
+          ],
+          "once": true,
+          "next": "act1-polishing-glass"
         },
         {
-          "text": "How did you come to run this bar?",
-          "next": "act1-how-she-got-bar",
+          "text": "Do you get many cats in here?",
           "when": [
             {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "asked-about-her"
-              }
+              "act": "1"
             }
-          ]
+          ],
+          "once": true,
+          "next": "milktini-many-cats"
         },
         {
-          "text": "Thank you for sticking by me.",
-          "next": "act1-thank-her",
+          "text": "What's a busy night like in here?",
           "when": [
             {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
+              "act": "1"
             }
-          ]
+          ],
+          "once": true,
+          "next": "milktini-busy-night"
         },
         {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "act1-be-with-you",
+          "text": "I want to be with you — what's your name?",
           "when": [
             {
               "act": "4"
@@ -2028,41 +562,25 @@
                 "flag": "encore-together"
               }
             }
-          ]
+          ],
+          "next": "act1-be-with-you"
         },
         {
-          "text": "What makes a song stay with you?",
-          "next": "act1-memorable-song",
+          "text": "Where do you keep the clean plates?",
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "flag": "gordon-demanded-plate"
+            },
+            {
               "not": {
-                "known": "song-listener"
+                "goal": "cook-for-chef"
               }
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
-            },
-            {
-              "flag": "song-lesson"
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "flag": "band-name-asked"
-                }
-              ]
             }
-          ]
+          ],
+          "next": "act1-questions-reply"
         },
         {
           "text": "I'll leave you to it.",
@@ -2082,68 +600,6 @@
       "type": "line",
       "speaker": "bartender",
       "text": "You held the room, kid. Even Edgar forgot to scowl for thirty seconds.",
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "closing-guitar-string-result"
-    },
-    {
-      "id": "closing-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "closing-who-is-citizen-result"
-    },
-    {
-      "id": "closing-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "closing-chores-done-result"
-    },
-    {
-      "id": "closing-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
       "next": "closing-questions"
     },
     {
@@ -2174,170 +630,6 @@
       "next": "closing-questions"
     },
     {
-      "id": "closing-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "closing-all-chores-done-result"
-    },
-    {
-      "id": "closing-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "closing-watch-rehearsal-result"
-    },
-    {
-      "id": "closing-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "closing-rehearse-here-result"
-    },
-    {
-      "id": "closing-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-tell-her-home",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
-      "next": "closing-tell-her-home-result"
-    },
-    {
-      "id": "closing-tell-her-home-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "told-her-home",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-how-she-got-bar",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
-      "next": "closing-how-she-got-bar-result"
-    },
-    {
-      "id": "closing-how-she-got-bar-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "asked-about-her",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "closing-thank-her-result"
-    },
-    {
-      "id": "closing-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
-      "id": "closing-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "closing-be-with-you-result"
-    },
-    {
-      "id": "closing-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "closing-questions"
-    },
-    {
       "id": "closing-memorable-song",
       "type": "line",
       "speaker": "bartender",
@@ -2363,77 +655,7 @@
           "next": "closing-how-was-show"
         },
         {
-          "text": "Where do I get a string for my guitar?",
-          "next": "closing-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "closing-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "closing-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
           "text": "How do I get my band to the top?",
-          "next": "closing-reach-the-top",
           "when": [
             {
               "not": {
@@ -2448,166 +670,11 @@
                 "goal": "prime-slot"
               }
             }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "closing-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Want to come watch the band rehearse?",
-          "next": "closing-watch-rehearsal",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my band rehearse downstairs?",
-          "next": "closing-rehearse-here",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Tell her about Literal Village.",
-          "next": "closing-tell-her-home",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "told-her-home"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How did you come to run this bar?",
-          "next": "closing-how-she-got-bar",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "asked-about-her"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "closing-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "closing-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
+          ],
+          "next": "closing-reach-the-top"
         },
         {
           "text": "What makes a song stay with you?",
-          "next": "closing-memorable-song",
           "when": [
             {
               "not": {
@@ -2637,7 +704,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "closing-memorable-song"
         },
         {
           "text": "I'll leave you to it.",
@@ -2656,69 +724,7 @@
       "id": "after-close-after-page",
       "type": "line",
       "speaker": "bartender",
-      "text": "I pour drinks, kid, I don't run bands. Get your page up first \u2014 somebody online will know the rest.",
-      "next": "after-close-questions"
-    },
-    {
-      "id": "after-close-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "after-close-guitar-string-result"
-    },
-    {
-      "id": "after-close-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "after-close-questions"
-    },
-    {
-      "id": "after-close-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "after-close-who-is-citizen-result"
-    },
-    {
-      "id": "after-close-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "after-close-questions"
-    },
-    {
-      "id": "after-close-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "after-close-chores-done-result"
-    },
-    {
-      "id": "after-close-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
+      "text": "I pour drinks, kid, I don't run bands. Get your page up first — somebody online will know the rest.",
       "next": "after-close-questions"
     },
     {
@@ -2744,27 +750,6 @@
         },
         {
           "startDay": true
-        }
-      ],
-      "next": "after-close-questions"
-    },
-    {
-      "id": "after-close-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "after-close-all-chores-done-result"
-    },
-    {
-      "id": "after-close-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
         }
       ],
       "next": "after-close-questions"
@@ -2799,7 +784,7 @@
       "id": "after-close-rehearse-here",
       "type": "line",
       "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
+      "text": "Alright, kid—just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
       "next": "after-close-rehearse-here-result"
     },
     {
@@ -2870,49 +855,6 @@
       "next": "after-close-questions"
     },
     {
-      "id": "after-close-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "after-close-thank-her-result"
-    },
-    {
-      "id": "after-close-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "after-close-questions"
-    },
-    {
-      "id": "after-close-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "after-close-be-with-you-result"
-    },
-    {
-      "id": "after-close-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "after-close-questions"
-    },
-    {
       "id": "after-close-memorable-song",
       "type": "line",
       "speaker": "bartender",
@@ -2935,85 +877,15 @@
       "options": [
         {
           "text": "What comes after setting up a page online?",
-          "next": "after-close-after-page",
           "when": [
             {
               "flag": "band-name-asked"
             }
-          ]
-        },
-        {
-          "text": "Where do I get a string for my guitar?",
-          "next": "after-close-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "after-close-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "after-close-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
+          ],
+          "next": "after-close-after-page"
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "after-close-reach-the-top",
           "when": [
             {
               "not": {
@@ -3028,28 +900,11 @@
                 "goal": "prime-slot"
               }
             }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "after-close-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
+          ],
+          "next": "after-close-reach-the-top"
         },
         {
           "text": "Want to come watch the band rehearse?",
-          "next": "after-close-watch-rehearsal",
           "when": [
             {
               "act": "2"
@@ -3075,11 +930,11 @@
                 "flag": "prime-slot-booked"
               }
             }
-          ]
+          ],
+          "next": "after-close-watch-rehearsal"
         },
         {
           "text": "Could my band rehearse downstairs?",
-          "next": "after-close-rehearse-here",
           "when": [
             {
               "act": "2"
@@ -3109,11 +964,11 @@
                 "flag": "prime-slot-booked"
               }
             }
-          ]
+          ],
+          "next": "after-close-rehearse-here"
         },
         {
           "text": "Tell her about Literal Village.",
-          "next": "after-close-tell-her-home",
           "when": [
             {
               "act": "2"
@@ -3126,11 +981,11 @@
                 "flag": "told-her-home"
               }
             }
-          ]
+          ],
+          "next": "after-close-tell-her-home"
         },
         {
           "text": "How did you come to run this bar?",
-          "next": "after-close-how-she-got-bar",
           "when": [
             {
               "act": "2"
@@ -3143,51 +998,11 @@
                 "flag": "asked-about-her"
               }
             }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "after-close-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "after-close-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
+          ],
+          "next": "after-close-how-she-got-bar"
         },
         {
           "text": "What makes a song stay with you?",
-          "next": "after-close-memorable-song",
           "when": [
             {
               "not": {
@@ -3217,7 +1032,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "after-close-memorable-song"
         },
         {
           "text": "I'll leave you to it.",
@@ -3229,7 +1045,7 @@
       "id": "climbing-greeting",
       "type": "line",
       "speaker": "bartender",
-      "text": "Back behind the bar, star? Keep climbing that chart \u2014 the prime slot downstairs is waiting.",
+      "text": "Back behind the bar, star? Keep climbing that chart — the prime slot downstairs is waiting.",
       "next": "climbing-questions"
     },
     {
@@ -3244,68 +1060,6 @@
       "type": "line",
       "speaker": "bartender",
       "text": "Talk to everyone, kid. Half the best players in Punland are hiding in plain sight with an empty glass.",
-      "next": "climbing-questions"
-    },
-    {
-      "id": "climbing-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "climbing-guitar-string-result"
-    },
-    {
-      "id": "climbing-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "climbing-questions"
-    },
-    {
-      "id": "climbing-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "climbing-who-is-citizen-result"
-    },
-    {
-      "id": "climbing-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "climbing-questions"
-    },
-    {
-      "id": "climbing-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "climbing-chores-done-result"
-    },
-    {
-      "id": "climbing-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
       "next": "climbing-questions"
     },
     {
@@ -3331,27 +1085,6 @@
         },
         {
           "startDay": true
-        }
-      ],
-      "next": "climbing-questions"
-    },
-    {
-      "id": "climbing-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "climbing-all-chores-done-result"
-    },
-    {
-      "id": "climbing-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
         }
       ],
       "next": "climbing-questions"
@@ -3386,7 +1119,7 @@
       "id": "climbing-rehearse-here",
       "type": "line",
       "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
+      "text": "Alright, kid—just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
       "next": "climbing-rehearse-here-result"
     },
     {
@@ -3457,49 +1190,6 @@
       "next": "climbing-questions"
     },
     {
-      "id": "climbing-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "climbing-thank-her-result"
-    },
-    {
-      "id": "climbing-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "climbing-questions"
-    },
-    {
-      "id": "climbing-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "climbing-be-with-you-result"
-    },
-    {
-      "id": "climbing-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "climbing-questions"
-    },
-    {
       "id": "climbing-memorable-song",
       "type": "line",
       "speaker": "bartender",
@@ -3529,77 +1219,7 @@
           "next": "climbing-musician-advice"
         },
         {
-          "text": "Where do I get a string for my guitar?",
-          "next": "climbing-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "climbing-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "climbing-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
           "text": "How do I get my band to the top?",
-          "next": "climbing-reach-the-top",
           "when": [
             {
               "not": {
@@ -3614,28 +1234,11 @@
                 "goal": "prime-slot"
               }
             }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "climbing-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
+          ],
+          "next": "climbing-reach-the-top"
         },
         {
           "text": "Want to come watch the band rehearse?",
-          "next": "climbing-watch-rehearsal",
           "when": [
             {
               "act": "2"
@@ -3661,11 +1264,11 @@
                 "flag": "prime-slot-booked"
               }
             }
-          ]
+          ],
+          "next": "climbing-watch-rehearsal"
         },
         {
           "text": "Could my band rehearse downstairs?",
-          "next": "climbing-rehearse-here",
           "when": [
             {
               "act": "2"
@@ -3695,11 +1298,11 @@
                 "flag": "prime-slot-booked"
               }
             }
-          ]
+          ],
+          "next": "climbing-rehearse-here"
         },
         {
           "text": "Tell her about Literal Village.",
-          "next": "climbing-tell-her-home",
           "when": [
             {
               "act": "2"
@@ -3712,11 +1315,11 @@
                 "flag": "told-her-home"
               }
             }
-          ]
+          ],
+          "next": "climbing-tell-her-home"
         },
         {
           "text": "How did you come to run this bar?",
-          "next": "climbing-how-she-got-bar",
           "when": [
             {
               "act": "2"
@@ -3729,51 +1332,11 @@
                 "flag": "asked-about-her"
               }
             }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "climbing-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "climbing-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
+          ],
+          "next": "climbing-how-she-got-bar"
         },
         {
           "text": "What makes a song stay with you?",
-          "next": "climbing-memorable-song",
           "when": [
             {
               "not": {
@@ -3803,7 +1366,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "climbing-memorable-song"
         },
         {
           "text": "I'll leave you to it.",
@@ -3823,68 +1387,6 @@
       "type": "line",
       "speaker": "bartender",
       "text": "Believe it, kid. Now don't keep the basement waiting.",
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "prime-slot-guitar-string-result"
-    },
-    {
-      "id": "prime-slot-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "prime-slot-who-is-citizen-result"
-    },
-    {
-      "id": "prime-slot-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "prime-slot-chores-done-result"
-    },
-    {
-      "id": "prime-slot-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
       "next": "prime-slot-questions"
     },
     {
@@ -3910,83 +1412,6 @@
         },
         {
           "startDay": true
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "prime-slot-all-chores-done-result"
-    },
-    {
-      "id": "prime-slot-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "prime-slot-watch-rehearsal-result"
-    },
-    {
-      "id": "prime-slot-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "prime-slot-rehearse-here-result"
-    },
-    {
-      "id": "prime-slot-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
         }
       ],
       "next": "prime-slot-questions"
@@ -4036,49 +1461,6 @@
       "next": "prime-slot-questions"
     },
     {
-      "id": "prime-slot-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "prime-slot-thank-her-result"
-    },
-    {
-      "id": "prime-slot-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
-      "id": "prime-slot-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "prime-slot-be-with-you-result"
-    },
-    {
-      "id": "prime-slot-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "prime-slot-questions"
-    },
-    {
       "id": "prime-slot-memorable-song",
       "type": "line",
       "speaker": "bartender",
@@ -4104,77 +1486,7 @@
           "next": "prime-slot-topped-charts"
         },
         {
-          "text": "Where do I get a string for my guitar?",
-          "next": "prime-slot-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "prime-slot-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "prime-slot-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
           "text": "How do I get my band to the top?",
-          "next": "prime-slot-reach-the-top",
           "when": [
             {
               "not": {
@@ -4189,92 +1501,11 @@
                 "goal": "prime-slot"
               }
             }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "prime-slot-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Want to come watch the band rehearse?",
-          "next": "prime-slot-watch-rehearsal",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my band rehearse downstairs?",
-          "next": "prime-slot-rehearse-here",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
+          ],
+          "next": "prime-slot-reach-the-top"
         },
         {
           "text": "Tell her about Literal Village.",
-          "next": "prime-slot-tell-her-home",
           "when": [
             {
               "act": "2"
@@ -4287,11 +1518,11 @@
                 "flag": "told-her-home"
               }
             }
-          ]
+          ],
+          "next": "prime-slot-tell-her-home"
         },
         {
           "text": "How did you come to run this bar?",
-          "next": "prime-slot-how-she-got-bar",
           "when": [
             {
               "act": "2"
@@ -4304,51 +1535,11 @@
                 "flag": "asked-about-her"
               }
             }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "prime-slot-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "prime-slot-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
+          ],
+          "next": "prime-slot-how-she-got-bar"
         },
         {
           "text": "What makes a song stay with you?",
-          "next": "prime-slot-memorable-song",
           "when": [
             {
               "not": {
@@ -4378,7 +1569,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "prime-slot-memorable-song"
         },
         {
           "text": "I'll leave you to it.",
@@ -4390,7 +1582,7 @@
       "id": "disguised-greeting",
       "type": "line",
       "speaker": "bartender",
-      "text": "What can I get you? Keep your voice down \u2014 Bark Anthony's crowd is loud enough for two pubs tonight.",
+      "text": "What can I get you? Keep your voice down — Bark Anthony's crowd is loud enough for two pubs tonight.",
       "next": "disguised-questions"
     },
     {
@@ -4422,68 +1614,6 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "disguised-guitar-string-result"
-    },
-    {
-      "id": "disguised-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "disguised-who-is-citizen-result"
-    },
-    {
-      "id": "disguised-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "disguised-chores-done-result"
-    },
-    {
-      "id": "disguised-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
       "id": "disguised-reach-the-top",
       "type": "line",
       "speaker": "bartender",
@@ -4511,187 +1641,6 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "disguised-all-chores-done-result"
-    },
-    {
-      "id": "disguised-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "disguised-watch-rehearsal-result"
-    },
-    {
-      "id": "disguised-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "disguised-rehearse-here-result"
-    },
-    {
-      "id": "disguised-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-tell-her-home",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
-      "next": "disguised-tell-her-home-result"
-    },
-    {
-      "id": "disguised-tell-her-home-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "told-her-home",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-how-she-got-bar",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
-      "next": "disguised-how-she-got-bar-result"
-    },
-    {
-      "id": "disguised-how-she-got-bar-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "asked-about-her",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-thank-her",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy.",
-      "next": "disguised-thank-her-result"
-    },
-    {
-      "id": "disguised-thank-her-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "thanked-bartender",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "disguised-be-with-you-result"
-    },
-    {
-      "id": "disguised-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-memorable-song",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "The ones that know who they're singing to, kid. A whole room, one person at the bar, or just yourself. The rest I've forgotten by closing.",
-      "next": "disguised-memorable-song-result"
-    },
-    {
-      "id": "disguised-memorable-song-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "song-listener"
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
@@ -4712,77 +1661,7 @@
           "next": "disguised-downstairs"
         },
         {
-          "text": "Where do I get a string for my guitar?",
-          "next": "disguised-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "disguised-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "disguised-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
           "text": "How do I get my band to the top?",
-          "next": "disguised-reach-the-top",
           "when": [
             {
               "not": {
@@ -4797,196 +1676,8 @@
                 "goal": "prime-slot"
               }
             }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "disguised-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Want to come watch the band rehearse?",
-          "next": "disguised-watch-rehearsal",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my band rehearse downstairs?",
-          "next": "disguised-rehearse-here",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Tell her about Literal Village.",
-          "next": "disguised-tell-her-home",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "told-her-home"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How did you come to run this bar?",
-          "next": "disguised-how-she-got-bar",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "asked-about-her"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Thank you for sticking by me.",
-          "next": "disguised-thank-her",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "goal": "clear-name"
-            },
-            {
-              "not": {
-                "goal": "play-prime-slot"
-              }
-            },
-            {
-              "not": {
-                "flag": "thanked-bartender"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "disguised-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
-        },
-        {
-          "text": "What makes a song stay with you?",
-          "next": "disguised-memorable-song",
-          "when": [
-            {
-              "not": {
-                "known": "song-listener"
-              }
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
-            },
-            {
-              "flag": "song-lesson"
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "flag": "band-name-asked"
-                }
-              ]
-            }
-          ]
+          ],
+          "next": "disguised-reach-the-top"
         },
         {
           "text": "I'll leave you to it.",
@@ -5005,69 +1696,7 @@
       "id": "cleared-thanks",
       "type": "line",
       "speaker": "bartender",
-      "text": "Always, kid. Now go play \u2014 I'll be listening from the top of the stairs.",
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-guitar-string",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "cleared-guitar-string-result"
-    },
-    {
-      "id": "cleared-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-who-is-citizen",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
-      "next": "cleared-who-is-citizen-result"
-    },
-    {
-      "id": "cleared-who-is-citizen-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "meet-mayor"
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "cleared-chores-done-result"
-    },
-    {
-      "id": "cleared-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "job-hired"
-        },
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
+      "text": "Always, kid. Now go play — I'll be listening from the top of the stairs.",
       "next": "cleared-questions"
     },
     {
@@ -5098,127 +1727,6 @@
       "next": "cleared-questions"
     },
     {
-      "id": "cleared-all-chores-done",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired \u2014 you start behind the bar tomorrow night.",
-      "next": "cleared-all-chores-done-result"
-    },
-    {
-      "id": "cleared-all-chores-done-result",
-      "type": "action",
-      "effects": [
-        {
-          "reachGoal": "hired"
-        },
-        {
-          "set": "kitchen-job",
-          "to": true
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-watch-rehearsal",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
-      "next": "cleared-watch-rehearsal-result"
-    },
-    {
-      "id": "cleared-watch-rehearsal-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 2
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-rehearse-here",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
-      "next": "cleared-rehearse-here-result"
-    },
-    {
-      "id": "cleared-rehearse-here-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "basement-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-rehearsals",
-          "to": true
-        },
-        {
-          "set": "bartender-advice",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-tell-her-home",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
-      "next": "cleared-tell-her-home-result"
-    },
-    {
-      "id": "cleared-tell-her-home-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "told-her-home",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-how-she-got-bar",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
-      "next": "cleared-how-she-got-bar-result"
-    },
-    {
-      "id": "cleared-how-she-got-bar-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "asked-about-her",
-          "to": true
-        },
-        {
-          "changeStat": "bond",
-          "by": 1
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
       "id": "cleared-thank-her",
       "type": "line",
       "speaker": "bartender",
@@ -5241,44 +1749,6 @@
       "next": "cleared-questions"
     },
     {
-      "id": "cleared-be-with-you",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-      "next": "cleared-be-with-you-result"
-    },
-    {
-      "id": "cleared-be-with-you-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "encore-together",
-          "to": true
-        },
-        {
-          "reachGoal": "get-together"
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
-      "id": "cleared-memorable-song",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "The ones that know who they're singing to, kid. A whole room, one person at the bar, or just yourself. The rest I've forgotten by closing.",
-      "next": "cleared-memorable-song-result"
-    },
-    {
-      "id": "cleared-memorable-song-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "song-listener"
-        }
-      ],
-      "next": "cleared-questions"
-    },
-    {
       "id": "cleared-questions",
       "type": "choice",
       "options": [
@@ -5287,77 +1757,7 @@
           "next": "cleared-thanks"
         },
         {
-          "text": "Where do I get a string for my guitar?",
-          "next": "cleared-guitar-string",
-          "when": [
-            {
-              "not": {
-                "known": "shop-strings"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "fix-guitar"
-            },
-            {
-              "has": "broken-guitar"
-            },
-            {
-              "not": {
-                "has": "mane-string"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Who counts as a long-standing citizen?",
-          "next": "cleared-who-is-citizen",
-          "when": [
-            {
-              "not": {
-                "known": "meet-mayor"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "not": {
-                "flag": "mayor-lead"
-              }
-            }
-          ]
-        },
-        {
-          "text": "The chores are done. Do I get the job?",
-          "next": "cleared-chores-done",
-          "when": [
-            {
-              "not": {
-                "known": "job-hired"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
           "text": "How do I get my band to the top?",
-          "next": "cleared-reach-the-top",
           "when": [
             {
               "not": {
@@ -5372,126 +1772,11 @@
                 "goal": "prime-slot"
               }
             }
-          ]
-        },
-        {
-          "text": "All the chores are done. Do I get the job?",
-          "next": "cleared-all-chores-done",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "goal": "do-chores"
-            },
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Want to come watch the band rehearse?",
-          "next": "cleared-watch-rehearsal",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "not": {
-                "flag": "bartender-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my band rehearse downstairs?",
-          "next": "cleared-rehearse-here",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "flag": "band-name-asked"
-            },
-            {
-              "bandSize": {
-                "atLeast": 1
-              }
-            },
-            {
-              "stat": "bond",
-              "atLeast": 2
-            },
-            {
-              "not": {
-                "flag": "basement-rehearsals"
-              }
-            },
-            {
-              "not": {
-                "flag": "prime-slot-booked"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Tell her about Literal Village.",
-          "next": "cleared-tell-her-home",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "told-her-home"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How did you come to run this bar?",
-          "next": "cleared-how-she-got-bar",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "help-close"
-            },
-            {
-              "not": {
-                "flag": "asked-about-her"
-              }
-            }
-          ]
+          ],
+          "next": "cleared-reach-the-top"
         },
         {
           "text": "Thank you for sticking by me.",
-          "next": "cleared-thank-her",
           "when": [
             {
               "act": "3"
@@ -5509,65 +1794,108 @@
                 "flag": "thanked-bartender"
               }
             }
-          ]
-        },
-        {
-          "text": "I want to be with you \u2014 what's your name?",
-          "next": "cleared-be-with-you",
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "stat": "bond",
-              "atLeast": 4
-            },
-            {
-              "not": {
-                "flag": "encore-together"
-              }
-            }
-          ]
-        },
-        {
-          "text": "What makes a song stay with you?",
-          "next": "cleared-memorable-song",
-          "when": [
-            {
-              "not": {
-                "known": "song-listener"
-              }
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
-            },
-            {
-              "flag": "song-lesson"
-            },
-            {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "flag": "band-name-asked"
-                }
-              ]
-            }
-          ]
+          ],
+          "next": "cleared-thank-her"
         },
         {
           "text": "I'll leave you to it.",
           "next": null
         }
       ]
+    },
+    {
+      "id": "needs-room-whos-hiring-line",
+      "type": "line",
+      "speaker": "bartender",
+      "text": "Then you get the job - If you can handle the basement and survive Gordon.",
+      "next": "needs-room-whos-hiring-result"
+    },
+    {
+      "id": "needs-room-whos-hiring-line-2",
+      "type": "line",
+      "speaker": "player",
+      "text": "Yes, I can do that! Then I get the job?",
+      "next": "needs-room-whos-hiring-line"
+    },
+    {
+      "id": "needs-room-whos-hiring-line-3",
+      "type": "line",
+      "speaker": "bartender",
+      "text": "We have the music show tonight, can you handle connecting the amps? And cleaning the toilet downstairs? And... help the chef in the kitchen. He'll tell you what to do.",
+      "next": "needs-room-whos-hiring-line-2"
+    },
+    {
+      "id": "needs-room-whos-hiring-line-4",
+      "type": "line",
+      "speaker": "player",
+      "text": "I can! What do I need to do?",
+      "next": "needs-room-whos-hiring-line-3"
+    },
+    {
+      "id": "milktini-order-fx",
+      "type": "action",
+      "effects": [
+        {
+          "give": "glass-of-milk"
+        }
+      ],
+      "next": "act1-questions"
+    },
+    {
+      "id": "act1-questions-reply",
+      "type": "line",
+      "speaker": "bartender",
+      "text": "We don't have any - the helper left the dirty pile in there. You'll have to wash one.",
+      "next": "act1-questions-reply-line"
+    },
+    {
+      "id": "act1-questions-reply-line",
+      "type": "line",
+      "speaker": "player",
+      "text": "How about if I find one that looks clean already?",
+      "next": "act1-questions-reply-line-line"
+    },
+    {
+      "id": "act1-questions-reply-line-line",
+      "type": "line",
+      "speaker": "bartender",
+      "text": "Wash it anyway - Billy here licks them and they look clean.",
+      "next": "act1-questions-reply-line-line-line"
+    },
+    {
+      "id": "act1-questions-reply-line-line-line",
+      "type": "line",
+      "speaker": "pub-regular-goat",
+      "text": "I haven't done any licking in hours! The kitchen service surely is slow today.",
+      "next": "dolly-walks-to-billy"
+    },
+    {
+      "id": "dolly-walks-to-billy",
+      "type": "action",
+      "effects": [
+        {
+          "move": "dolly-partridge",
+          "to": {
+            "x": 1.75,
+            "z": -1.85
+          }
+        },
+        {
+          "face": {
+            "x": 1.08,
+            "z": -2.3
+          },
+          "by": "dolly-partridge"
+        }
+      ],
+      "next": "act1-questions-reply-line-line-line-line"
+    },
+    {
+      "id": "act1-questions-reply-line-line-line-line",
+      "type": "line",
+      "speaker": "dolly-partridge",
+      "text": "Your order is coming out soon, sweetie!",
+      "next": "act1-questions"
     }
   ]
 }

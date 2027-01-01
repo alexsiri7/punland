@@ -142,8 +142,8 @@
       "type": "choice",
       "options": [
         {
-          "text": "Did you have breakfast standing up?",
-          "next": "porridge-standing-up"
+          "text": "Do you do everything standing up?",
+          "next": "everything-standing-up"
         },
         {
           "text": "I need someone to say I live in Punland.",
@@ -152,10 +152,10 @@
       ]
     },
     {
-      "id": "porridge-standing-up",
+      "id": "everything-standing-up",
       "type": "line",
       "speaker": "mayor",
-      "text": "Porridge. It can be done.",
+      "text": "Yes. From the moment I was born.",
       "next": "ask-to-vouch"
     },
     {
@@ -190,7 +190,7 @@
       "id": "only-vouches-for-residents",
       "type": "line",
       "speaker": "mayor",
-      "text": "That's visiting. I only vouch for residents. A resident has a door, and its key.",
+      "text": "I only vouch for residents. Someone stable.",
       "next": "reply-to-residents-only"
     },
     {
@@ -198,21 +198,10 @@
       "type": "choice",
       "options": [
         {
-          "text": "I had a door in Literal Village.",
-          "next": "literal-village-may-vouch"
-        },
-        {
           "text": "I'll find a place here.",
           "next": "add-goal-get-address"
         }
       ]
-    },
-    {
-      "id": "literal-village-may-vouch",
-      "type": "line",
-      "speaker": "mayor",
-      "text": "Then Literal Village may vouch for you.",
-      "next": "add-goal-get-address"
     },
     {
       "id": "add-goal-get-address",

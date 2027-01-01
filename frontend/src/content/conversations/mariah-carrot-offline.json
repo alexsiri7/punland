@@ -95,7 +95,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -130,22 +129,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "acts1-2-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "mariah-carrot"
-            },
-            {
-              "inBand": "mariah-carrot"
             }
-          ]
+          ],
+          "next": "acts1-2-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",
@@ -157,7 +154,7 @@
       "id": "disguised-greeting",
       "type": "line",
       "speaker": "mariah-carrot",
-      "text": "The Punland Echo? Make sure you spell Carrot with two R's, darling \u2014 and don't ask me about that dog.",
+      "text": "The Punland Echo? Make sure you spell Carrot with two R's, darling — and don't ask me about that dog.",
       "next": "disguised-questions"
     },
     {
@@ -168,86 +165,12 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-join-band",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "mariah-carrot"
-        }
-      ],
-      "next": null
-    },
-    {
-      "id": "disguised-switch-instrument",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "mariah-carrot"
-        }
-      ],
-      "next": null
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you make of Bark Anthony's new songs?",
           "next": "disguised-bark-songs"
-        },
-        {
-          "text": "Join my band?",
-          "next": "disguised-join-band",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "stat": "score",
-              "atLeast": 600
-            },
-            {
-              "not": {
-                "inBand": "mariah-carrot"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-mariah-carrot"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-mariah-carrot"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Could you switch instruments in the band?",
-          "next": "disguised-switch-instrument",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "mariah-carrot"
-            },
-            {
-              "inBand": "mariah-carrot"
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -266,7 +189,7 @@
       "id": "cleared-thanks",
       "type": "line",
       "speaker": "mariah-carrot",
-      "text": "Don't thank me, darling \u2014 just stay in key.",
+      "text": "Don't thank me, darling — just stay in key.",
       "next": "cleared-questions"
     },
     {
@@ -299,7 +222,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -334,22 +256,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "mariah-carrot"
-            },
-            {
-              "inBand": "mariah-carrot"
             }
-          ]
+          ],
+          "next": "cleared-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",

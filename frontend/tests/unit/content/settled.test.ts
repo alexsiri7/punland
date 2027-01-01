@@ -131,7 +131,7 @@ function ready(): GameState {
   // chained up). The sink gives a dirty plate from the first click, before Gordon asks for one.
   state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), pick('job-can-you-cook')]).state;
   state = throughSingles(content, state, (from, step) => play(from, [step]).state);
-  state = play(state, [pick(null), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
+  state = play(state, [pick('where-to-get-ingredients'), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'ingredient-money']));
   expect(state.inventory.carried).not.toContain('cheese');
   expect(state.inventory.carried).toContain('dirty-plate');

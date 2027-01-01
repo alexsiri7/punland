@@ -153,7 +153,7 @@
       "id": "arrival-literal-village",
       "type": "line",
       "speaker": "cop",
-      "text": "Literal Village? Explains a lot. I left the fields myself \u2014 wanted to get to the root of real police work.",
+      "text": "Literal Village? Explains a lot. I left the fields myself — wanted to get to the root of real police work.",
       "next": "arrival-questions"
     },
     {
@@ -161,119 +161,6 @@
       "type": "line",
       "speaker": "cop",
       "text": "Only star around here that actually shines, kid. Polished every morning, so don't breathe on it.",
-      "next": "arrival-questions"
-    },
-    {
-      "id": "arrival-cop-life-story",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "arrival-cop-life-story-result"
-    },
-    {
-      "id": "arrival-cop-life-story-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "cop-chatty",
-          "to": true
-        }
-      ],
-      "next": "arrival-questions"
-    },
-    {
-      "id": "arrival-take-photo",
-      "type": "line",
-      "speaker": "cop",
-      "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "arrival-take-photo-result"
-    },
-    {
-      "id": "arrival-take-photo-result",
-      "type": "action",
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 1.6,
-            "z": -0.6
-          }
-        },
-        {
-          "face": {
-            "x": 1.6,
-            "z": -0.6
-          },
-          "by": "cop"
-        },
-        {
-          "say": "Chin up, officer. Think of the beets.",
-          "by": "starchy"
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 3.35,
-            "z": -1.7
-          }
-        },
-        {
-          "say": "This is my good side. They're both my good side.",
-          "by": "cop"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "gesture": "take",
-          "by": "husk"
-        },
-        {
-          "sound": "sfx/pickup"
-        },
-        {
-          "say": "One more. Bigger smile.",
-          "by": "starchy"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "give": "photo-cop"
-        },
-        {
-          "wait": 3500
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 1.4,
-            "z": -1.5
-          }
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 0.4,
-            "z": -1
-          }
-        },
-        {
-          "give": "cop-keys"
-        },
-        {
-          "reachGoal": "get-keys"
-        },
-        {
-          "say": "Thank you, officer. You'll be in Thursday's Echo."
-        },
-        {
-          "closeChat": true
-        }
-      ],
       "next": "arrival-questions"
     },
     {
@@ -295,56 +182,6 @@
         {
           "text": "Nice star on your badge.",
           "next": "arrival-badge-star"
-        },
-        {
-          "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "arrival-cop-life-story",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "not": {
-                "flag": "cop-chatty"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my photographer take your picture for the piece?",
-          "next": "arrival-take-photo",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "flag": "tried-sm-door"
-            },
-            {
-              "flag": "cop-chatty"
-            },
-            {
-              "not": {
-                "has": "cop-keys"
-              }
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -377,7 +214,7 @@
       "id": "needs-map-how-to-get-there",
       "type": "line",
       "speaker": "cop",
-      "text": "I'd have you in the canal by lunch. Free maps by the exit \u2014 bring me one.",
+      "text": "I'd have you in the canal by lunch. Free maps by the exit — bring me one.",
       "next": "needs-map-questions"
     },
     {
@@ -392,119 +229,6 @@
       "type": "line",
       "speaker": "cop",
       "text": "I know every coach bay by heart. Left and right are a matter of opinion. Free maps by the exit.",
-      "next": "needs-map-questions"
-    },
-    {
-      "id": "needs-map-cop-life-story",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "needs-map-cop-life-story-result"
-    },
-    {
-      "id": "needs-map-cop-life-story-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "cop-chatty",
-          "to": true
-        }
-      ],
-      "next": "needs-map-questions"
-    },
-    {
-      "id": "needs-map-take-photo",
-      "type": "line",
-      "speaker": "cop",
-      "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "needs-map-take-photo-result"
-    },
-    {
-      "id": "needs-map-take-photo-result",
-      "type": "action",
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 1.6,
-            "z": -0.6
-          }
-        },
-        {
-          "face": {
-            "x": 1.6,
-            "z": -0.6
-          },
-          "by": "cop"
-        },
-        {
-          "say": "Chin up, officer. Think of the beets.",
-          "by": "starchy"
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 3.35,
-            "z": -1.7
-          }
-        },
-        {
-          "say": "This is my good side. They're both my good side.",
-          "by": "cop"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "gesture": "take",
-          "by": "husk"
-        },
-        {
-          "sound": "sfx/pickup"
-        },
-        {
-          "say": "One more. Bigger smile.",
-          "by": "starchy"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "give": "photo-cop"
-        },
-        {
-          "wait": 3500
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 1.4,
-            "z": -1.5
-          }
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 0.4,
-            "z": -1
-          }
-        },
-        {
-          "give": "cop-keys"
-        },
-        {
-          "reachGoal": "get-keys"
-        },
-        {
-          "say": "Thank you, officer. You'll be in Thursday's Echo."
-        },
-        {
-          "closeChat": true
-        }
-      ],
       "next": "needs-map-questions"
     },
     {
@@ -532,56 +256,6 @@
           "next": "needs-map-twenty-years-no-left"
         },
         {
-          "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "needs-map-cop-life-story",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "not": {
-                "flag": "cop-chatty"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my photographer take your picture for the piece?",
-          "next": "needs-map-take-photo",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "flag": "tried-sm-door"
-            },
-            {
-              "flag": "cop-chatty"
-            },
-            {
-              "not": {
-                "has": "cop-keys"
-              }
-            }
-          ]
-        },
-        {
           "text": "I'll leave you to it.",
           "next": null
         }
@@ -598,7 +272,7 @@
       "id": "map-marked-mark-my-map",
       "type": "line",
       "speaker": "cop",
-      "text": "Hand it here. Coach station's here, pub's there \u2014 I drew three little crows on it. Accuracy is the law, kid.",
+      "text": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid.",
       "next": "map-marked-questions"
     },
     {
@@ -612,7 +286,7 @@
       "id": "map-marked-right-street",
       "type": "line",
       "speaker": "cop",
-      "text": "I'm bad with left and right, kid, not maps. Three crows, ink's dry \u2014 off you go.",
+      "text": "I'm bad with left and right, kid, not maps. Three crows, ink's dry — off you go.",
       "next": "map-marked-questions"
     },
     {
@@ -630,119 +304,6 @@
       "next": "map-marked-questions"
     },
     {
-      "id": "map-marked-cop-life-story",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "map-marked-cop-life-story-result"
-    },
-    {
-      "id": "map-marked-cop-life-story-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "cop-chatty",
-          "to": true
-        }
-      ],
-      "next": "map-marked-questions"
-    },
-    {
-      "id": "map-marked-take-photo",
-      "type": "line",
-      "speaker": "cop",
-      "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "map-marked-take-photo-result"
-    },
-    {
-      "id": "map-marked-take-photo-result",
-      "type": "action",
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 1.6,
-            "z": -0.6
-          }
-        },
-        {
-          "face": {
-            "x": 1.6,
-            "z": -0.6
-          },
-          "by": "cop"
-        },
-        {
-          "say": "Chin up, officer. Think of the beets.",
-          "by": "starchy"
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 3.35,
-            "z": -1.7
-          }
-        },
-        {
-          "say": "This is my good side. They're both my good side.",
-          "by": "cop"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "gesture": "take",
-          "by": "husk"
-        },
-        {
-          "sound": "sfx/pickup"
-        },
-        {
-          "say": "One more. Bigger smile.",
-          "by": "starchy"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "give": "photo-cop"
-        },
-        {
-          "wait": 3500
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 1.4,
-            "z": -1.5
-          }
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 0.4,
-            "z": -1
-          }
-        },
-        {
-          "give": "cop-keys"
-        },
-        {
-          "reachGoal": "get-keys"
-        },
-        {
-          "say": "Thank you, officer. You'll be in Thursday's Echo."
-        },
-        {
-          "closeChat": true
-        }
-      ],
-      "next": "map-marked-questions"
-    },
-    {
       "id": "map-marked-questions",
       "type": "choice",
       "options": [
@@ -752,25 +313,25 @@
         },
         {
           "text": "Thanks! Now I can't get lost.",
-          "next": "map-marked-thanks",
           "when": [
             {
               "not": {
                 "visited": "pub"
               }
             }
-          ]
+          ],
+          "next": "map-marked-thanks"
         },
         {
           "text": "Are you sure you marked the right street?",
-          "next": "map-marked-right-street",
           "when": [
             {
               "not": {
                 "visited": "pub"
               }
             }
-          ]
+          ],
+          "next": "map-marked-right-street"
         },
         {
           "text": "Don't your feet hurt standing here all day?",
@@ -779,56 +340,6 @@
         {
           "text": "Do you ever get to arrest anyone exciting?",
           "next": "map-marked-exciting-arrests"
-        },
-        {
-          "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "map-marked-cop-life-story",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "not": {
-                "flag": "cop-chatty"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my photographer take your picture for the piece?",
-          "next": "map-marked-take-photo",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "flag": "tried-sm-door"
-            },
-            {
-              "flag": "cop-chatty"
-            },
-            {
-              "not": {
-                "has": "cop-keys"
-              }
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -847,7 +358,7 @@
       "id": "after-show-came-to-show",
       "type": "line",
       "speaker": "cop",
-      "text": "On duty, kid. Heard it from the High Street \u2014 which is technically a noise violation, so don't push your luck.",
+      "text": "On duty, kid. Heard it from the High Street — which is technically a noise violation, so don't push your luck.",
       "next": "after-show-questions"
     },
     {
@@ -855,119 +366,6 @@
       "type": "line",
       "speaker": "cop",
       "text": "Somebody has to. Move along, superstar.",
-      "next": "after-show-questions"
-    },
-    {
-      "id": "after-show-cop-life-story",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
-      "next": "after-show-cop-life-story-result"
-    },
-    {
-      "id": "after-show-cop-life-story-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "cop-chatty",
-          "to": true
-        }
-      ],
-      "next": "after-show-questions"
-    },
-    {
-      "id": "after-show-take-photo",
-      "type": "line",
-      "speaker": "cop",
-      "text": "A picture? For the Echo? Well, if you insist. Get my good side.",
-      "next": "after-show-take-photo-result"
-    },
-    {
-      "id": "after-show-take-photo-result",
-      "type": "action",
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 1.6,
-            "z": -0.6
-          }
-        },
-        {
-          "face": {
-            "x": 1.6,
-            "z": -0.6
-          },
-          "by": "cop"
-        },
-        {
-          "say": "Chin up, officer. Think of the beets.",
-          "by": "starchy"
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 3.35,
-            "z": -1.7
-          }
-        },
-        {
-          "say": "This is my good side. They're both my good side.",
-          "by": "cop"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "gesture": "take",
-          "by": "husk"
-        },
-        {
-          "sound": "sfx/pickup"
-        },
-        {
-          "say": "One more. Bigger smile.",
-          "by": "starchy"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "give": "photo-cop"
-        },
-        {
-          "wait": 3500
-        },
-        {
-          "move": "husk-with-me",
-          "to": {
-            "x": 1.4,
-            "z": -1.5
-          }
-        },
-        {
-          "move": "starchy-with-me",
-          "to": {
-            "x": 0.4,
-            "z": -1
-          }
-        },
-        {
-          "give": "cop-keys"
-        },
-        {
-          "reachGoal": "get-keys"
-        },
-        {
-          "say": "Thank you, officer. You'll be in Thursday's Echo."
-        },
-        {
-          "closeChat": true
-        }
-      ],
       "next": "after-show-questions"
     },
     {
@@ -983,56 +381,6 @@
           "next": "after-show-yellow-line"
         },
         {
-          "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "after-show-cop-life-story",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "not": {
-                "flag": "cop-chatty"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Could my photographer take your picture for the piece?",
-          "next": "after-show-take-photo",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "has": "incognito-glasses"
-            },
-            {
-              "flag": "tried-sm-door"
-            },
-            {
-              "flag": "cop-chatty"
-            },
-            {
-              "not": {
-                "has": "cop-keys"
-              }
-            }
-          ]
-        },
-        {
           "text": "I'll leave you to it.",
           "next": null
         }
@@ -1042,7 +390,7 @@
       "id": "disguised-greeting",
       "type": "line",
       "speaker": "cop",
-      "text": "Move along, sir. Keep your nose out of police business \u2014 ongoing investigation.",
+      "text": "Move along, sir. Keep your nose out of police business — ongoing investigation.",
       "next": "disguised-questions"
     },
     {
@@ -1186,7 +534,6 @@
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "disguised-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -1204,11 +551,11 @@
                 "flag": "cop-chatty"
               }
             }
-          ]
+          ],
+          "next": "disguised-cop-life-story"
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "disguised-take-photo",
           "when": [
             {
               "act": "3"
@@ -1232,7 +579,8 @@
                 "has": "cop-keys"
               }
             }
-          ]
+          ],
+          "next": "disguised-take-photo"
         },
         {
           "text": "I'll leave you to it.",
@@ -1251,7 +599,7 @@
       "id": "cleared-no-hard-feelings",
       "type": "line",
       "speaker": "cop",
-      "text": "Speak for yourself. I'm catching that dog if it's the last thing I do. Now move along \u2014 you've got a show to play.",
+      "text": "Speak for yourself. I'm catching that dog if it's the last thing I do. Now move along — you've got a show to play.",
       "next": "cleared-questions"
     },
     {
@@ -1377,7 +725,6 @@
         },
         {
           "text": "Tell me about yourself, officer. Readers love a local hero.",
-          "next": "cleared-cop-life-story",
           "when": [
             {
               "act": "3"
@@ -1395,11 +742,11 @@
                 "flag": "cop-chatty"
               }
             }
-          ]
+          ],
+          "next": "cleared-cop-life-story"
         },
         {
           "text": "Could my photographer take your picture for the piece?",
-          "next": "cleared-take-photo",
           "when": [
             {
               "act": "3"
@@ -1423,7 +770,8 @@
                 "has": "cop-keys"
               }
             }
-          ]
+          ],
+          "next": "cleared-take-photo"
         },
         {
           "text": "I'll leave you to it.",

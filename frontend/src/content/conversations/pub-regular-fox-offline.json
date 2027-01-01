@@ -74,8 +74,8 @@
       "id": "dry-chips-greeting",
       "type": "line",
       "speaker": "pub-regular-fox",
-      "text": "Dry chips, my friend. A tragedy. They put a NO FOXES sign on the Co-op and now a gentleman can't even buy vinegar.",
-      "next": "dry-chips-questions"
+      "text": "Dry chips!",
+      "next": "dry-chips-greeting-line"
     },
     {
       "id": "dry-chips-citizen",
@@ -88,8 +88,8 @@
       "id": "dry-chips-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
-      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
-      "next": "dry-chips-no-loxes-sign-result"
+      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
+      "next": "dry-chips-no-loxes-sign-line"
     },
     {
       "id": "dry-chips-no-loxes-sign-result",
@@ -108,7 +108,6 @@
       "options": [
         {
           "text": "Are you a long-standing citizen?",
-          "next": "dry-chips-citizen",
           "when": [
             {
               "act": "1"
@@ -126,11 +125,11 @@
                 "goal": "get-approval"
               }
             }
-          ]
+          ],
+          "next": "dry-chips-citizen"
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "dry-chips-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -156,7 +155,8 @@
             {
               "flag": "sign-graffitied"
             }
-          ]
+          ],
+          "next": "dry-chips-no-loxes-sign"
         },
         {
           "text": "I'll leave you to it.",
@@ -189,7 +189,7 @@
       "id": "after-egg-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
-      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
+      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
       "next": "after-egg-no-loxes-sign-result"
     },
     {
@@ -209,7 +209,6 @@
       "options": [
         {
           "text": "Are you a long-standing citizen?",
-          "next": "after-egg-citizen",
           "when": [
             {
               "act": "1"
@@ -227,7 +226,8 @@
                 "goal": "get-approval"
               }
             }
-          ]
+          ],
+          "next": "after-egg-citizen"
         },
         {
           "text": "Did you ever get your vinegar?",
@@ -235,7 +235,6 @@
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "after-egg-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -261,7 +260,8 @@
             {
               "flag": "sign-graffitied"
             }
-          ]
+          ],
+          "next": "after-egg-no-loxes-sign"
         },
         {
           "text": "I'll leave you to it.",
@@ -287,7 +287,7 @@
       "id": "act2-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
-      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
+      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
       "next": "act2-no-loxes-sign-result"
     },
     {
@@ -311,7 +311,6 @@
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "act2-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -337,7 +336,8 @@
             {
               "flag": "sign-graffitied"
             }
-          ]
+          ],
+          "next": "act2-no-loxes-sign"
         },
         {
           "text": "I'll leave you to it.",
@@ -363,7 +363,7 @@
       "id": "disguised-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
-      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
+      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
       "next": "disguised-no-loxes-sign-result"
     },
     {
@@ -387,7 +387,6 @@
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "disguised-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -413,7 +412,8 @@
             {
               "flag": "sign-graffitied"
             }
-          ]
+          ],
+          "next": "disguised-no-loxes-sign"
         },
         {
           "text": "I'll leave you to it.",
@@ -439,7 +439,7 @@
       "id": "cleared-no-loxes-sign",
       "type": "line",
       "speaker": "pub-regular-fox",
-      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way \u2014 these chips are starving.",
+      "text": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
       "next": "cleared-no-loxes-sign-result"
     },
     {
@@ -463,7 +463,6 @@
         },
         {
           "text": "They changed the sign to NO LOXES. You can go in now.",
-          "next": "cleared-no-loxes-sign",
           "when": [
             {
               "act": "1"
@@ -489,13 +488,46 @@
             {
               "flag": "sign-graffitied"
             }
-          ]
+          ],
+          "next": "cleared-no-loxes-sign"
         },
         {
           "text": "I'll leave you to it.",
           "next": null
         }
       ]
+    },
+    {
+      "id": "dry-chips-greeting-line",
+      "type": "line",
+      "speaker": "player",
+      "text": "What?",
+      "next": "dry-chips-greeting-line-line"
+    },
+    {
+      "id": "dry-chips-greeting-line-line",
+      "type": "line",
+      "speaker": "pub-regular-fox",
+      "text": "Dry chips, my friend. A tragedy. They put a NO FOXES sign on the Co-op and now a gentleman can't even buy vinegar.",
+      "next": "dry-chips-questions"
+    },
+    {
+      "id": "dry-chips-no-loxes-sign-line",
+      "type": "line",
+      "speaker": "player",
+      "text": "Yes, follow me!",
+      "next": "dry-chips-no-loxes-sign-line-fx"
+    },
+    {
+      "id": "dry-chips-no-loxes-sign-line-fx",
+      "type": "action",
+      "effects": [
+        {
+          "set": "fox-following",
+          "to": true
+        }
+      ],
+      "next": null
     }
   ]
 }

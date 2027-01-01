@@ -957,11 +957,6 @@
       "noUse": "Starchy's snap of the print off Bark's guitar.",
       "photo": "pictures/detectives-office/bark-print.webp"
     },
-    "photo-cop": {
-      "name": "Photo: the beet cop's good side",
-      "noUse": "Starchy's snap of the beet cop's good side. And Husk's light-fingered one.",
-      "photo": "pictures/coach-station/beet-cop.webp"
-    },
     "spray-can": {
       "name": "Gold spray can",
       "noUse": "Gold spray paint. Better save it for something worth gilding — or defacing.",
@@ -1000,11 +995,6 @@
           ]
         }
       ]
-    },
-    "golden-egg": {
-      "name": "Golden egg",
-      "noUse": "A gleaming golden egg — well, freshly gold-sprayed, anyway. Heavy, shiny, and slightly tacky to the touch.",
-      "model": "object/egg"
     },
     "cctv-monitor": {
       "name": "CCTV monitor",
@@ -1097,7 +1087,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "say": "I hope one knob is enough."
+              "say": "I hope one brick is enough."
             }
           ]
         },
@@ -1391,6 +1381,16 @@
           ]
         }
       ]
+    },
+    "golden-egg": {
+      "name": "Golden egg",
+      "noUse": "A gleaming golden egg — well, freshly gold-sprayed, anyway. Heavy, shiny, and slightly tacky to the touch.",
+      "model": "object/egg"
+    },
+    "photo-cop": {
+      "name": "Photo: the beet cop's good side",
+      "noUse": "Starchy's snap of the beet cop's good side. And Husk's light-fingered one.",
+      "photo": "pictures/coach-station/beet-cop.webp"
     }
   }
 }
