@@ -5259,11 +5259,6 @@ body {
   border-left-color: var(--sign-gold);
 }
 
-.complaints-critique[data-status='hit'] {
-  border-left-color: var(--spray-teal);
-  background: rgb(95 163 154 / 0.14);
-}
-
 .complaints-critique.is-emphasized {
   font-weight: 500;
 }

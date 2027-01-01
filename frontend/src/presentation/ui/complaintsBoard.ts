@@ -568,8 +568,10 @@ export function createComplaintsBoardView(
 
     // Paws' live / tried-singing critique bubble.
     critique.dataset.status = evaluation.status;
-    critique.classList.toggle('is-emphasized', triedSinging || evaluation.solved);
+    critique.classList.toggle('is-emphasized', triedSinging);
     critique.textContent = evaluation.feedback;
+    // A verse that is right gets no box of words: the meter says so.
+    critique.hidden = evaluation.feedback === '';
 
     clearBtn.disabled = evaluation.filledCount === 0;
     singBtn.classList.toggle('is-ready', evaluation.solved);
