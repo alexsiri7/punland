@@ -1,11 +1,11 @@
 """Compact Victorian gilded vanity makeup station for the Mayor's office, object/makeup-station.
 
-Harmonized with `art/blender/mayors-office.py`: rich mahogany carcass & bevelled tabletop
-(y = 0.76 m), antique gold trim & arched mirror frame rising to y = 1.52 m with nine warm
-self-lit Hollywood vanity bulbs around the arch, dark wood shadow accents, a tucked crimson
-velvet vanity stool under the knee-hole, and tabletop accessories (faceted perfume bottle with
+Harmonized with `art/blender/mayors-office.py`: rich mahogany carcass & bevelled tabletop at
+y = 1.10 m, for standing at (the Mayor had the chairs removed, so there is no stool), antique gold
+trim & arched mirror frame rising to y = 1.86 m with nine warm self-lit Hollywood vanity bulbs
+around the arch, dark wood shadow accents, and tabletop accessories (faceted perfume bottle with
 crimson atomizer, open gilded powder compact with puff, and amber hoof-polish jar) grouped on the
-left so the right tabletop (x = +0.06..+0.44, z = -0.10..+0.22, y = 0.76 m) stays open for the
+left so the right tabletop (x = +0.06..+0.44, z = -0.10..+0.22, y = 1.10 m) stays open for the
 Mayor's hairbrush tray (`object/hairbrush`).
 
 Built from scratch every run, <= 2,000 tris, origin at floor base centre (y = 0), glTF axes
@@ -206,13 +206,12 @@ except ImportError:
 # - `brass`, `brass-warm`, `mirror-sheen`, `glass-sheen`, `bottle-purple`, `bottle-amber`
 #   are in GLOSS_MATERIALS (hard-stepped specular toon glint).
 COLOURS = {
-    "mahogany": "#6E4628",      # rich mahogany vanity carcass, posts & stool legs
+    "mahogany": "#6E4628",      # rich mahogany vanity carcass & posts
     "mahogany-warm": "#8A5A34", # warm polished mahogany tabletop & raised drawer panels
     "wood-dark": "#4A3A30",     # dark wood recessed shadow trim, mirror back & foot pads
     "brass": "#D8B15E",         # antique gold arched mirror frame, inlay, pulls & caps
     "brass-warm": "#C99A54",    # deeper antique gold scroll crest, inner bead & rings
-    "velvet": "#C8483B",        # crimson velvet stool cushion & perfume atomizer bulb
-    "velvet-deep": "#8E342D",   # deep crimson stool piping & skirt trim
+    "velvet": "#C8483B",        # crimson velvet perfume atomizer bulb
     "mirror-sheen": "#B4C8D4",  # vintage silvered mirror glass
     "glass-sheen": "#E4EFF4",   # crisp diagonal specular highlight bands on mirror glass
     "bulb": "#FFF3D6",          # warm cream Hollywood vanity bulbs (emissive + GLOW_MATERIALS)
@@ -223,8 +222,11 @@ COLOURS = {
     "ink": "#2A1C1A",           # dark bronze bulb sockets & hoof-polish applicator cap
 }
 
-#: Exact tabletop surface height in metres (shared with `hairbrush.py`).
-TABLE_Y = 0.76
+#: Exact tabletop surface height in metres (shared with `hairbrush.py`): the Mayor never sits, so the
+#: vanity is for standing at, about as high as her 1.15 m desk, its mirror at her eyes (about 1.6 m).
+TABLE_Y = 1.10
+#: Underside of the side pedestals' two drawers.
+PEDESTAL_Y = TABLE_Y - 0.356
 #: Vanity overall width (X) and depth (Z) in metres.
 TOP_HALF_X = 0.475
 TOP_HALF_Z = 0.240
@@ -432,9 +434,9 @@ def add_arch_plate(
 
 
 def build_table_and_drawers(body: Body) -> None:
-    """Victorian mahogany vanity table: chamfered tabletop at y = 0.76 m, antique gold inlay edge,
-    three panelled drawers with brass pulls, and four turned tapered legs with brass sabots."""
-    # 1. Bevelled mahogany tabletop (exact top at TABLE_Y = 0.76 m)
+    """Victorian mahogany vanity table: chamfered tabletop at TABLE_Y, antique gold inlay edge,
+    five panelled drawers with brass pulls, and four turned tapered legs with brass sabots."""
+    # 1. Bevelled mahogany tabletop (exact top at TABLE_Y)
     add_chamfer_slab(
         body, TOP_HALF_X, TOP_HALF_Z, TABLE_Y - 0.032, TABLE_Y, 0.022, "mahogany", "mahogany-warm"
     )
@@ -449,34 +451,36 @@ def build_table_and_drawers(body: Body) -> None:
         x1 = sx * (TOP_HALF_X + 0.004)
         add_box(body, (min(x0, x1), TABLE_Y - 0.020, -TOP_HALF_Z + 0.022), (max(x0, x1), TABLE_Y - 0.010, TOP_HALF_Z - 0.022), "brass")
 
-    # 2. Main apron / drawer carcass: deeper side pedestals flanking a gentle central knee-hole
-    # Left & right side drawer boxes (y = 0.560 .. 0.716)
+    # 2. Main apron / drawer carcass: two-drawer side pedestals flanking an open central knee-hole
+    # Left & right side drawer boxes (0.200..0.044 m and 0.358..0.200 m under the tabletop)
     for sx in (-1, 1):
         x_lo, x_hi = sorted((sx * 0.148, sx * 0.435))
-        add_box(body, (x_lo, 0.560, -0.205), (x_hi, 0.716, 0.200), "mahogany")
-        # Raised mahogany drawer front panel + gilt border trim
+        add_box(body, (x_lo, PEDESTAL_Y, -0.205), (x_hi, TABLE_Y - 0.044, 0.200), "mahogany")
         px0, px1 = sorted((sx * 0.165, sx * 0.415))
-        add_box(body, (px0, 0.580, 0.198), (px1, 0.696, 0.210), "brass-warm")
-        add_box(body, (px0 + 0.012, 0.592, 0.208), (px1 - 0.012, 0.684, 0.218), "mahogany-warm")
-        # Antique gold escutcheon plate & sculpted faceted Victorian pull knob
         cx = sx * 0.290
-        add_box(body, (cx - 0.024, 0.625, 0.216), (cx + 0.024, 0.651, 0.223), "brass")
-        add_box(body, (cx - 0.012, 0.630, 0.223), (cx + 0.012, 0.646, 0.236), "brass")
+        for drop in (0.0, 0.156):
+            y = TABLE_Y - 0.180 - drop
+            # Raised mahogany drawer front panel + gilt border trim
+            add_box(body, (px0, y, 0.198), (px1, y + 0.116, 0.210), "brass-warm")
+            add_box(body, (px0 + 0.012, y + 0.012, 0.208), (px1 - 0.012, y + 0.104, 0.218), "mahogany-warm")
+            # Antique gold escutcheon plate & sculpted faceted Victorian pull knob
+            add_box(body, (cx - 0.024, y + 0.045, 0.216), (cx + 0.024, y + 0.071, 0.223), "brass")
+            add_box(body, (cx - 0.012, y + 0.050, 0.223), (cx + 0.012, y + 0.066, 0.236), "brass")
 
-    # Centre kneehole drawer box (shallower so stool fits comfortably underneath: y = 0.618 .. 0.716)
-    add_box(body, (-0.148, 0.618, -0.205), (0.148, 0.716, 0.200), "mahogany")
-    add_box(body, (-0.128, 0.632, 0.198), (0.128, 0.702, 0.212), "mahogany-warm")
+    # Centre drawer box, shallower than the pedestals
+    add_box(body, (-0.148, TABLE_Y - 0.142, -0.205), (0.148, TABLE_Y - 0.044, 0.200), "mahogany")
+    add_box(body, (-0.128, TABLE_Y - 0.128, 0.198), (0.128, TABLE_Y - 0.058, 0.212), "mahogany-warm")
     # Antique gold scalloped drop trim under the centre drawer + centre pull
-    add_box(body, (-0.115, 0.612, 0.195), (0.115, 0.624, 0.208), "brass-warm")
-    add_box(body, (-0.028, 0.654, 0.210), (0.028, 0.680, 0.218), "brass")
-    add_box(body, (-0.013, 0.660, 0.218), (0.013, 0.674, 0.232), "brass")
+    add_box(body, (-0.115, TABLE_Y - 0.148, 0.195), (0.115, TABLE_Y - 0.136, 0.208), "brass-warm")
+    add_box(body, (-0.028, TABLE_Y - 0.106, 0.210), (0.028, TABLE_Y - 0.080, 0.218), "brass")
+    add_box(body, (-0.013, TABLE_Y - 0.100, 0.218), (0.013, TABLE_Y - 0.086, 0.232), "brass")
 
     # 3. Four turned Victorian mahogany legs with antique brass foot sabots & gilt collar rings
     leg_profile_wood = [
         (0.052, 0.016),
-        (0.370, 0.024),
-        (0.460, 0.032),
-        (0.562, 0.030),
+        (PEDESTAL_Y - 0.190, 0.024),
+        (PEDESTAL_Y - 0.100, 0.032),
+        (PEDESTAL_Y + 0.002, 0.030),
     ]
     foot_profile_brass = [
         (0.000, 0.000),
@@ -492,37 +496,19 @@ def build_table_and_drawers(body: Body) -> None:
             # Turned mahogany leg shaft
             lathe(body, leg_profile_wood, "mahogany", placed((0, 0, 0), (lx, 0.0, lz)), sides=6)
             # Gilt knee collar ring
-            add_cylinder_y(body, lx, lz, 0.448, 0.466, 0.035, 0.035, "brass-warm", sides=6, cap_bot=False, cap_top=False)
+            add_cylinder_y(body, lx, lz, PEDESTAL_Y - 0.112, PEDESTAL_Y - 0.094, 0.035, 0.035, "brass-warm", sides=6, cap_bot=False, cap_top=False)
             # Square mahogany top leg block meeting the apron
-            add_box(body, (lx - 0.029, 0.555, lz - 0.029), (lx + 0.029, 0.720, lz + 0.029), "mahogany")
+            add_box(body, (lx - 0.029, PEDESTAL_Y - 0.005, lz - 0.029), (lx + 0.029, TABLE_Y - 0.040, lz + 0.029), "mahogany")
 
-    # Slim side stretchers & rear lower rail (gives sturdy Victorian joinery without blocking the stool)
+    # Slim side stretchers & rear lower rail (gives sturdy Victorian joinery)
     for sx in (-1, 1):
         lx = sx * 0.405
         add_box(body, (lx - 0.013, 0.145, -0.165), (lx + 0.013, 0.172, 0.165), "wood-dark")
     add_box(body, (-0.395, 0.145, -0.182), (0.395, 0.172, -0.160), "wood-dark")
 
 
-def build_velvet_stool(body: Body) -> None:
-    """Compact Victorian crimson-velvet vanity stool tucked neatly beneath the knee-hole
-    (stays inside the vanity's 0.48 m depth footprint, grounded at y = 0)."""
-    sz_c = 0.035
-    # Four slim mahogany stool legs grounded at y = 0.000
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            lx = sx * 0.135
-            lz = sz_c + sz * 0.100
-            add_cylinder_y(body, lx, lz, 0.000, 0.032, 0.012, 0.011, "brass-warm", sides=4, cap_top=False)
-            add_cylinder_y(body, lx, lz, 0.032, 0.365, 0.011, 0.018, "mahogany", sides=4, cap_bot=False, cap_top=False)
-    # Dark wood stool apron frame + gilt braid trim + plump domed crimson velvet cushion
-    add_box(body, (-0.152, 0.340, sz_c - 0.115), (0.152, 0.382, sz_c + 0.115), "mahogany")
-    add_box(body, (-0.164, 0.380, sz_c - 0.126), (0.164, 0.394, sz_c + 0.126), "brass")
-    add_chamfer_slab(body, 0.168, 0.130, 0.394, 0.438, 0.028, "velvet-deep", "velvet", placed((0, 0, 0), (0.0, 0.0, sz_c)))
-    add_chamfer_slab(body, 0.142, 0.104, 0.438, 0.456, 0.026, "velvet", "velvet", placed((0, 0, 0), (0.0, 0.0, sz_c)))
-
-
 def build_arched_mirror(body: Body) -> None:
-    """Ornate Victorian arched gilt mirror rising from y = 0.76 m to y = 1.52 m, with flanking
+    """Ornate Victorian arched gilt mirror rising 0.76 m above the tabletop, with flanking
     turned supports, silvered glass, crisp specular sheen, golden crest finial, and 9 glowing
     Hollywood vanity bulbs."""
     mz = -0.178
@@ -534,25 +520,25 @@ def build_arched_mirror(body: Body) -> None:
     # 2. Two flanking turned mahogany-and-gilt mirror side standards with finial caps
     for sx in (-1, 1):
         px = sx * 0.335
-        add_cylinder_y(body, px, mz, TABLE_Y + 0.036, 1.18, 0.020, 0.017, "mahogany", sides=6, cap_bot=False, cap_top=False)
+        add_cylinder_y(body, px, mz, TABLE_Y + 0.036, TABLE_Y + 0.420, 0.020, 0.017, "mahogany", sides=6, cap_bot=False, cap_top=False)
         add_cylinder_y(body, px, mz, TABLE_Y + 0.036, TABLE_Y + 0.068, 0.026, 0.022, "brass-warm", sides=6, cap_bot=False)
         # Brass mounting bracket gripping the mirror side
         bx0, bx1 = sorted((px, sx * 0.292))
-        add_box(body, (bx0, 1.07, mz - 0.010), (bx1, 1.105, mz + 0.010), "brass")
+        add_box(body, (bx0, TABLE_Y + 0.310, mz - 0.010), (bx1, TABLE_Y + 0.345, mz + 0.010), "brass")
         # Turned brass acorn finial atop each side post
         lathe(
             body,
             [(0.0, 0.017), (0.018, 0.024), (0.044, 0.014), (0.064, 0.0)],
             "brass",
-            placed((0, 0, 0), (px, 1.18, mz)),
+            placed((0, 0, 0), (px, TABLE_Y + 0.420, mz)),
             sides=5,
         )
 
-    # 3. Arched Victorian gilt mirror frame (x = -0.295..+0.295, y = 0.796..1.465)
+    # 3. Arched Victorian gilt mirror frame (x = -0.295..+0.295)
     y_base = TABLE_Y + 0.036
-    y_spring = 1.170
+    y_spring = TABLE_Y + 0.410
     half_w = 0.295
-    arch_r = 0.295  # exact semicircle peaking at y = 1.465 m
+    arch_r = 0.295  # exact semicircle
     frame_w = 0.056
 
     # Main antique gold frame (cleanly separated from inner bead to prevent any coplanar z-fighting)
@@ -573,8 +559,8 @@ def build_arched_mirror(body: Body) -> None:
 
     # Two crisp diagonal glass reflection stripes proud of the mirror plane by 2 mm
     for (x0, y0, x1, y1, w) in (
-        (-0.155, 1.06, 0.075, 1.32, 0.026),
-        (-0.085, 0.94, 0.145, 1.20, 0.014),
+        (-0.155, TABLE_Y + 0.300, 0.075, TABLE_Y + 0.560, 0.026),
+        (-0.085, TABLE_Y + 0.180, 0.145, TABLE_Y + 0.440, 0.014),
     ):
         dx, dy = x1 - x0, y1 - y0
         ln = math.hypot(dx, dy)
@@ -592,31 +578,31 @@ def build_arched_mirror(body: Body) -> None:
         f.material_index = slot
         f.smooth = False
 
-    # 4. Ornate Victorian gilded shell crest finial crowning the arch up to y = 1.522 m
-    add_box(body, (-0.092, 1.445, mz - 0.018), (0.092, 1.472, mz + 0.018), "brass-warm")
+    # 4. Ornate Victorian gilded shell crest finial crowning the arch
+    add_box(body, (-0.092, TABLE_Y + 0.685, mz - 0.018), (0.092, TABLE_Y + 0.712, mz + 0.018), "brass-warm")
     body.hull(
         [
-            (-0.075, 1.460, mz - 0.014), (0.075, 1.460, mz - 0.014),
-            (-0.075, 1.460, mz + 0.020), (0.075, 1.460, mz + 0.020),
-            (-0.042, 1.505, mz - 0.008), (0.042, 1.505, mz - 0.008),
-            (-0.042, 1.505, mz + 0.016), (0.042, 1.505, mz + 0.016),
-            (0.0, 1.522, mz + 0.004),
+            (-0.075, TABLE_Y + 0.700, mz - 0.014), (0.075, TABLE_Y + 0.700, mz - 0.014),
+            (-0.075, TABLE_Y + 0.700, mz + 0.020), (0.075, TABLE_Y + 0.700, mz + 0.020),
+            (-0.042, TABLE_Y + 0.745, mz - 0.008), (0.042, TABLE_Y + 0.745, mz - 0.008),
+            (-0.042, TABLE_Y + 0.745, mz + 0.016), (0.042, TABLE_Y + 0.745, mz + 0.016),
+            (0.0, TABLE_Y + 0.762, mz + 0.004),
         ],
         "brass",
     )
     # Flanking tiny gilt scroll bosses on either side of the crest
     for sx in (-1, 1):
-        add_box(body, (sx * 0.088 - 0.018, 1.448, mz - 0.010), (sx * 0.088 + 0.018, 1.476, mz + 0.016), "brass-warm")
+        add_box(body, (sx * 0.088 - 0.018, TABLE_Y + 0.688, mz - 0.010), (sx * 0.088 + 0.018, TABLE_Y + 0.716, mz + 0.016), "brass-warm")
 
     # 5. Nine warm glowing Hollywood vanity bulbs around the arched frame
     # 2 on each vertical side + 5 evenly spaced across the arch!
     mid_w = half_w - frame_w * 0.5
     mid_r = arch_r - frame_w * 0.5
     bulb_xy: list[tuple[float, float]] = [
-        (-mid_w, 0.90),
-        (-mid_w, 1.04),
-        (mid_w, 0.90),
-        (mid_w, 1.04),
+        (-mid_w, TABLE_Y + 0.140),
+        (-mid_w, TABLE_Y + 0.280),
+        (mid_w, TABLE_Y + 0.140),
+        (mid_w, TABLE_Y + 0.280),
     ]
     for i in range(5):
         a = math.radians(170.0 - 40.0 * i)  # 170, 130, 90, 50, 10 deg -> perfectly symmetric
@@ -640,7 +626,7 @@ def build_arched_mirror(body: Body) -> None:
 
 
 def build_tabletop_props(body: Body) -> None:
-    """Victorian vanity tabletop props grouped on the LEFT side (x = -0.40..-0.06) at y = 0.76 m,
+    """Victorian vanity tabletop props grouped on the LEFT side (x = -0.40..-0.06),
     leaving the right side (x = +0.06..+0.44) open and flat for the Mayor's hairbrush tray."""
     y = TABLE_Y
 
@@ -720,7 +706,6 @@ def build() -> bpy.types.Object:
 
     body = Body(mats)
     build_table_and_drawers(body)
-    build_velvet_stool(body)
     build_arched_mirror(body)
     build_tabletop_props(body)
     return body.finish("makeup-station")
@@ -741,9 +726,9 @@ def main() -> None:
         os.makedirs(folder, exist_ok=True)
         stage()
         ground()
-        turnaround(obj, folder, 1.65)
-        # Elevated 3/4 view showing tabletop props, open right zone, velvet stool & mirror bulbs
-        cam = camera("above", Vector((-1.1, -2.0, 1.75)), Vector((0.0, 0.0, 0.78)), ortho=1.65)
+        turnaround(obj, folder, 2.0)
+        # Elevated 3/4 view showing tabletop props, open right zone & mirror bulbs
+        cam = camera("above", Vector((-1.1, -2.0, 2.05)), Vector((0.0, 0.0, 0.95)), ortho=2.0)
         render(os.path.join(folder, "above.png"), cam)
 
 

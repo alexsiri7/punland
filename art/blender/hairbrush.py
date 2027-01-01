@@ -1,7 +1,7 @@
 """Ornate gold-backed oval Victorian hairbrush resting on a matching crimson velvet-lined tray,
 with gleaming long golden mane hairs caught across its dark bristles, object/hairbrush.
 
-Modelled at the vanity tabletop height (`TABLE_Y = 0.76 m`, matching `makeup-station.py`, with
+Modelled at the vanity tabletop height (`TABLE_Y = 1.10 m`, matching `makeup-station.py`, with
 origin on the floor `y = 0` directly beneath the tray, following `butter-dish.py` and
 `cheese-bell.py`), plus `anchor_grip` at the hairbrush handle.
 
@@ -175,7 +175,7 @@ COLOURS = {
 }
 
 #: Vanity tabletop surface height in metres (exact match to `makeup-station.py`).
-TABLE_Y = 0.76
+TABLE_Y = 1.10
 
 
 def _slot(body: Body, part: str) -> int:
@@ -540,7 +540,7 @@ def build() -> tuple[bpy.types.Object, Point]:
     mats = {name: material(name, hex_col) for name, hex_col in COLOURS.items()}
     body = Body(mats)
 
-    # Tray sits flush on the vanity tabletop at y = TABLE_Y (0.76 m), gently angled toward camera.
+    # Tray sits flush on the vanity tabletop at y = TABLE_Y, gently angled toward camera.
     tray_place = placed(turn=(0.0, 8.0, 0.0), move=(0.0, TABLE_Y, 0.0))
     build_velvet_tray(body, tray_place)
 
