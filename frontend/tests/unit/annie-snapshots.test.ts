@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Content, fromSave, type GameState } from '../../src/domain';
 import { allHold } from '../../src/rules';
 import { edited } from './fixtures/content';
@@ -14,6 +14,13 @@ interface Box {
   h: number;
 }
 interface Script {
+  post(
+    annie: { url: string; token: string; project: string; build: string },
+    room: string,
+    slug: string,
+    png: Uint8Array,
+    things: object[],
+  ): Promise<void>;
   snapshotThings(
     content: Content,
     holds: typeof allHold,
@@ -82,15 +89,18 @@ describe('posting a room', () => {
   const annie = { url: 'https://annie.test', token: 't', project: 'p', build: 'b' };
   const answer = (status: number, body: object) =>
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
-  const postGreenroom = async () => {
-    const { post } = await import(/* @vite-ignore */ SCRIPT);
-    await post(annie, 'greenroom', 'greenroom', new Uint8Array(), []);
-  };
+  let post: Script['post'];
+  const postGreenroom = () => post(annie, 'greenroom', 'greenroom', new Uint8Array(), []);
 
+  // Not in each test: one that fakes the timers would run them before the import is done.
+  beforeAll(async () => {
+    ({ post } = await import(/* @vite-ignore */ SCRIPT));
+  });
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -104,5 +114,26 @@ describe('posting a room', () => {
   it('fails when Annie does not know the project', async () => {
     answer(404, { error: 'Project not found' });
     await expect(postGreenroom()).rejects.toThrow();
+  });
+
+  it('gets through when Annie fails once and then answers', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 201 }));
+    vi.stubGlobal('fetch', fetch);
+    const posted = expect(postGreenroom()).resolves.toBeUndefined();
+    await vi.runAllTimersAsync();
+    await posted;
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails when Annie keeps failing', async () => {
+    vi.useFakeTimers();
+    answer(502, {});
+    const posted = expect(postGreenroom()).rejects.toThrow('502');
+    await vi.runAllTimersAsync();
+    await posted;
   });
 });
