@@ -97,7 +97,7 @@
               }
             }
           ],
-          "text": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him and give him the job behind the bar — he starts tomorrow night, and his wages start once he works his shifts. You pay him fifteen Punds for the trial too, but that goes into his paw right after you hire him, so don't bring the money up yourself."
+          "text": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him and give him the job behind the bar — he starts tomorrow night, and his wages start once he works his shifts. You pay him fifteen Punds for the trial too, but that goes into his paw once you've finished talking, so don't bring the money up yourself."
         },
         {
           "when": [
@@ -108,7 +108,7 @@
               "goal": "hired"
             }
           ],
-          "text": "You have hired the cat: he works behind your bar starting tomorrow night. You have paid him fifteen Punds for the trial. Never offer him the job again, set him more chores or pay him anything more in advance. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind."
+          "text": "You have hired the cat: he works behind your bar starting tomorrow night. Never offer him the job again or set him more chores. Fifteen Punds for the trial is all the pay he gets before his wages start. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind."
         },
         {
           "when": [
