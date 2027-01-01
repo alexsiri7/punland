@@ -592,6 +592,7 @@ export async function playGame(
               state: atState,
               conversation: conv,
               playedLines: chatLines.map((l) => l.text),
+              playedTranscript: chatLines,
               conditionPicker: conditionPicker(session.content, atState),
               effectPicker: giftPicker(session.content).story,
               name: (by) => (by === 'player' ? session.content.protagonist.name : nameOf(session.content, atState, by)),

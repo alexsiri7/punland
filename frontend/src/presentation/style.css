@@ -8983,7 +8983,7 @@ body {
 .conv-graph-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
   padding: 10px 14px;
   background: #14171d;
@@ -9790,6 +9790,119 @@ body {
   width: 14px;
   height: 14px;
   cursor: pointer;
+}
+
+/* Recent conversation transcript sidebar */
+.conv-transcript-sidebar {
+  width: 268px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #14171d;
+  border-right: 1px solid #2a303d;
+  min-height: 0;
+}
+
+.conv-transcript-sidebar[hidden] {
+  display: none;
+}
+
+.conv-tr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid #262c38;
+  background: #181c24;
+}
+
+.conv-tr-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #dcb458;
+}
+
+.conv-tr-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.conv-tr-item {
+  width: 100%;
+  text-align: left;
+  background: #1a1f28;
+  border: 1px solid #2a303d;
+  border-radius: 6px;
+  padding: 7px 9px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.conv-tr-item:hover:not(:disabled) {
+  border-color: #5b6782;
+  background: #202634;
+}
+
+.conv-tr-item.active {
+  border-color: #dcb458;
+  background: rgba(220, 180, 88, 0.12);
+}
+
+.conv-tr-item.unlinked {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.conv-tr-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.conv-tr-speaker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.conv-tr-speaker.paws {
+  color: #7ee2c6;
+}
+
+.conv-tr-speaker.cop {
+  color: #8ab4f8;
+}
+
+.conv-tr-speaker.other {
+  color: #d6a4ff;
+}
+
+.conv-tr-badge {
+  font-size: 10px;
+  color: #8b93a5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 130px;
+}
+
+.conv-tr-text {
+  font-size: 12px;
+  line-height: 1.38;
+  color: #eceef3;
+  word-break: break-word;
 }
 
 .conv-jump-btn {
