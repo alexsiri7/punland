@@ -6,7 +6,10 @@ Checks every conversation JSON under frontend/src/content/conversations/ for:
   2. Start options that repeat a leading room `{ say, to }` line (with {protagonist} expanded).
   3. Broken `at` node references from rooms.
   4. Dead/missing `next` / `then` / `else` node targets inside conversations.
+  5. With `--style`: Rule 5/9 pacing & writing smells (long multi-sentence NPC bubbles,
+     consecutive single-speaker NPC chains without a Paws beat, and puzzle-spoiler hints).
 """
+import argparse
 import glob
 import json
 import os
@@ -25,7 +28,28 @@ def norm(text: str, protagonist: str = "Paws Anka") -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def count_sentences(text: str) -> int:
+    # Split on sentence-ending punctuation, ignoring ellipses and abbreviations like Mr./Mrs./St.
+    cleaned = re.sub(r"\b(?:Mr|Mrs|Ms|Dr|St)\.", lambda m: m.group(0).replace(".", ""), text)
+    cleaned = cleaned.replace("...", "…")
+    parts = [p.strip() for p in re.split(r"[.!?]+", cleaned) if p.strip()]
+    return len(parts)
+
+
+SPOILER_SMELL_PATTERNS = [
+    (re.compile(r"\b(?:try|visit|check|find|at) the [a-z\s]+ on the High Street\b", re.I), "points directly to High Street shop"),
+    (re.compile(r"\bdon't touch my\b", re.I), "telegraphs reserved item before discovery"),
+    (re.compile(r"\bwon't hand over a key\b", re.I), "telegraphs landlord requirement early"),
+    (re.compile(r"\bgo (?:grab|get|fetch|ask|check|talk to)\b", re.I), "imperative 'go do X' spoiler phrasing"),
+]
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Audit Punland conversation trees.")
+    parser.add_argument("--style", action="store_true", help="Report Rule 5/9 style and pacing warnings.")
+    parser.add_argument("--strict-style", action="store_true", help="Exit non-zero if style warnings are found.")
+    args = parser.parse_args()
+
     game = json.loads((CONTENT / "game.json").read_text(encoding="utf-8")) if (CONTENT / "game.json").exists() else {}
     protagonist = game.get("protagonist", {}).get("name", "Paws Anka")
 
@@ -38,6 +62,7 @@ def main() -> None:
     # 2. Scan rooms for converse entries and leading { say, to } lines
     room_entries: dict[str, list[tuple[str, str, str | None, list[str]]]] = {}
     errors: list[str] = []
+    warnings: list[str] = []
 
     def scan_effects(effs, rname: str, loc: str) -> None:
         if not isinstance(effs, list):
@@ -108,6 +133,31 @@ def main() -> None:
                 nxt = node.get("next")
                 if nxt is not None and nxt not in nodes:
                     errors.append(f"[BROKEN_NEXT] {cid}.{nid}: missing next '{nxt}'")
+                if ntype == "line" and (args.style or args.strict_style):
+                    spk = node.get("speaker", "")
+                    txt = node.get("text", "")
+                    words = len(txt.split())
+                    sents = count_sentences(txt)
+                    if spk != "player" and (words > 28 or (sents >= 3 and words >= 20)):
+                        warnings.append(
+                            f"[LONG_BUBBLE] {cid}.{nid} ({spk}, {sents}s/{words}w): {txt!r}"
+                        )
+                    for pat, reason in SPOILER_SMELL_PATTERNS:
+                        if pat.search(txt):
+                            warnings.append(
+                                f"[SPOILER_SMELL] {cid}.{nid} ({reason}): {txt!r}"
+                            )
+                    # Check 3+ consecutive line nodes by the same non-player speaker
+                    if spk != "player" and nxt in nodes:
+                        n2 = nodes[nxt]
+                        if n2.get("type") == "line" and n2.get("speaker") == spk:
+                            nxt2 = n2.get("next")
+                            if nxt2 in nodes:
+                                n3 = nodes[nxt2]
+                                if n3.get("type") == "line" and n3.get("speaker") == spk:
+                                    warnings.append(
+                                        f"[SINGLE_SPEAKER_CHAIN] {cid}.{nid} -> {nxt} -> {nxt2}: 3+ consecutive lines by '{spk}' without a Paws beat"
+                                    )
             elif ntype == "branch":
                 for k in ("then", "else"):
                     t = node.get(k)
@@ -117,7 +167,11 @@ def main() -> None:
     print(f"Audited {len(convs)} conversation trees: {len(errors)} error(s).")
     for e in errors:
         print(f"  {e}")
-    if errors:
+    if args.style or args.strict_style:
+        print(f"Style audit: {len(warnings)} warning(s).")
+        for w in warnings:
+            print(f"  {w}")
+    if errors or (args.strict_style and warnings):
         sys.exit(1)
 
 
