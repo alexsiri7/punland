@@ -1488,13 +1488,19 @@ function converse(
     // The conversation takes the panel, from an improvised one too (a goal's onReach a trigger
     // set off): that one ends, and the panel turns to this conversation.
     next = endTalk(next);
-    const speakers = new Set<string>([conversation.character]);
-    for (const n of Object.values(conversation.nodes)) {
-      if (n.type === 'line' && n.speaker !== 'player' && Object.hasOwn(content.characters, n.speaker)) {
-        speakers.add(n.speaker);
+    // Only dedicated group conversations (with a shared `title`, e.g. "The Three Crows") pull all
+    // speakers into the shot and header up front; in a regular 1-on-1 chat, guest speakers join
+    // only while they speak.
+    let participants: string[] | undefined;
+    if (conversation.title !== undefined) {
+      const speakers = new Set<string>([conversation.character]);
+      for (const n of Object.values(conversation.nodes)) {
+        if (n.type === 'line' && n.speaker !== 'player' && Object.hasOwn(content.characters, n.speaker)) {
+          speakers.add(n.speaker);
+        }
       }
+      if (speakers.size > 1) participants = [...speakers];
     }
-    const participants = speakers.size > 1 ? [...speakers] : undefined;
     events.push({
       type: 'chatStarted',
       character: conversation.character,
