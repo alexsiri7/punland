@@ -38,6 +38,8 @@ export function frameShots(
   let talker: string | null = null;
   /** The hotspots of everyone the player is in a conversation with, when they are several. */
   let group: readonly string[] | undefined;
+  /** A bystander character currently chiming in during a 1-on-1 chat (framed only while speaking). */
+  let guest: string | null = null;
   /** Whether the player opened that conversation (a click or a show), not a cutscene. */
   let opened = false;
   /** The character the player's last click or show went on to talk with, until its chat starts. */
@@ -54,6 +56,9 @@ export function frameShots(
   /** The characters a cutscene's `face` turned away from the player, by hotspot. */
   const turnedAway = new Set<string>();
 
+  const sameGroup = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
+    a === b || (a !== undefined && b !== undefined && a.length === b.length && a.every((x, i) => x === b[i]));
+
   const update = () => {
     let next = talker ?? partner;
     const chosen = next !== null && next === talker && opened;
@@ -63,8 +68,8 @@ export function frameShots(
       face?.("player", next);
       next = null;
     }
-    const all = next !== null && next === talker ? group : undefined;
-    if (next === shown && all === shownGroup) return;
+    const all = next !== null && next === talker ? (group ?? (guest ? [talker, guest] : undefined)) : undefined;
+    if (next === shown && sameGroup(all, shownGroup)) return;
     shown = next;
     shownGroup = all;
     if (all) closeUp(next, all);
@@ -128,6 +133,19 @@ export function frameShots(
 
   const lines = createLineQueue((line, next) => {
     lineUp = line !== null;
+    if (talker !== null && group === undefined) {
+      if (line && line.by !== "player") {
+        const sp = hotspotOf(line.by);
+        if (sp !== null && sp !== talker) {
+          guest = sp;
+          face?.(sp, "player");
+        } else {
+          guest = null;
+        }
+      } else {
+        guest = null;
+      }
+    }
     if (!line) {
       // A beat between a cutscene's lines is still one line after another.
       if (!session.state.cue) lastBy = null;
@@ -195,6 +213,7 @@ export function frameShots(
       case "conversationStarted":
         talker = hotspotOf(event.character);
         group = undefined;
+        guest = null;
         opened = asked === event.character;
         asked = null;
         // Walked up by a cutscene, he still faces the way he came.
@@ -205,6 +224,7 @@ export function frameShots(
           .map(hotspotOf)
           .filter((h) => h !== null);
         group = present.length > 1 ? present : undefined;
+        guest = null;
         talker = hotspotOf(event.character) ?? present[0] ?? null;
         opened = asked === event.character;
         asked = null;
@@ -214,16 +234,19 @@ export function frameShots(
       }
       case "chatEnded":
         talker = null;
+        guest = null;
         opened = false;
         break;
       case "moved":
         // A cutscene's chat stays close up while the player steps about in it.
         if (session.state.chat !== undefined) return;
         talker = null;
+        guest = null;
         partner = null;
         break;
       case "roomChanged":
         talker = null;
+        guest = null;
         asked = null;
         partner = null;
         sitting.clear();
@@ -255,6 +278,7 @@ export function frameShots(
     with: () => talker ?? partner,
     conversationLeft() {
       talker = null;
+      guest = null;
       update();
     },
     frame() {

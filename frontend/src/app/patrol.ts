@@ -372,6 +372,8 @@ export function patrols(
   let hovered: string | null = null;
   /** The hotspots whose characters talk to each other now, each with whom it faces (`chatting`). */
   let chatting: ReadonlyMap<string, string> = new Map();
+  /** Patrolling/serving characters who chimed in during the active chat; held still until it ends. */
+  const chatGuests = new Set<string>();
   /** When the lines up now are over, as lines are up one after another. */
   let linesEnd = 0;
   /** The player's previous position (ground metres) and velocity (m/s), for predictive steering. */
@@ -451,7 +453,8 @@ export function patrols(
       partner() === round.hotspot ||
       state.walk?.then?.hotspot === round.hotspot ||
       state.talking === round.character ||
-      state.chat === round.character
+      state.chat === round.character ||
+      chatGuests.has(round.hotspot)
     );
   };
 
@@ -1215,6 +1218,7 @@ export function patrols(
     if (event.type === 'roomChanged') {
       rounds = new Map();
       chatting = new Map();
+      chatGuests.clear();
       groups = new Map();
       props = emptyProps();
       service = emptyService();
@@ -1250,12 +1254,17 @@ export function patrols(
       service = removeServer(service, event.hotspot);
       rounds.delete(event.hotspot);
       if (roomShown) standWhereLeft(event.hotspot);
+    } else if (event.type === 'chatEnded' || event.type === 'chatClosed') {
+      chatGuests.clear();
     } else if (event.type === 'said') {
       linesEnd = Math.max(linesEnd, clock) + speechMs(event.line);
       const round = event.by === 'player' ? undefined : roundOf(event.by);
       if (round) {
         // One overheard keeps it only while it is said (`chatting`).
-        if (!event.overheard) round.until = Math.max(round.until, linesEnd + LINGER_MS);
+        if (!event.overheard) {
+          round.until = Math.max(round.until, linesEnd + LINGER_MS);
+          if (session.state.chat !== undefined) chatGuests.add(round.hotspot);
+        }
         stop(round);
       }
     } else if (event.type === 'faced' && event.toward !== 'player') {
@@ -1474,6 +1483,7 @@ export function patrols(
     shown() {
       rounds = new Map();
       chatting = new Map();
+      chatGuests.clear();
       groups = new Map();
       props = emptyProps();
       service = emptyService();
