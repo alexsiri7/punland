@@ -703,39 +703,6 @@
           ]
         },
         {
-          "verb": "look",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "flag": "got-egg"
-              }
-            },
-            {
-              "not": {
-                "flag": "egg-laid"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "face": "player",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Move along, nothing to s- HIC! Tried water. Holding my breath. Standing on my head — which, in a security cap, is a mistake. HIC!",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Nothing rattles me. I'm security! HIC!",
-              "by": "eggy-pop",
-              "gesture": "smug"
-            }
-          ]
-        },
-        {
           "verb": "talk",
           "effects": [
             {

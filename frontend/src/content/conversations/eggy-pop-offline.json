@@ -57,7 +57,7 @@
           }
         }
       ],
-      "then": "hiccups-greeting",
+      "then": "hiccups-questions",
       "else": "if-after-egg"
     },
     {
@@ -89,48 +89,202 @@
       "else": "act2-greeting"
     },
     {
-      "id": "hiccups-greeting",
+      "id": "hiccups-questions",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Hello. Are you guarding something?",
+          "next": "hiccups-guarding-door"
+        },
+        {
+          "text": "You keep jumping. Is the floor hot?",
+          "next": "hiccups-since-breakfast"
+        },
+        {
+          "text": "Where can I get a fresh egg?",
+          "when": [
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "not": {
+                "known": "eggy-hiccups"
+              }
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "got-egg"
+              }
+            }
+          ],
+          "next": "hiccups-egg-due"
+        },
+        {
+          "text": "Has the egg come yet?",
+          "when": [
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "known": "eggy-hiccups"
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "got-egg"
+              }
+            }
+          ],
+          "next": "hiccups-egg-not-yet"
+        },
+        {
+          "text": "Isn't a sudden fright supposed to cure hiccups?",
+          "when": [
+            {
+              "known": "hiccups-cure"
+            }
+          ],
+          "next": "hiccups-fright-cure"
+        },
+        {
+          "text": "I'll move along.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "hiccups-guarding-door",
       "type": "line",
       "speaker": "eggy-pop",
-      "text": "Co-op security. Move a\u2014 HIC! \u2014long. Nothing to see here.",
+      "text": "The door. HIC! Nobody's taken it yet.",
+      "next": "hiccups-reply-to-door"
+    },
+    {
+      "id": "hiccups-reply-to-door",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Has anyone tried?",
+          "next": "hiccups-door-suspects"
+        },
+        {
+          "text": "It's a very good door.",
+          "next": "hiccups-door-compliment"
+        }
+      ]
+    },
+    {
+      "id": "hiccups-door-suspects",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "They all go straight for the handle. HIC!",
       "next": "hiccups-questions"
     },
     {
-      "id": "hiccups-are-you-okay",
+      "id": "hiccups-door-compliment",
       "type": "line",
       "speaker": "eggy-pop",
-      "text": "Since breakfast \u2014 HIC! Tried water, tried holding my breath, tried standing on my head by the beans. Won't budge.",
+      "text": "That's what a door thief would say. HIC! Paws where I can see them.",
+      "next": "hiccups-questions"
+    },
+    {
+      "id": "hiccups-since-breakfast",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Hiccups. Since breakfast. HIC! I'm due to lay today, and nothing comes while they last.",
+      "next": "hiccups-learn-no-eggs"
+    },
+    {
+      "id": "hiccups-learn-no-eggs",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "eggy-hiccups"
+        }
+      ],
+      "next": "hiccups-suggest-remedy"
+    },
+    {
+      "id": "hiccups-suggest-remedy",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Have you tried water?",
+          "next": "hiccups-tried-water"
+        },
+        {
+          "text": "Have you tried standing on your head?",
+          "next": "hiccups-tried-headstand"
+        },
+        {
+          "text": "I'm sure they'll stop.",
+          "next": "hiccups-not-worried"
+        }
+      ]
+    },
+    {
+      "id": "hiccups-tried-water",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Water. Holding my breath. Holding my breath in water. HIC!",
+      "next": "hiccups-questions"
+    },
+    {
+      "id": "hiccups-tried-headstand",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "By the beans. In a security cap. HIC! It's mostly peak.",
+      "next": "hiccups-questions"
+    },
+    {
+      "id": "hiccups-not-worried",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "I'm not worried. I'm security. HIC! That one was on purpose.",
+      "next": "hiccups-questions"
+    },
+    {
+      "id": "hiccups-egg-due",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "From me. I'm the only hen due today. HIC! Nothing comes while I've got these.",
+      "next": "hiccups-learn-egg-lead"
+    },
+    {
+      "id": "hiccups-learn-egg-lead",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "eggs-lead"
+        },
+        {
+          "learn": "eggy-hiccups"
+        }
+      ],
+      "next": "hiccups-suggest-remedy"
+    },
+    {
+      "id": "hiccups-egg-not-yet",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Does it — HIC! — sound like it?",
       "next": "hiccups-questions"
     },
     {
       "id": "hiccups-fright-cure",
       "type": "line",
       "speaker": "eggy-pop",
-      "text": "I'm Co-op security \u2014 HIC! Nothing scares me. Literally can't think of a single thing.",
+      "text": "I'm Co-op security — HIC! Nothing scares me. Literally can't think of a single thing.",
       "next": "hiccups-questions"
-    },
-    {
-      "id": "hiccups-questions",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Are you okay? Those sound like bad hiccups.",
-          "next": "hiccups-are-you-okay"
-        },
-        {
-          "text": "Isn't a sudden fright supposed to cure hiccups?",
-          "next": "hiccups-fright-cure",
-          "when": [
-            {
-              "known": "hiccups-cure"
-            }
-          ]
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": null
-        }
-      ]
     },
     {
       "id": "after-egg-greeting",
