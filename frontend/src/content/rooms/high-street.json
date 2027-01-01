@@ -1508,6 +1508,140 @@
           ]
         },
         {
+          "verb": "use",
+          "item": "broken-guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "mayor-lead"
+            },
+            {
+              "not": {
+                "has": "busking-permit"
+              }
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Hold up, brother — you still need that busking permit from City Hall before we jam here.",
+              "by": "bob-marrow"
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "broken-guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "busking-permit"
+              }
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Hold up, brother — you can't busk on the High Street without a busking permit from City Hall. Let me mark City Hall on your map.",
+              "by": "bob-marrow"
+            },
+            {
+              "set": "mayor-lead",
+              "to": true
+            },
+            {
+              "say": "Bob marked City Hall on my map."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            },
+            {
+              "flag": "mayor-lead"
+            },
+            {
+              "not": {
+                "has": "busking-permit"
+              }
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Busking without a guitar is just standing in the street humming. I've tried it."
+            },
+            {
+              "say": "Hold up, brother — you still need that busking permit from City Hall before we jam here.",
+              "by": "bob-marrow"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            },
+            {
+              "not": {
+                "has": "busking-permit"
+              }
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Busking without a guitar is just standing in the street humming. I've tried it."
+            },
+            {
+              "say": "Hold up, brother — you can't busk on the High Street without a busking permit from City Hall. Let me mark City Hall on your map.",
+              "by": "bob-marrow"
+            },
+            {
+              "set": "mayor-lead",
+              "to": true
+            },
+            {
+              "say": "Bob marked City Hall on my map."
+            }
+          ]
+        },
+        {
           "verb": "look",
           "when": [
             {
