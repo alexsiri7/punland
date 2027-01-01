@@ -72,6 +72,7 @@ export {
   isChatterKey,
   pickChatter,
 } from './chatter';
+export { FOLLOW_CLEAR_M, FOLLOW_M, following, followSpot, blocksWay, isFollowing } from './follow';
 export { alongPath, CREEP_NEAR_M, CREEP_PACE, creepPath, type CreepWay, creepWay } from './creep';
 export { AROUND_TOWN, AT_HOME, WHERE_PLACEHOLDER, whereaboutsNamed, whereIs, withWhereabouts } from './whereabouts';
 export { hasShuffledSockets, SOCKET_PLACEHOLDER, shuffledShapes, socketsNamed, withSocketShapes, withSockets } from './sockets';
@@ -283,6 +284,7 @@ export {
   type RoomCall,
   type RoomChatter,
   type RoomCreep,
+  type RoomFollow,
   type RoomProp,
   type SeatId,
   type PromptOption,

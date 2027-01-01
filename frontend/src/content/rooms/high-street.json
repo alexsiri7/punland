@@ -4235,6 +4235,29 @@
       ]
     }
   ],
+  "follows": [
+    {
+      "by": "passer-fox",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "fox-following"
+        },
+        {
+          "not": {
+            "flag": "got-egg"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    }
+  ],
   "camera": {
     "follow": true,
     "bounds": {

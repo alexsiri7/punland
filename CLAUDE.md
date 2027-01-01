@@ -175,6 +175,7 @@ frontend/
                         calls.ts (voices calling now and then from a hotspot of the room, a room's `calls`, schema 1.102: the alley's "Pspsps"),
                         stage.ts (the band on a stage stands idle until a show is on: the player holds their guitar or sings, or somebody performs),
                         chatter.ts (characters of the room talking to each other as the player comes by, a room's `chatter`, schema 1.104),
+                        follow.ts (a character walking along with the player, a room's `follows`, schema 1.112; who and where is domain/follow.ts),
                         creep.ts (one character creeping up behind the one the player talks to, a room's `creeps`, schema 1.108; the way is domain/creep.ts),
                         think.ts (left standing about, the cat thinks of the goal to work on now: a `think` after 45 s with no input),
                         rewind.ts (dev mode's list of steps to go to, spokenLines.ts's log, and Pause: goes to a line, room or cutscene beat by drawing the

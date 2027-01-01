@@ -171,8 +171,9 @@ export interface Manifest {
  * And 110 the `recruitCard` effect: a musician's card, with what they play, what they want and a
  * Recruit button.
  * And 111 a conversation's `title`: what its panel is headed when several characters talk in it.
+ * And 112 a room's `follows`: one of its characters walks along with the player while its `when` holds.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 111 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 112 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

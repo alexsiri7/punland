@@ -66,6 +66,7 @@ import {
   hintAskPrompt,
   holds,
   isActCondition,
+  isFollowing,
   isVisitingHotspot,
   unlockedHints,
   type Hotspot,
@@ -726,6 +727,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
         'entity' in hotspot.target &&
         (Boolean(hotspot.target.patrol) ||
           Boolean(hotspot.target.serves) ||
+          isFollowing(content, state, hotspot.id) ||
           isVisitingHotspot(roomOf(content, state.room), hotspot));
       const isCharacter = 'entity' in hotspot.target && Boolean(content.characters[hotspot.target.entity]);
       let to: FloorPoint;
@@ -3793,7 +3795,7 @@ function characterWay(content: Content, state: GameState, hotspot: string, a: Fl
   if (floor.length < 3) return [{ ...b }];
   const room = roomOf(content, state.room);
   const around = room.hotspots
-    .filter((h) => h.id !== hotspot && 'entity' in h.target && !onRounds(state, state.room, h) && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => h.id !== hotspot && 'entity' in h.target && !onRounds(state, state.room, h) && !isVisitingHotspot(room, h) && !isFollowing(content, state, h.id) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!state.hidden) around.push(footprint(space.to(state.at)));
   const onA = insidePolygon(a, floor);
@@ -4445,7 +4447,7 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   const space = walkSpace(room.units);
   return room.hotspots
     // A character on its rounds, serving, or coming and going is not where its hotspot stands it: the player walks past it.
-    .filter((h) => 'entity' in h.target && !onRounds(state, state.room, h) && !h.target.serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => 'entity' in h.target && !onRounds(state, state.room, h) && !h.target.serves && !isVisitingHotspot(room, h) && !isFollowing(content, state, h.id) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
 }
 
@@ -4490,7 +4492,7 @@ function talkingSpot(
   const blockers: FloorPoint[] = [];
   for (const h of room.hotspots) {
     if (h.id === hotspot.id || !('entity' in h.target) || !content.characters[h.target.entity]) continue;
-    if (onRounds(state, state.room, h) || h.target.serves || isVisitingHotspot(room, h) || !isPresent(content, state, h)) continue;
+    if (onRounds(state, state.room, h) || h.target.serves || isVisitingHotspot(room, h) || isFollowing(content, state, h.id) || !isPresent(content, state, h)) continue;
     blockers.push(placedAt(state, state.room, h.id, h.target.at));
   }
   if (bystanders) blockers.push(...bystanders);
@@ -4564,7 +4566,7 @@ function clearOfCharacters(content: Content, state: GameState, point: FloorPoint
   const room = roomOf(content, state.room);
   const characters = room.hotspots
     .filter((h) => 'entity' in h.target && Boolean(content.characters[h.target.entity]))
-    .filter((h) => !onRounds(state, state.room, h) && !(h.target as { serves?: unknown }).serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => !onRounds(state, state.room, h) && !(h.target as { serves?: unknown }).serves && !isVisitingHotspot(room, h) && !isFollowing(content, state, h.id) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!characters.some((o) => insideObstacle(at, o))) return point;
   const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));

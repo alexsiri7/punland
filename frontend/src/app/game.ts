@@ -57,6 +57,7 @@ import { undoable } from './chatUndo';
 import { createRewind, rewindButtons } from './rewind';
 import type { GameSession } from './session';
 import { creeping } from './creep';
+import { followers } from './follow';
 import { doomScrollSpeed, inboxUnreadCount, onlineDay, studioFilterOf } from './setPieces';
 import { soundtrack } from './sound';
 import { lineLog } from './spokenLines';
@@ -256,6 +257,8 @@ export async function playGame(
   /** Whom the player talks or has lines with, once the shots are set up below. */
   let partner: () => string | null = () => null;
   const rounds = patrols(session, renderer, undefined, () => partner());
+  // Those who walk along with the player, a few steps behind.
+  const along = followers(session, renderer, (hotspot) => rounds.where(hotspot));
   let doomWatched: string | null = null;
   const syncDoomWatch = () => {
     if (!doomWatched) return;
@@ -268,7 +271,7 @@ export async function playGame(
   };
   session.watchCommands(syncDoomWatch);
   session.locate = (hotspot, run) => {
-    const met = rounds.meet(hotspot);
+    const met = along.where(hotspot) ?? rounds.meet(hotspot);
     if (met) return met;
     // The feed's belt never stops: the player walks to where the station will be, not where it is.
     const pace = WALK_PACE * (run ? RUN_SCALE : 1);
@@ -279,7 +282,7 @@ export async function playGame(
     }
     return moving;
   };
-  session.bystanders = (except) => rounds.bystanders(except);
+  session.bystanders = (except) => [...rounds.bystanders(except), ...along.others(except)];
   // Over their rounds, the characters notice the player (#731); with reduced motion, glances only.
   const reducedMotion = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const noticing = notice(
@@ -288,15 +291,15 @@ export async function playGame(
     {
       ...rounds,
       // One creeping up on another is where that has it, on its way.
-      where: (hotspot) => creeps.where(hotspot) ?? rounds.where(hotspot),
-      activity: (hotspot) => (creeps.where(hotspot) ? { walking: !creeps.held(hotspot), hands: false, idle: false } : (rounds.activity?.(hotspot) ?? null)),
+      where: (hotspot) => creeps.where(hotspot) ?? along.where(hotspot) ?? rounds.where(hotspot),
+      activity: (hotspot) => (creeps.where(hotspot) ? { walking: !creeps.held(hotspot), hands: false, idle: false } : along.walking(hotspot) ? { walking: true, hands: false, idle: false } : (rounds.activity?.(hotspot) ?? null)),
     },
     () => reducedMotion?.matches ?? false,
     () => partner(),
   );
   // While the player talks with one of the room's characters, another creeps up behind it.
   const creeps = creeping(session, renderer, {
-    where: (hotspot) => rounds.where(hotspot),
+    where: (hotspot) => along.where(hotspot) ?? rounds.where(hotspot),
     looking: (toward) => noticing.chatting(toward),
     still: () => reducedMotion?.matches ?? false,
   });
@@ -695,6 +698,7 @@ export async function playGame(
     if (arriving) renderer.through?.('player', arriving.door, 'in', arriving.path, DOOR_MS);
     arriving = null;
     rounds.shown();
+    along.shown();
     noticing.shown();
     ui.shown();
     mirror.shown();
@@ -726,8 +730,8 @@ export async function playGame(
     } else if (event.type === 'entityMoved') {
       // Where a `move` leaves it, it faces the way it walked, not its `faces`.
       renderer.setFacing(event.hotspot, null);
-      // One creeping up on another sets off from where it is, not from its spot.
-      const crept = creeps.release(event.hotspot);
+      // One creeping up on another, or walking along with the player, sets off from where it is, not from its spot.
+      const crept = creeps.release(event.hotspot) ?? along.release(event.hotspot);
       const from = crept ?? event.from;
       const ms = crept ? easedMs(groundLength(crept, [...(event.via ?? []), event.to]), NPC_PACE * (event.run ? RUN_SCALE : 1)) : event.ms;
       renderer.moveEntity(event.hotspot, from, event.to, ms, event.via, event.run);
@@ -773,7 +777,7 @@ export async function playGame(
   // whole 1280 x 800 frame (presentation/layout.ts), so both go by its width.
   const pick = (event: MouseEvent, prefer?: string | null, floor = true) => {
     const box = canvas.getBoundingClientRect();
-    const moving = rounds.moving();
+    const moving = new Set([...rounds.moving(), ...along.moving()]);
     const options =
       moving.size > 0 || prefer || !floor
         ? { ...(moving.size > 0 && { moving }), ...(prefer && { prefer }), ...(!floor && { floor: false }) }
@@ -947,6 +951,7 @@ export async function playGame(
     }
     if (!ui.paused() && !session.paused) {
       rounds.frame(dtMs);
+      along.frame(dtMs);
       creeps.frame(dtMs);
       noticing.frame(dtMs);
       band.frame(dtMs);
