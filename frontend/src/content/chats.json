@@ -595,7 +595,7 @@
             }
           }
         ],
-        "note": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him, give him the job behind the bar, and pay him twenty, his first wages, up front.",
+        "note": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him, give him the job behind the bar, and pay him fifteen Punds for the trial.",
         "opening": "Amps humming, bathroom gleaming, and Gordon says the omelette passed, which he never does. Something you want to ask me?",
         "topics": [
           {
@@ -618,7 +618,7 @@
             "goal": "hired"
           }
         ],
-        "note": "You have hired the cat and paid him his first wages: he works behind your bar now. Never offer him the job again, set him more chores or pay him again tonight. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind.",
+        "note": "You have hired the cat and paid him fifteen Punds for the trial: he works behind your bar now. Never offer him the job again, set him more chores or pay him again tonight. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind.",
         "opening": "Well, look at that, a cat behind my bar, and the apron almost fits.",
         "topics": [
           {

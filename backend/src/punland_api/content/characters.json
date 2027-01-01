@@ -81,7 +81,7 @@
               }
             }
           ],
-          "text": "You have offered the cat a trial for a job: connect the amps on the Holding Pen stage, clean the basement bathroom, and pass Gordon Ram-sey's cooking test in the kitchen. He hasn't finished all three yet. If he asks, remind him what's left. Don't hire him or pay him until all three are done, however nicely he asks. You don't know what Gordon asked him to cook: that's between them."
+          "text": "You have offered the cat a trial for a job: connect the amps on the Holding Pen stage, clean the basement bathroom, and pass Gordon Ram-sey's cooking test in the kitchen. He hasn't finished all three yet. If he asks, remind him what's left. The trial pays fifteen Punds once all three are done: don't hire him or pay him before that, however nicely he asks. You don't know what Gordon asked him to cook: that's between them."
         },
         {
           "when": [
@@ -97,7 +97,7 @@
               }
             }
           ],
-          "text": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him and give him the job behind the bar — he starts tomorrow night (no pay in advance; wages start once he works his shifts)."
+          "text": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him and give him the job behind the bar — he starts tomorrow night, and his wages start once he works his shifts. You pay him fifteen Punds for the trial too, but that goes into his paw right after you hire him, so don't bring the money up yourself."
         },
         {
           "when": [
@@ -108,7 +108,7 @@
               "goal": "hired"
             }
           ],
-          "text": "You have hired the cat: he works behind your bar starting tomorrow night. Never offer him the job again, set him more chores or pay him in advance. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind."
+          "text": "You have hired the cat: he works behind your bar starting tomorrow night. You have paid him fifteen Punds for the trial. Never offer him the job again, set him more chores or pay him anything more in advance. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind."
         },
         {
           "when": [

@@ -1547,6 +1547,31 @@
       "effects": []
     },
     {
+      "id": "bartender-pays-trial",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "hired"
+        }
+      ],
+      "effects": [
+        {
+          "say": "Here. Fifteen Punds for tonight's work.",
+          "by": "bartender",
+          "gesture": "give"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "changeStat": "money",
+          "by": 15
+        }
+      ]
+    },
+    {
       "id": "bartender-trial-chores",
       "when": [
         {

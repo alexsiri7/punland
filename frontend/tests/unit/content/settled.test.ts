@@ -178,8 +178,13 @@ function ready(): GameState {
   // Down to the Holding Pen: the amps wired by the shop's manual.
   state = play(state, [activate('door'), activate('stairs'), activate('amps'), ...AMP_LEADS, { type: 'closeStrings' }]).state;
   expect(state.goals).toContain('connect-amps');
-  state = play(state, [activate('stairs'), activate('door'), activate('bartender'), offerTrigger('bartender', 'answer-job-hired')]).state;
+  const before = state.stats.money ?? 0;
+  const hiring = play(state, [activate('stairs'), activate('door'), activate('bartender'), offerTrigger('bartender', 'answer-job-hired')]);
+  state = hiring.state;
   expect(state.goals).toContain('hired');
+  // She pays him for the trial there and then, once.
+  expect(state.stats.money).toBe(before + 15);
+  expect(JSON.stringify(hiring.events)).toContain('Fifteen Punds for tonight');
 
   // The landlord in the Co-op rents him a room on Gutter Lane, now he has a job.
   state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), pick('luxury-flat'), ...HAGGLE, activate('door')]).state;
