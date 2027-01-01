@@ -143,17 +143,28 @@ async function capture(browser, site, game, save) {
   }
 }
 
-/** Posts a room's snapshot to Annie; a room Annie has no location for yet is only a warning. */
+/** Short, since during an outage every room waits it out inside the workflow's 30 minutes. */
+const RETRY_DELAY_MS = 5_000;
+
+/** Posts a room's snapshot to Annie, once more if Annie's server fails; a room Annie has no location for yet is only a warning. */
 export async function post({ url, token, project, build }, room, slug, png, things) {
   const form = new FormData();
   form.append('file', new Blob([png], { type: 'image/png' }), `${room}.png`);
   form.append('build', build);
   form.append('takenAt', new Date().toISOString());
   form.append('things', JSON.stringify(things));
-  const response = await fetch(
-    `${url}/api/projects/${encodeURIComponent(project)}/locations/${encodeURIComponent(slug)}/snapshots`,
-    { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form },
-  );
+  const send = () =>
+    fetch(`${url}/api/projects/${encodeURIComponent(project)}/locations/${encodeURIComponent(slug)}/snapshots`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+  let response = await send();
+  if (response.status >= 500) {
+    console.log(`${room} -> ${slug}: Annie answered ${response.status}, trying once more`);
+    await new Promise((done) => setTimeout(done, RETRY_DELAY_MS));
+    response = await send();
+  }
   const body = await response.text();
   if (response.status === 201) return console.log(`${room} -> ${slug}: new snapshot`);
   if (response.status === 200) return console.log(`${room} -> ${slug}: unchanged`);

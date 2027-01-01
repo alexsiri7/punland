@@ -91,6 +91,7 @@ describe('posting a room', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -104,5 +105,26 @@ describe('posting a room', () => {
   it('fails when Annie does not know the project', async () => {
     answer(404, { error: 'Project not found' });
     await expect(postGreenroom()).rejects.toThrow();
+  });
+
+  it('gets through when Annie fails once and then answers', async () => {
+    vi.useFakeTimers();
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 201 }));
+    vi.stubGlobal('fetch', fetch);
+    const posted = expect(postGreenroom()).resolves.toBeUndefined();
+    await vi.runAllTimersAsync();
+    await posted;
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails when Annie keeps failing', async () => {
+    vi.useFakeTimers();
+    answer(502, {});
+    const posted = expect(postGreenroom()).rejects.toThrow('502');
+    await vi.runAllTimersAsync();
+    await posted;
   });
 });
