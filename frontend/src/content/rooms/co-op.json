@@ -2868,9 +2868,16 @@
         {
           "move": "eggy-pop",
           "to": {
-            "x": -3.55,
-            "z": -1.95
+            "x": -4.35,
+            "z": -1.6
           }
+        },
+        {
+          "face": {
+            "x": -7,
+            "z": -1.6
+          },
+          "by": "eggy-pop"
         },
         {
           "wait": 800
@@ -2887,9 +2894,19 @@
           "enter": "fox-in-coop",
           "via": "door",
           "to": {
-            "x": -3.6,
-            "z": -0.9
+            "x": -3.45,
+            "z": -1.5
           }
+        },
+        {
+          "face": {
+            "x": -4.35,
+            "z": -1.6
+          },
+          "by": "pub-regular-fox"
+        },
+        {
+          "wait": 600
         },
         {
           "say": "Afternoon, officer. Just popping in for a sachet of vinegar—",
@@ -2897,21 +2914,18 @@
           "gesture": "wave"
         },
         {
-          "move": "eggy-pop",
-          "to": {
-            "x": -4.35,
-            "z": -1.6
-          }
-        },
-        {
           "face": {
-            "x": -3.6,
-            "z": -0.9
+            "x": -3.45,
+            "z": -1.5
           },
           "by": "eggy-pop"
         },
         {
-          "say": "F-F-FOX! SQUAAAWK! OUT! GET OUT!",
+          "expression": "surprised",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "EEK!",
           "by": "eggy-pop",
           "gesture": "panicked"
         },
@@ -2930,7 +2944,12 @@
           "wait": 1000
         },
         {
-          "say": "Oi! The sign outside clearly said NO LOXES! Charming. I know when I'm not wanted.",
+          "say": "F-F-FOX! SQUAAAWK! OUT! GET OUT!",
+          "by": "eggy-pop",
+          "gesture": "point"
+        },
+        {
+          "say": "Oi! The sign outside clearly said NO LOXES! Charming.",
           "by": "pub-regular-fox",
           "gesture": "shrug"
         },
@@ -2943,6 +2962,10 @@
           "to": false
         },
         {
+          "expression": "neutral",
+          "by": "eggy-pop"
+        },
+        {
           "say": "...Oh. They've stopped. The hiccups have stopped!",
           "by": "eggy-pop"
         },
@@ -2951,7 +2974,7 @@
           "by": "eggy-pop"
         },
         {
-          "say": "And that's your egg on the floor, love. Take it. And I was startled, not scared. Security doesn't get scared.",
+          "say": "I was startled, not scared. Security doesn't get scared.",
           "by": "eggy-pop",
           "gesture": "point"
         }

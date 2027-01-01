@@ -5,6 +5,7 @@ import { GameSession } from '../../../src/app/session';
 import { loadContent } from '../../../src/content';
 import { type Command, type FloorPoint, type GameEvent, type GameState, footprint, insideObstacle, newGame, type RoomId, walkSpace } from '../../../src/domain';
 import { apply } from '../../../src/rules';
+import { having } from '../../support/story';
 import { FakeRenderer } from '../fakes/renderer';
 
 // Scenes spec, "Characters walk their rounds" and "Walking round characters and props": a character
@@ -41,14 +42,24 @@ function settle(state: GameState, command: Command, events: GameEvent[] = []): G
 }
 
 describe('a character a move takes off its rounds', () => {
-  it('stops at her own place before the fox comes in', () => {
+  it('stops, her back to the door, before the fox comes in', () => {
     const events: GameEvent[] = [];
     settle(foxFollows(), { type: 'begin' }, events);
     const stopped = events.findIndex((e) => e.type === 'entityMoved' && e.hotspot === 'eggy-pop');
     const enters = events.findIndex((e) => e.type === 'wentThrough' && e.who === 'fox-in-coop' && e.way === 'in');
     expect(stopped).toBeGreaterThan(-1);
     expect(enters).toBeGreaterThan(stopped);
-    expect(events[stopped]).toMatchObject({ to: targetOf('eggy-pop').at, ms: 0 });
+    const hen = targetOf('eggy-pop').at;
+    const { to } = events[stopped] as { to: FloorPoint };
+    expect(Math.hypot(to.x - hen.x, to.y - hen.y)).toBeLessThan(1);
+    // Dev-site report cmyd8awf0: she looks away from where he comes to stand until he has spoken, and then at him.
+    const fox = (having(coop.onStart, { set: 'egg-laid' }).effects.find((e) => 'enter' in e) as { to: FloorPoint }).to;
+    const faced = events.flatMap((e, i) => (e.type === 'faced' && e.who === 'eggy-pop' ? [{ i, toward: e.toward as FloorPoint }] : []));
+    const spoke = events.findIndex((e) => e.type === 'said' && e.by === 'pub-regular-fox');
+    expect(faced[0]!.i).toBeLessThan(enters);
+    expect((faced[0]!.toward.x - to.x) * (fox.x - to.x)).toBeLessThan(0);
+    expect(faced[1]!.i).toBeGreaterThan(spoke);
+    expect(faced[1]!.toward).toEqual(fox);
   });
 
   it.each([1, 2, 3])('is steered round by the others, during the scene and after it (seed %i)', (seed) => {

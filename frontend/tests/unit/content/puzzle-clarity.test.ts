@@ -72,21 +72,18 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(laid.state.flags['egg-laid']).toBe(true);
     expect(laid.state.room).toBe('high-street');
 
-    // The hen comes over to where the egg drops first, and only then takes fright and lays it.
+    // The fox speaks up behind the hen first, and only then she takes fright, lays the egg and shouts him out.
     const eggScene = having(content.rooms['co-op']!.onStart, { set: 'egg-laid' }).effects;
     const enterAt = eggScene.findIndex((e) => 'enter' in e);
-    const moveAfterEnter = eggScene.findIndex((e, i) => i > enterAt && 'move' in e && e.move === 'eggy-pop');
-    const foxLine = linesOf(eggScene.slice(enterAt + 1, moveAfterEnter))[0]!;
-    const frightLine = linesOf(eggScene.slice(moveAfterEnter + 1))[0]!;
-    const step = (test: (e: (typeof laid.events)[number]) => boolean) => laid.events.findIndex(test);
-    const fox = step((e) => e.type === 'said' && e.line === foxLine);
-    const over = laid.events.findIndex((e, i) => i > fox && e.type === 'entityMoved' && e.hotspot === 'eggy-pop');
-    const fright = step((e) => e.type === 'said' && e.line === frightLine);
-    const egg = step((e) => e.type === 'hotspotShown' && e.hotspot === 'laid-egg');
-    expect(fox).toBeGreaterThan(-1);
-    expect(over).toBeGreaterThan(fox);
-    expect(fright).toBeGreaterThan(over);
-    expect(egg).toBeGreaterThan(fright);
+    const laidAt = eggScene.findIndex((e) => 'set' in e && e.set === 'egg-laid');
+    const [foxLine, frightLine] = linesOf(eggScene.slice(enterAt + 1, laidAt));
+    const shout = linesOf(eggScene.slice(laidAt + 1))[0]!;
+    const lineAt = (line: string) => laid.events.findIndex((e) => e.type === 'said' && e.line === line);
+    const egg = laid.events.findIndex((e) => e.type === 'hotspotShown' && e.hotspot === 'laid-egg');
+    expect(lineAt(foxLine!)).toBeGreaterThan(-1);
+    expect(lineAt(frightLine!)).toBeGreaterThan(lineAt(foxLine!));
+    expect(egg).toBeGreaterThan(lineAt(frightLine!));
+    expect(lineAt(shout)).toBeGreaterThan(egg);
     const eggAt = content.rooms['co-op']!.hotspots.find((h) => h.id === 'laid-egg')!.target as { at: { x: number; y: number } };
     const hen = laid.state.placed['co-op/eggy-pop']!;
     expect(Math.hypot(hen.x - eggAt.at.x, hen.y - eggAt.at.y)).toBeLessThan(0.6);
