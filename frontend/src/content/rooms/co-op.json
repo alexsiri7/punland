@@ -2949,7 +2949,7 @@
           "gesture": "point"
         },
         {
-          "say": "Oi! The sign outside clearly said NO LOXES! Charming. I know when I'm not wanted.",
+          "say": "Oi! The sign outside clearly said NO LOXES! Charming.",
           "by": "pub-regular-fox",
           "gesture": "shrug"
         },
@@ -2974,7 +2974,7 @@
           "by": "eggy-pop"
         },
         {
-          "say": "And that's your egg on the floor, love. Take it. And I was startled, not scared. Security doesn't get scared.",
+          "say": "I was startled, not scared. Security doesn't get scared.",
           "by": "eggy-pop",
           "gesture": "point"
         }
