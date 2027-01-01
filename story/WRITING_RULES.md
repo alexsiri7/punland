@@ -1,6 +1,6 @@
 # Punland Writing, Comedy & Puzzle Rules
 
-Every player-facing string in Punland — room descriptions, hotspot interactions, item text, scripted chats, AI character briefs/triggers, knowledge entries, and act narration — must follow these eight rules.
+Every player-facing string in Punland — room descriptions, hotspot interactions, item text, scripted chats, AI character briefs/triggers, knowledge entries, and act narration — must follow these nine rules.
 
 ---
 
@@ -104,6 +104,24 @@ Conversations are comedy scenes first, information delivery second. Players shou
 
 ---
 
+## 9. Warm, lived-in voice (species wordplay, back-and-forth beats, living rooms)
+
+Punland should feel warm, breezy, and lived-in — never like a room full of brittle, sarcastic quip-machines.
+
+- **Species & character wordplay over generic sarcasm:** Anchor jokes in *what the character physically is* (and let the pun land at the end rather than telegraphing it).
+  - **Before:** *"Looks busy. Lets me listen in without anyone noticing."*
+  - **After (cat bartender):** *"I need to keep my hands busy. Otherwise I claw the rug."*
+  - **Before:** *"A resident has a door, and its key."*
+  - **After (horse Mayor):** *"I only vouch for residents. Someone stable."*
+  - **Before:** *"Twenty years on these roots. Same spot."*
+  - **After (beetroot cop):** *"Twenty years on these boots. Same spot. It's good to set roots."*
+- **Warm, plain speech over performative cynicism:** Cut world-weary, AI-quippy one-liners (*"Three birds, three opinions, none of them cheap."*, *"That's most of my paperwork."*) in favor of plain, human warmth (*"They own the pub. They're nice, not too strict."*, *"There was a chair once. That was a beautiful summer."*).
+- **Split two-thought bubbles into back-and-forth beats:** Whenever an NPC delivers a setup and a follow-up in one bubble, split it so Paws reacts (*"What?"*, *"And if I can't find any?"*, *"I'm an artist!"*) and draws the second half out.
+- **Ground lines in what just happened (and give real motives):** Let Paws reference context naturally (*"The bartender said there is a job going?"*, *"Here's the map..."*), give NPCs a real reason for their rules (*"I want the stage to support more locals."*), and auto-close chats (`closeChat: true`) when an NPC sends Paws to grab something in the room.
+- **Let nearby characters chime in:** In rooms with multiple NPCs (like The Three Crows), let bystanders interrupt or react to what's said about them so the room feels alive.
+
+---
+
 ## Comedy Craft Toolkit
 
 Use these mechanics when drafting and editing dialogue, hotspot descriptions, and item reactions:
@@ -143,3 +161,4 @@ Write in two separate passes:
 6. **No spoilers & coherent lore?** No "go to X / check Y / talk to Z" hand-holding, and consistent with Punland's world?
 7. **In-character blockers?** Do refusals and locked exits sound like Paws's own impulse, not the game enforcing a rule?
 8. **Monkey Island banter?** Does Paws speak first (no NPC self-intro), does the NPC's hidden agenda leak through without cartoon confessions, is every line short and non-verbose, and are clues sideways instead of checklists?
+9. **Warm, lived-in voice?** Are jokes rooted in the character's species/nature rather than brittle cynicism, are multi-thought NPC turns broken into back-and-forth beats with Paws, do lines reference what just happened, and do nearby characters chime in where natural?

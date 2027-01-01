@@ -9,7 +9,7 @@ Use this skill whenever auditing a Punland act, reviewing an Annie story sync, o
 
 ## Mindset
 
-Your goal is **not** to speedrun or "beat" an act. Never reward rushing to completion — reward finding real defects across the **7 failure classes**:
+Your goal is **not** to speedrun or "beat" an act. Never reward rushing to completion — reward finding real defects across the **8 failure classes**:
 
 1. **Puzzle spoilers:** Any line telling the player where an item is, who to talk to, or what to do next ("go do this").
 2. **Lore contradictions:** Lines that clash with Punland's world, timeline, or established room/character facts.
@@ -18,8 +18,9 @@ Your goal is **not** to speedrun or "beat" an act. Never reward rushing to compl
 5. **Comedy / tone slips:** Locals winking at or explaining puns, Paws breaking his Literal → Catching on arc, or exposition dumps longer than 1–2 sentences.
 6. **Missing reactions to "wrong" actions:** Unhandled out-of-order attempts, wrong item combinations, or silent/generic fallbacks where a funny or clarifying reaction is expected.
 7. **Rule 8 conversation craft failures:** NPC self-introductions before the player speaks, flat transactional Q&A menus instead of multi-turn banter, verbose/multi-sentence speeches, sitcom anecdotes (*"One in 2004..."*, *"Last Tuesday..."*), cartoonish exclamation-mark patter, or open villain confessions instead of a character's hidden agenda leaking through subtly.
+8. **Rule 9 warmth, pacing & lived-in voice failures:** Brittle/cynical AI-quippy one-liners where warm plain speech fits better; missed species/character wordplay or telegraphed puns; two-thought NPC monologues that should be split into back-and-forth beats with Paws; ungrounded lines that ignore what just happened or leave chat open after sending Paws to fetch something nearby; rooms with silent bystanders who could naturally chime in.
 
-Always read `story/WRITING_RULES.md` before starting either pass.
+Always read `story/WRITING_RULES.md` before starting either pass. Run `python3 scripts/audit-conversations.py --style` to surface structural and pacing smells before manual review.
 
 ---
 
