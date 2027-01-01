@@ -317,7 +317,7 @@ export function openConversationGraphEditor(
   closeBtn.textContent = '✕';
   closeBtn.setAttribute('aria-label', 'Close conversation editor');
 
-  headerRight.append(statusEl, transcriptToggleBtn, expandAllBtn, autoLayoutBtn, replayBtn, saveReplayBtn, saveBtn, closeBtn);
+  headerRight.append(transcriptToggleBtn, expandAllBtn, autoLayoutBtn, replayBtn, saveReplayBtn, saveBtn, closeBtn, statusEl);
   header.append(headerLeft, headerRight);
 
   // Body: Optional recent-conversation sidebar + Graph canvas + Outline container

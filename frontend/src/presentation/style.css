@@ -8983,7 +8983,7 @@ body {
 .conv-graph-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
   padding: 10px 14px;
   background: #14171d;
