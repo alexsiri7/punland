@@ -132,6 +132,7 @@ describe('evaluateComplaintVerse (domain/complaints.ts)', () => {
     expect(res.qualityLevel).toBe(4);
     expect(res.rhymeMatch).toEqual(['match', 'match', 'match']);
     expect(res.vibeLabel).toMatch(/hit verse/i);
+    expect(res.feedback).toBe('');
     expect(res.solved).toBe(true);
   });
 });
@@ -234,15 +235,17 @@ describe('ComplaintsBoardView DOM & pointer interactions', () => {
     expect(view.open()).toBe(true);
     expect(session.state.complaintsBoard).toBeDefined();
     expect(view.element.querySelectorAll('[data-slot-slip]')).toHaveLength(3);
-    expect(view.element.querySelector('.complaints-critique')!.textContent).toMatch(
-      /Flat 3.*Flat 2/i,
-    );
+    const critique = view.element.querySelector<HTMLElement>('.complaints-critique')!;
+    expect(critique.hidden).toBe(false);
+    expect(critique.textContent).toMatch(/Flat 3.*Flat 2/i);
 
     // Swap Line 1 (flat-3) and Line 2 (flat-2) by clicking both slots.
     view.element.querySelector<HTMLButtonElement>('[data-slot="0"] .complaints-slot-btn')!.click();
     view.element.querySelector<HTMLButtonElement>('[data-slot="1"] .complaints-slot-btn')!.click();
 
     expect(view.element.querySelector('.complaints-vibe-pill')!.textContent).toMatch(/hit verse/i);
+    // The right verse gets no box of words under it.
+    expect(critique.hidden).toBe(true);
 
     // Now singing solves and closes the board!
     singBtn.click();

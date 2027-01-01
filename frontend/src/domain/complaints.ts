@@ -150,7 +150,7 @@ export interface ComplaintVerseEvaluation {
   readonly vibeLabel: string;
   /** 0..4 meter strength for visual quality pips. */
   readonly qualityLevel: 0 | 1 | 2 | 3 | 4;
-  /** In-character Paws reaction explaining why the arrangement works or what needs fixing. */
+  /** In-character Paws reaction explaining what needs fixing; empty once the verse is right, as the verse speaks for itself. */
   readonly feedback: string;
   /** True iff slots are `['flat-2', 'flat-3', 'flat-5']`. */
   readonly solved: boolean;
@@ -237,7 +237,7 @@ export function evaluateComplaintVerse(slots: readonly (string | null)[]): Compl
       eeCount,
       vibeLabel: "That's a hit verse!",
       qualityLevel: 4,
-      feedback: "Tea, me, be — and each flat's kicking off at the one before! Hit 'Try singing it'!",
+      feedback: '',
       solved: true,
     };
   }
