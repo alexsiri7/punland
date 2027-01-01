@@ -121,6 +121,36 @@ describe('Act 1 & Act 3 playtest fixes', () => {
     expect(next.flags['busked-with-bob']).toBe(true);
   });
 
+  it('trying the Busking pitch before the guitar is mended has Bob Marrow tell the cat about the permit', () => {
+    const start: GameState = { ...newGame(content), act: '1', room: 'high-street' };
+    const pitch: Command = { type: 'activate', hotspot: 'busking-pitch' };
+    const bobSays = (state: GameState, commands: readonly Command[]) => {
+      const lines: string[] = [];
+      const step = (command: Command) => {
+        const result = apply(content, state, command);
+        state = result.state;
+        for (const event of result.events) if (event.type === 'said' && event.by === 'bob-marrow') lines.push(event.line);
+      };
+      for (const command of commands) {
+        step(command);
+        for (let i = 0; i < 2000 && (state.walk || state.cue); i++) step({ type: 'tick', dtMs: 50 });
+      }
+      return { state, lines: lines.join(' ') };
+    };
+    for (const busk of [[pitch], [{ type: 'select', item: 'broken-guitar' }, pitch]] as Command[][]) {
+      const told = bobSays(start, busk);
+      expect(told.lines).toMatch(/busking permit from City Hall/);
+      expect(told.state.flags['mayor-lead']).toBe(true);
+      expect(bobSays(told.state, busk).lines).toMatch(/still need that busking permit/);
+    }
+    // With the permit, only the guitar is missing, and Bob has nothing to add.
+    const permitted: GameState = {
+      ...start,
+      inventory: { ...start.inventory, carried: [...start.inventory.carried, 'busking-permit'] },
+    };
+    expect(bobSays(permitted, [pitch]).lines).toBe('');
+  });
+
   it('Act 3 holding-pen clearance cutscene reaches clear-name and unlocks the stage even if get-pass was skipped', () => {
     const afterRescue: GameState = {
       ...newGame(content),
