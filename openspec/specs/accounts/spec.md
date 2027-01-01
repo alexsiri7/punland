@@ -64,19 +64,23 @@ The game SHALL let a signed-in player sign out from the title screen; this brows
 - THEN the title screen asks to sign in again
 
 ### Requirement: Bringing a game from before sign-in
-On a player's first sign-in in a browser that holds a game played before sign-in existed, the game SHALL offer to bring that game into the account, saying when it would replace a game the account already has, or might because the account couldn't be checked. An unreadable copy in the browser SHALL NOT stop the backend's copy from being offered. Declining keeps the old game in the browser.
+On a player's first sign-in in a browser that holds a readable save of a game played before sign-in existed, the game SHALL offer to bring that game into the account, saying when it would replace a game the account already has, or might because the account couldn't be checked. Declining, or a failure to bring it in, keeps the old game in the browser. The backend SHALL keep no game from before sign-in, and SHALL NOT accept an old anonymous id as proof of whose a game is.
 
 #### Scenario: Importing the old game
 - WHEN a player with a game saved before sign-in signs in for the first time and accepts the offer
-- THEN Continue resumes that game, and the characters remember their conversations
+- THEN Continue resumes that game
 
 #### Scenario: The account's save can't be checked
 - WHEN the old game is offered and the check for the account's own save fails or gets no answer
 - THEN the offer says that bringing the old game in replaces any game saved in the account
 
 #### Scenario: The old game in the browser can't be read
-- WHEN a player signs in for the first time in a browser whose copy of the old game is unreadable, and accepts the offer
-- THEN the backend's copy of that game is brought into the account
+- WHEN a player signs in for the first time in a browser whose copy of the old game is unreadable
+- THEN nothing is offered, and the browser's copy is left as it is
+
+#### Scenario: Naming an old id
+- WHEN a request names an anonymous id from before sign-in
+- THEN it brings in, returns and deletes nothing of that id's game
 
 ### Requirement: The offer is for the account it was made to
 Once the account has left this browser, or its data is deleted, answering an offer of the old game made before then SHALL bring nothing in, and SHALL load the title screen afresh.
@@ -128,7 +132,7 @@ The backend SHALL limit each Google account's AI dialogue turns a day, save writ
 - THEN they count as one client address for the limits on requests, model calls and new players
 
 ### Requirement: Your data
-A signed-in player SHALL be able to download a copy of everything the backend keeps under their account, and to delete it, whichever site or save slot it is from. The title screen, the Settings menu and the privacy page SHALL each lead there. A game from before sign-in found in the browser SHALL be included only when the player says so.
+A signed-in player SHALL be able to download a copy of everything the backend keeps under their account, and to delete it, whichever site or save slot it is from. The title screen, the Settings menu and the privacy page SHALL each lead there. A readable game from before sign-in found in the browser SHALL be included only when the player says so.
 
 #### Scenario: Downloading my data
 - WHEN a signed-in player downloads their data

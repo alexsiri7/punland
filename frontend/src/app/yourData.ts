@@ -1,6 +1,6 @@
-import { type DataProblem, deleteData, downloadData, forgetLegacy, YOUR_DATA } from '../services/accountData';
+import { type DataProblem, deleteData, downloadData, YOUR_DATA } from '../services/accountData';
 import { clearNativeSignIn, currentSession, forgetAccount, type Session } from '../services/auth';
-import { legacyGame } from '../services/player';
+import { forgetLegacy, legacyGame } from '../services/player';
 
 const LIVE_SITE = 'https://punland.interstellarai.net';
 
@@ -39,7 +39,6 @@ export function createYourData(doc: Document, session: Session): YourData {
   const includeOld = el('input');
   includeOld.type = 'checkbox';
   let old = legacyGame();
-  const oldPlayer = () => (includeOld.checked ? (old?.player ?? null) : null);
 
   let busy = false;
   let deleted = false;
@@ -77,7 +76,7 @@ export function createYourData(doc: Document, session: Session): YourData {
   };
 
   const download = async () => {
-    const got = await whileBusy('Getting your data…', () => downloadData(session.token, oldPlayer()));
+    const got = await whileBusy('Getting your data…', () => downloadData(session.token, includeOld.checked ? old : null));
     if (typeof got === 'string') return say(got, "Couldn't get your data just now. Please try again in a minute.");
     const url = URL.createObjectURL(got);
     const link = el('a');
@@ -89,7 +88,7 @@ export function createYourData(doc: Document, session: Session): YourData {
   };
 
   const erase = async () => {
-    const result = await whileBusy('Deleting…', () => deleteData(session.token, oldPlayer()));
+    const result = await whileBusy('Deleting…', () => deleteData(session.token));
     if (result !== 'deleted') {
       return say(result, "The server didn't confirm it, so your data may still be there. Please try again in a minute.");
     }

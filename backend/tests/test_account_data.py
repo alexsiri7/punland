@@ -120,33 +120,42 @@ def test_deleting_my_data(client: TestClient, engine: sa.Engine) -> None:
     assert counts(client, OTHER) == EVERYTHING
 
 
-def test_a_game_from_before_sign_in(client: TestClient, engine: sa.Engine) -> None:
-    # Requirement: Your data. The old game is included only when the request names it.
-    saves.store(engine, OLD, {"note": "old"})
-    talk(engine, OLD, "cop")
-    me = signed_in(ME.sub)
-    assert counts(client, ME)["saves"] == 0
-    assert client.delete("/account/data", headers=me).status_code == 204
-    named = client.get("/account/data", headers=me, params={"player": str(OLD)}).json()
-    assert [(s["site"], s["slot"], s["game"]) for s in named["saves"]] == [
-        (None, None, {"note": "old"})
-    ]
-    assert len(named["conversations"]) == 1
-    deleted = client.delete("/account/data", headers=me, params={"player": str(OLD)})
-    assert deleted.status_code == 204
-    assert counts(client, ME, player=str(OLD)) == dict.fromkeys(EVERYTHING, 0)
+def seed(engine: sa.Engine, player: uuid.UUID) -> None:
+    saves.upsert(engine, saves.saves, {"player_id": player, "game": {"note": "not mine"}})
+    talk(engine, player, "cop")
 
 
-@pytest.mark.parametrize("method", ["GET", "DELETE"])
-def test_another_accounts_game_is_refused(
-    client: TestClient, engine: sa.Engine, method: str
+def owners(engine: sa.Engine) -> dict[str, set[uuid.UUID]]:
+    """Whose rows each table holds."""
+    with engine.connect() as connection:
+        return {
+            table.name: set(connection.execute(sa.select(table.c.player_id)).scalars())
+            for table in (saves.saves, saves.conversations)
+        }
+
+
+@pytest.mark.parametrize("player", [OLD, OTHER.player()], ids=["old", "another account's"])
+def test_naming_an_id_reaches_no_game(
+    client: TestClient, engine: sa.Engine, player: uuid.UUID
 ) -> None:
-    # Requirement: Your data. Only an anonymous id from before sign-in can be named.
-    play(client, engine, OTHER, "theirs")
-    params = {"player": str(OTHER.player())}
-    res = client.request(method, "/account/data", headers=signed_in(ME.sub), params=params)
-    assert res.status_code == 422
-    assert counts(client, OTHER) == EVERYTHING
+    # Requirement: Bringing a game from before sign-in. Scenario: Naming an old id. Another
+    # account's id is no better.
+    seed(engine, player)
+    assert set(counts(client, ME, player=str(player)).values()) == {0}
+    me = signed_in(ME.sub)
+    client.delete("/account/data", headers=me, params={"player": str(player)})
+    assert owners(engine) == {"saves": {player}, "conversations": {player}}
+
+
+@pytest.mark.parametrize("extra", [{}, {"game": {"note": "mine"}}], ids=["id", "id and game"])
+def test_an_old_game_cannot_be_claimed(client: TestClient, engine: sa.Engine, extra: dict) -> None:
+    # Requirement: Bringing a game from before sign-in. 410 and not 404: a page loaded before the
+    # route was retired takes a 404 as done and drops the browser's save.
+    seed(engine, OLD)
+    body = {"player": str(OLD), **extra}
+    res = client.post("/saves/import", headers=signed_in(ME.sub), json=body)
+    assert res.status_code == 410
+    assert owners(engine) == {"saves": {OLD}, "conversations": {OLD}}
 
 
 def test_deleting_during_a_chat_turn(client: TestClient, engine: sa.Engine) -> None:
@@ -369,7 +378,7 @@ def test_a_failed_deletion_deletes_nothing(client: TestClient, engine: sa.Engine
     talk(engine, ME.player(), "cop")
     saves.play_events.drop(engine)
     assert client.delete("/account/data", headers=signed_in(ME.sub)).status_code == 503
-    assert saves.exists(engine, saves.conversations)
+    assert owners(engine)["conversations"] == {ME.player()}
 
 
 def test_a_download_with_no_usable_database_is_503(client: TestClient, engine: sa.Engine) -> None:
