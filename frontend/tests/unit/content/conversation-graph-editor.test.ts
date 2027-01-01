@@ -218,6 +218,64 @@ describe('openConversationGraphEditor UI', () => {
     host.remove();
   });
 
+  it('shows the recent conversation in a sidebar, opens clicked nodes, and syncs edited text live', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const conv = content.conversations['cop-act1']!;
+    const lineNode = Object.values(conv.nodes).find((n) => n.type === 'line') as Extract<
+      (typeof conv.nodes)[string],
+      { type: 'line' }
+    >;
+    const choiceNode = Object.values(conv.nodes).find((n) => n.type === 'choice' && n.options.length > 0) as Extract<
+      (typeof conv.nodes)[string],
+      { type: 'choice' }
+    >;
+    const optText = choiceNode.options[0]!.text;
+
+    const handle = openConversationGraphEditor(document, host, {
+      title: 'Beet cop',
+      content,
+      state: newGame(content),
+      conversation: conv,
+      playedTranscript: [
+        { by: lineNode.speaker, text: lineNode.text },
+        { by: 'player', text: optText },
+      ],
+      name: (by) => (by === 'player' ? 'Paws Anka' : 'Beet cop'),
+      save: async () => null,
+    });
+
+    const sidebar = host.querySelector<HTMLElement>('.conv-transcript-sidebar')!;
+    expect(sidebar.hidden).toBe(false);
+    const items = [...sidebar.querySelectorAll<HTMLButtonElement>('.conv-tr-item')];
+    expect(items).toHaveLength(2);
+
+    // Click the first transcript line -> opens that line node in the bottom inspector
+    items[0]!.click();
+    const lineTa = host.querySelector<HTMLTextAreaElement>('.conv-inspector textarea[aria-label="Selected line text"]')!;
+    expect(lineTa).not.toBeNull();
+    expect(lineTa.value).toBe(lineNode.text);
+
+    // Edit the line text -> sidebar text updates immediately
+    lineTa.value = 'Updated cop line!';
+    lineTa.dispatchEvent(new Event('input'));
+    expect(sidebar.querySelectorAll('.conv-tr-text')[0]?.textContent).toBe('Updated cop line!');
+
+    // Click the second transcript line (a choice option) -> opens that option in the bottom inspector
+    sidebar.querySelectorAll<HTMLButtonElement>('.conv-tr-item')[1]!.click();
+    const optTa = host.querySelector<HTMLTextAreaElement>('.conv-inspector textarea[aria-label="Selected option text"]')!;
+    expect(optTa).not.toBeNull();
+    expect(optTa.value).toBe(optText);
+
+    // Edit the option text -> sidebar text updates immediately
+    optTa.value = 'Updated player option!';
+    optTa.dispatchEvent(new Event('input'));
+    expect(sidebar.querySelectorAll('.conv-tr-text')[1]?.textContent).toBe('Updated player option!');
+
+    handle.close();
+    host.remove();
+  });
+
   it('saveConversationToAnnie sends PUT /api/projects/{id}/game/objects/conversation/{convId}', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     const err = await saveConversationToAnnie(

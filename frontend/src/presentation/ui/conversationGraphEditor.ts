@@ -8,8 +8,10 @@ import {
   type Effect,
   type GameState,
   type NodeNext,
+  withBandName,
 } from '../../domain';
 import type { Picker } from './chatEditor';
+import type { ChatLine } from './dialogue';
 import {
   addChoiceOption,
   addLineAfter,
@@ -40,6 +42,8 @@ export interface ConversationGraphEditorOptions {
   readonly conversation: Conversation;
   /** Lines spoken in the recent chat, used to highlight the played path in gold. */
   readonly playedLines?: readonly string[];
+  /** Ordered transcript of the chat that just happened, shown in the clickable left sidebar. */
+  readonly playedTranscript?: readonly ChatLine[];
   /** Condition picker for editing preconditions in the bottom inspector. */
   readonly conditionPicker?: Picker<Condition>;
   /** Effect picker for adding/editing goals, learned facts, flags, items, etc. */
@@ -67,6 +71,46 @@ type WireSourceBase =
   | { kind: 'next'; cardId: string; nodeId: string };
 
 type WireSource = WireSourceBase & { startX: number; startY: number };
+
+/** Live binding from a recently-spoken chat line to its editable node or option in `draft`. */
+type TranscriptRef =
+  | { kind: 'line'; nodeId: string }
+  | { kind: 'option'; choiceNodeId: string; optionIndex: number }
+  | null;
+
+interface TranscriptItem {
+  readonly fallbackBy: string;
+  readonly fallbackText: string;
+  ref: TranscriptRef;
+}
+
+/** Matches a played `ChatLine` to its `line` node or `choice` option in `conv`. */
+function resolveTranscriptRef(conv: Conversation, line: ChatLine, bandName: string | undefined): TranscriptRef {
+  const matches = (raw: string) => raw === line.text || withBandName(raw, bandName) === line.text;
+  // 1. Exact speaker + text match on a `line` node
+  if (line.by) {
+    for (const node of Object.values(conv.nodes)) {
+      if (node.type === 'line' && node.speaker === line.by && matches(node.text)) {
+        return { kind: 'line', nodeId: node.id };
+      }
+    }
+  }
+  // 2. Choice option spoken by the player (or untyped playedLines)
+  if (!line.by || line.by === 'player') {
+    for (const node of Object.values(conv.nodes)) {
+      if (node.type !== 'choice') continue;
+      const idx = node.options.findIndex((o) => matches(o.text));
+      if (idx >= 0) return { kind: 'option', choiceNodeId: node.id, optionIndex: idx };
+    }
+  }
+  // 3. Fallback: any `line` node matching text
+  for (const node of Object.values(conv.nodes)) {
+    if (node.type === 'line' && matches(node.text)) {
+      return { kind: 'line', nodeId: node.id };
+    }
+  }
+  return null;
+}
 
 /** Formats a single `Condition` as a compact readable chip label. */
 function describeCondition(cond: Condition): string {
@@ -148,7 +192,15 @@ export function openConversationGraphEditor(
   options: ConversationGraphEditorOptions,
 ): { close(): void } {
   const draft = cloneConversation(options.conversation);
-  const playedTexts = new Set(options.playedLines ?? []);
+  const rawTranscript: readonly ChatLine[] =
+    options.playedTranscript ?? (options.playedLines ?? []).map((text) => ({ by: '', text }));
+  const transcriptItems: TranscriptItem[] = rawTranscript.map((line) => ({
+    fallbackBy: line.by,
+    fallbackText: line.text,
+    ref: resolveTranscriptRef(draft, line, options.state.bandName),
+  }));
+  let sidebarOpen = transcriptItems.length > 0;
+  const playedTexts = new Set(options.playedLines ?? rawTranscript.map((l) => l.text));
   let viewMode: 'graph' | 'outline' = 'graph';
   let zoom = 1;
   let panX = 0;
@@ -225,6 +277,13 @@ export function openConversationGraphEditor(
   statusEl.className = 'conv-graph-status';
   statusEl.setAttribute('role', 'status');
 
+  const transcriptToggleBtn = doc.createElement('button');
+  transcriptToggleBtn.type = 'button';
+  transcriptToggleBtn.className = 'conv-graph-btn ghost';
+  transcriptToggleBtn.textContent = `Chat (${transcriptItems.length})`;
+  transcriptToggleBtn.title = 'Show or hide the recent conversation sidebar';
+  transcriptToggleBtn.hidden = transcriptItems.length === 0;
+
   const expandAllBtn = doc.createElement('button');
   expandAllBtn.type = 'button';
   expandAllBtn.className = 'conv-graph-btn ghost';
@@ -258,12 +317,43 @@ export function openConversationGraphEditor(
   closeBtn.textContent = '✕';
   closeBtn.setAttribute('aria-label', 'Close conversation editor');
 
-  headerRight.append(statusEl, expandAllBtn, autoLayoutBtn, replayBtn, saveReplayBtn, saveBtn, closeBtn);
+  headerRight.append(statusEl, transcriptToggleBtn, expandAllBtn, autoLayoutBtn, replayBtn, saveReplayBtn, saveBtn, closeBtn);
   header.append(headerLeft, headerRight);
 
-  // Body: Graph canvas + Outline container
+  // Body: Optional recent-conversation sidebar + Graph canvas + Outline container
   const body = doc.createElement('div');
   body.className = 'conv-graph-body';
+
+  const transcriptSidebar = doc.createElement('aside');
+  transcriptSidebar.className = 'conv-transcript-sidebar';
+  transcriptSidebar.setAttribute('aria-label', 'Recent conversation lines');
+  transcriptSidebar.hidden = !sidebarOpen;
+
+  const trHead = doc.createElement('div');
+  trHead.className = 'conv-tr-head';
+  const trTitle = doc.createElement('span');
+  trTitle.className = 'conv-tr-title';
+  trTitle.textContent = `Just played (${transcriptItems.length})`;
+  const trClose = doc.createElement('button');
+  trClose.type = 'button';
+  trClose.className = 'conv-mini-btn';
+  trClose.textContent = '«';
+  trClose.title = 'Hide conversation sidebar';
+  trClose.setAttribute('aria-label', 'Hide conversation sidebar');
+  trClose.addEventListener('click', () => {
+    sidebarOpen = false;
+    transcriptSidebar.hidden = true;
+  });
+  trHead.append(trTitle, trClose);
+
+  const trList = doc.createElement('div');
+  trList.className = 'conv-tr-list';
+  transcriptSidebar.append(trHead, trList);
+
+  transcriptToggleBtn.addEventListener('click', () => {
+    sidebarOpen = !sidebarOpen;
+    transcriptSidebar.hidden = !sidebarOpen;
+  });
 
   const canvasWrap = doc.createElement('div');
   canvasWrap.className = 'conv-graph-canvas-wrap';
@@ -363,7 +453,7 @@ export function openConversationGraphEditor(
   outlineWrap.className = 'conv-graph-outline';
   outlineWrap.hidden = true;
 
-  body.append(canvasWrap, outlineWrap);
+  body.append(transcriptSidebar, canvasWrap, outlineWrap);
 
   // Bottom Inspector Drawer (spacious editor for selected card/line/option/branch)
   const inspector = doc.createElement('aside');
@@ -601,6 +691,114 @@ export function openConversationGraphEditor(
     }
   }
 
+  /** Expands, selects, and pans the canvas to focus a choice option (used by the transcript sidebar). */
+  function jumpToOption(choiceNodeId: string, optionIndex: number) {
+    const node = draft.nodes[choiceNodeId];
+    if (node?.type !== 'choice' || !node.options[optionIndex]) return;
+    const cardId = currentCardOfNode.get(choiceNodeId) ?? choiceNodeId;
+    if (reachableOnly && !currentCards.some((c) => c.id === cardId)) {
+      reachableOnly = false;
+      stageTab.classList.remove('active');
+      allTab.classList.add('active');
+    }
+    expandedCards.add(cardId);
+    selection = { kind: 'option', cardId, choiceNodeId, optionIndex };
+    render();
+    const targetCard = currentCards.find((c) => c.id === cardId);
+    if (targetCard && viewMode === 'graph') {
+      const wrapW = canvasWrap.clientWidth || 1000;
+      const wrapH = canvasWrap.clientHeight || 540;
+      panX = Math.round(wrapW / 2 - (targetCard.x + 195) * zoom);
+      panY = Math.round(Math.min(40, wrapH / 3 - targetCard.y * zoom));
+      applyTransform();
+    }
+  }
+
+  /** Renders the clickable recent-conversation sidebar with live-synced text from `draft`. */
+  function renderTranscriptSidebar() {
+    if (transcriptItems.length === 0) return;
+    trList.replaceChildren();
+    for (const item of transcriptItems) {
+      let speaker = item.fallbackBy;
+      let text = item.fallbackText;
+      let badge = '';
+      let clickable = false;
+      let isSelected = false;
+      let dataKey = '';
+
+      if (item.ref?.kind === 'line') {
+        const node = draft.nodes[item.ref.nodeId];
+        if (node?.type === 'line') {
+          speaker = node.speaker;
+          text = node.text;
+          badge = node.id;
+          clickable = true;
+          dataKey = `line:${node.id}`;
+          isSelected = selection?.kind === 'line' && selection.nodeId === node.id;
+        }
+      } else if (item.ref?.kind === 'option') {
+        const node = draft.nodes[item.ref.choiceNodeId];
+        const opt = node?.type === 'choice' ? node.options[item.ref.optionIndex] : undefined;
+        if (node?.type === 'choice' && opt) {
+          speaker = 'player';
+          text = opt.text;
+          badge = `opt · ${node.id}`;
+          clickable = true;
+          dataKey = `opt:${node.id}:${item.ref.optionIndex}`;
+          isSelected =
+            selection?.kind === 'option' &&
+            selection.choiceNodeId === node.id &&
+            selection.optionIndex === item.ref.optionIndex;
+        }
+      }
+
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = `conv-tr-item${isSelected ? ' active' : ''}${clickable ? '' : ' unlinked'}`;
+      if (dataKey) btn.dataset.transcriptKey = dataKey;
+      btn.disabled = !clickable;
+
+      const meta = doc.createElement('div');
+      meta.className = 'conv-tr-meta';
+      const spClass = speaker === 'player' ? 'paws' : speaker === draft.character ? 'cop' : 'other';
+      const sp = doc.createElement('span');
+      sp.className = `conv-tr-speaker ${spClass}`;
+      sp.textContent = speaker ? options.name(speaker) : 'Line';
+      meta.append(sp);
+
+      if (badge) {
+        const b = doc.createElement('span');
+        b.className = 'conv-tr-badge';
+        b.textContent = badge;
+        meta.append(b);
+      }
+
+      const bodyText = doc.createElement('div');
+      bodyText.className = 'conv-tr-text';
+      bodyText.textContent = text || '(empty)';
+
+      btn.append(meta, bodyText);
+      if (clickable) {
+        const ref = item.ref;
+        btn.addEventListener('click', () => {
+          if (ref?.kind === 'line') jumpToNode(ref.nodeId);
+          else if (ref?.kind === 'option') jumpToOption(ref.choiceNodeId, ref.optionIndex);
+        });
+      }
+      trList.append(btn);
+    }
+  }
+
+  /** Helper to adjust transcript bindings when an option is deleted from a choice node. */
+  function onOptionDeleted(choiceNodeId: string, deletedIndex: number) {
+    for (const item of transcriptItems) {
+      if (item.ref?.kind === 'option' && item.ref.choiceNodeId === choiceNodeId) {
+        if (item.ref.optionIndex === deletedIndex) item.ref = null;
+        else if (item.ref.optionIndex > deletedIndex) item.ref = { ...item.ref, optionIndex: item.ref.optionIndex - 1 };
+      }
+    }
+  }
+
   /** Renders a target `<select>` paired with a one-click "Open →" button that expands & centers the target card. */
   function makeTargetRow(current: NodeNext, onChange: (val: string) => void, allowNew = false): HTMLElement {
     const row = doc.createElement('div');
@@ -802,6 +1000,12 @@ export function openConversationGraphEditor(
       if (selection.kind === 'line' && selection.nodeId === oldId) selection = { ...selection, nodeId: newId };
       if (selection.kind === 'option' && selection.choiceNodeId === oldId) selection = { ...selection, choiceNodeId: newId };
       if (selection.kind === 'branch' && selection.branchNodeId === oldId) selection = { ...selection, branchNodeId: newId };
+    }
+    for (const item of transcriptItems) {
+      if (item.ref?.kind === 'line' && item.ref.nodeId === oldId) item.ref = { kind: 'line', nodeId: newId };
+      else if (item.ref?.kind === 'option' && item.ref.choiceNodeId === oldId) {
+        item.ref = { ...item.ref, choiceNodeId: newId };
+      }
     }
     render();
     return true;
@@ -1118,6 +1322,7 @@ export function openConversationGraphEditor(
       delBtn.textContent = 'Delete option';
       delBtn.addEventListener('click', () => {
         deleteChoiceOption(draft, choiceNodeId, optionIndex);
+        onOptionDeleted(choiceNodeId, optionIndex);
         selection = null;
         render();
       });
@@ -1136,9 +1341,12 @@ export function openConversationGraphEditor(
       ta.setAttribute('aria-label', 'Selected option text');
       ta.addEventListener('input', () => {
         updateChoiceOption(draft, choiceNodeId, optionIndex, { text: ta.value });
-        // Update inline preview without losing textarea focus
+        // Update inline preview and transcript sidebar without losing textarea focus
         const rowText = modal.querySelector(`[data-opt-key="${choiceNodeId}:${optionIndex}"] .conv-opt-preview`);
         if (rowText) rowText.textContent = ta.value;
+        for (const el of trList.querySelectorAll(`[data-transcript-key="opt:${choiceNodeId}:${optionIndex}"] .conv-tr-text`)) {
+          el.textContent = ta.value || '(empty)';
+        }
       });
       textCol.append(tLbl, ta);
 
@@ -1240,6 +1448,9 @@ export function openConversationGraphEditor(
         updateLineText(draft, nodeId, ta.value);
         const preview = modal.querySelector(`[data-line-id="${nodeId}"] .conv-line-preview`);
         if (preview) preview.textContent = ta.value;
+        for (const el of trList.querySelectorAll(`[data-transcript-key="line:${nodeId}"] .conv-tr-text`)) {
+          el.textContent = ta.value || '(empty)';
+        }
       });
       textCol.append(tHead, ta);
 
@@ -1858,6 +2069,7 @@ export function openConversationGraphEditor(
           delOpt.addEventListener('click', (e) => {
             e.stopPropagation();
             deleteChoiceOption(draft, nid, idx);
+            onOptionDeleted(nid, idx);
             if (selection?.kind === 'option' && selection.choiceNodeId === nid && selection.optionIndex === idx) {
               selection = null;
             }
@@ -1976,6 +2188,7 @@ export function openConversationGraphEditor(
       }
     }
 
+    renderTranscriptSidebar();
     renderInspector();
   }
 
