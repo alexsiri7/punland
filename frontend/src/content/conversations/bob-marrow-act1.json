@@ -72,6 +72,7 @@
               }
             }
           ],
+          "once": true,
           "next": "citizen-long-growing"
         },
         {
@@ -284,7 +285,7 @@
       "id": "permit-sorted-needs-guitar",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Permit's sorted — just bring a guitar that plays.",
+      "text": "Yeah man — just bring a guitar that plays.",
       "next": "start"
     },
     {

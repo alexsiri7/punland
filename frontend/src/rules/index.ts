@@ -29,6 +29,7 @@ export {
   NEWS_WORLDS,
   seenBefore,
   MAX_WATCH_ROUNDS,
+  offeredChoiceOptions,
   offers,
   triggerOf,
   triggersOf,

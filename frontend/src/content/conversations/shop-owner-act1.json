@@ -127,8 +127,8 @@
       "id": "repair-out-of-strings",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "I am completely out of strings. Bring me something strong as wire, young sir.",
-      "next": "leave-guitar-get-ticket"
+      "text": "I am completely out of strings. Check if you can find any. ",
+      "next": "repair-out-of-strings-line"
     },
     {
       "id": "leave-guitar-get-ticket",
@@ -202,14 +202,14 @@
       "id": "hair-from-the-mayor",
       "type": "line",
       "speaker": "player",
-      "text": "The Mayor. It's from her mane.",
+      "text": "The Mayor.",
       "next": "hair-just-one-hair"
     },
     {
       "id": "hair-just-one-hair",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "This is a hair? One hair? Good heavens. What does the woman eat?",
+      "text": "Impressive. That woman can do anything. When does she find the time?",
       "next": "hair-didnt-ask"
     },
     {
@@ -231,7 +231,8 @@
       "type": "line",
       "speaker": "player",
       "text": "I'm holding still.",
-      "next": "hair-guitar-is-strung"
+      "next": "hair-guitar-is-strung",
+      "mood": "surprised"
     },
     {
       "id": "hair-guitar-is-strung",
@@ -321,21 +322,7 @@
       "id": "pay-own-home-before-dark",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "Thank you. Do have her home before dark.",
-      "next": "pay-own-no-home-yet"
-    },
-    {
-      "id": "pay-own-no-home-yet",
-      "type": "line",
-      "speaker": "player",
-      "text": "I don't have a home yet.",
-      "next": "pay-own-out-of-the-rain"
-    },
-    {
-      "id": "pay-own-out-of-the-rain",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "Then keep her out of the rain.",
+      "text": "It's all covered in grease!",
       "next": "pay-own-get-guitar"
     },
     {
@@ -357,9 +344,6 @@
           "to": false
         },
         {
-          "say": "It plays! Strung with a hair from the Mayor's own mane."
-        },
-        {
           "reachGoal": "shop-mend"
         }
       ],
@@ -369,21 +353,7 @@
       "id": "pay-chefs-home-before-dark",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "Thank you. Do have her home before dark.",
-      "next": "pay-chefs-no-home-yet"
-    },
-    {
-      "id": "pay-chefs-no-home-yet",
-      "type": "line",
-      "speaker": "player",
-      "text": "I don't have a home yet.",
-      "next": "pay-chefs-out-of-the-rain"
-    },
-    {
-      "id": "pay-chefs-out-of-the-rain",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "Then keep her out of the rain.",
+      "text": "It's covered in grease! Not what I meant when I asked for crispy notes.",
       "next": "pay-chefs-get-guitar"
     },
     {
@@ -408,13 +378,24 @@
           "to": false
         },
         {
-          "say": "It plays! ...Sorry, Chef."
-        },
-        {
           "reachGoal": "shop-mend"
         }
       ],
       "next": null
+    },
+    {
+      "id": "repair-out-of-strings-line",
+      "type": "line",
+      "speaker": "player",
+      "text": "And if I can't find any?",
+      "next": "repair-out-of-strings-line-line"
+    },
+    {
+      "id": "repair-out-of-strings-line-line",
+      "type": "line",
+      "speaker": "shop-owner",
+      "text": "Then any wire might do in a pinch.",
+      "next": "leave-guitar-get-ticket"
     }
   ]
 }

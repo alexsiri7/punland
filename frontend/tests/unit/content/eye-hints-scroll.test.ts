@@ -276,8 +276,8 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     const base = newGame(realContent);
     const parents = ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'fix-guitar', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef'];
 
-    // 1. In the Kitchen: shop-mend (earlier in act) is blocked without string/money, so the
-    //    chef's test is what there is to get on with.
+    // 1. In the Kitchen, Gordon's shopping money in the bag: shop-mend (earlier in act) has nothing
+    //    left to do here, so the chef's test is what there is to get on with.
     const inKitchenNearPantry: GameState = {
       ...base,
       act: '1',
@@ -286,7 +286,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
       goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom'],
       addedGoals: [...parents, 'shop-mend'],
       flags: { ...base.flags, 'chef-briefed': true, 'job-offered': true, 'string-sold-out': true },
-      inventory: { carried: ['map', 'broken-guitar'], pickedUp: ['map'] },
+      inventory: { carried: ['map', 'broken-guitar', 'ingredient-money'], pickedUp: ['map'] },
     };
     const kitchenHint = nextHintOf(realContent, inKitchenNearPantry);
     expect(kitchenHint?.actionable).toBe(true);
@@ -328,7 +328,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
       at: { x: -2.0, y: -1.0 },
       goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom'],
       flags: { ...inKitchenNearPantry.flags, 'pantry-open': true },
-      inventory: { carried: ['map', 'broken-guitar', 'butter', 'dirty-plate'], pickedUp: ['map', 'butter', 'dirty-plate'] },
+      inventory: { carried: ['map', 'broken-guitar', 'ingredient-money', 'butter', 'dirty-plate'], pickedUp: ['map', 'butter', 'dirty-plate'] },
     };
     const doorHint = nextHintOf(realContent, kitchenDone);
     expect(doorHint?.actionable).toBe(true);

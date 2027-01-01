@@ -49,7 +49,7 @@
       "id": "acts1-2-greeting",
       "type": "line",
       "speaker": "hare-styles",
-      "text": "Alright, love? Keep it quiet \u2014 I'm pretending to pick out lettuce so nobody spots the feather boa.",
+      "text": "Alright, love? Keep it quiet — I'm pretending to pick out lettuce so nobody spots the feather boa.",
       "next": "acts1-2-questions"
     },
     {
@@ -100,7 +100,6 @@
         },
         {
           "text": "Join my band, Hare?",
-          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -135,22 +134,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "acts1-2-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "hare-styles"
-            },
-            {
-              "inBand": "hare-styles"
             }
-          ]
+          ],
+          "next": "acts1-2-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",
@@ -173,86 +170,12 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-join-band",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "hare-styles"
-        }
-      ],
-      "next": null
-    },
-    {
-      "id": "disguised-switch-instrument",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "hare-styles"
-        }
-      ],
-      "next": null
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What's your take on Bark Anthony's new songs?",
           "next": "disguised-bark-songs"
-        },
-        {
-          "text": "Join my band, Hare?",
-          "next": "disguised-join-band",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "stat": "score",
-              "atLeast": 650
-            },
-            {
-              "not": {
-                "inBand": "hare-styles"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-hare-styles"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-hare-styles"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Could you switch instruments in the band?",
-          "next": "disguised-switch-instrument",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "hare-styles"
-            },
-            {
-              "inBand": "hare-styles"
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -304,7 +227,6 @@
         },
         {
           "text": "Join my band, Hare?",
-          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -339,22 +261,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "hare-styles"
-            },
-            {
-              "inBand": "hare-styles"
             }
-          ]
+          ],
+          "next": "cleared-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",

@@ -124,42 +124,6 @@
       "next": "before-plate-questions"
     },
     {
-      "id": "before-plate-reach-the-top",
-      "type": "line",
-      "speaker": "pub-regular-goat",
-      "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "before-plate-reach-the-top-result"
-    },
-    {
-      "id": "before-plate-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "billy-article-given",
-          "to": true
-        },
-        {
-          "give": "billy-article"
-        },
-        {
-          "addGoal": "recruit-one"
-        },
-        {
-          "addGoal": "sate-influencers"
-        },
-        {
-          "addGoal": "write-song"
-        },
-        {
-          "addGoal": "big-image"
-        },
-        {
-          "addGoal": "top-charts"
-        }
-      ],
-      "next": "before-plate-questions"
-    },
-    {
       "id": "before-plate-questions",
       "type": "choice",
       "options": [
@@ -169,7 +133,6 @@
         },
         {
           "text": "Are you a long-standing citizen?",
-          "next": "before-plate-citizen",
           "when": [
             {
               "act": "1"
@@ -187,11 +150,11 @@
                 "goal": "get-approval"
               }
             }
-          ]
+          ],
+          "next": "before-plate-citizen"
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "before-plate-page-online",
           "when": [
             {
               "not": {
@@ -206,34 +169,8 @@
                 "goal": "make-page"
               }
             }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "before-plate-reach-the-top",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "make-page"
-            },
-            {
-              "not": {
-                "flag": "billy-article-given"
-              }
-            },
-            {
-              "not": {
-                "shown": "top-charts"
-              }
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
+          ],
+          "next": "before-plate-page-online"
         },
         {
           "text": "I'll leave you to it.",
@@ -245,7 +182,7 @@
       "id": "plate-licked-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
-      "text": "Still tasting that gravy, lad. Best plate I've had all week. Don't tell Gordon \u2014 I deny everything.",
+      "text": "Still tasting that gravy, lad. Best plate I've had all week. Don't tell Gordon — I deny everything.",
       "next": "plate-licked-questions"
     },
     {
@@ -280,42 +217,6 @@
       "next": "plate-licked-questions"
     },
     {
-      "id": "plate-licked-reach-the-top",
-      "type": "line",
-      "speaker": "pub-regular-goat",
-      "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "plate-licked-reach-the-top-result"
-    },
-    {
-      "id": "plate-licked-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "billy-article-given",
-          "to": true
-        },
-        {
-          "give": "billy-article"
-        },
-        {
-          "addGoal": "recruit-one"
-        },
-        {
-          "addGoal": "sate-influencers"
-        },
-        {
-          "addGoal": "write-song"
-        },
-        {
-          "addGoal": "big-image"
-        },
-        {
-          "addGoal": "top-charts"
-        }
-      ],
-      "next": "plate-licked-questions"
-    },
-    {
       "id": "plate-licked-questions",
       "type": "choice",
       "options": [
@@ -325,7 +226,6 @@
         },
         {
           "text": "Are you a long-standing citizen?",
-          "next": "plate-licked-citizen",
           "when": [
             {
               "act": "1"
@@ -343,11 +243,11 @@
                 "goal": "get-approval"
               }
             }
-          ]
+          ],
+          "next": "plate-licked-citizen"
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "plate-licked-page-online",
           "when": [
             {
               "not": {
@@ -362,34 +262,8 @@
                 "goal": "make-page"
               }
             }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "plate-licked-reach-the-top",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "make-page"
-            },
-            {
-              "not": {
-                "flag": "billy-article-given"
-              }
-            },
-            {
-              "not": {
-                "shown": "top-charts"
-              }
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
+          ],
+          "next": "plate-licked-page-online"
         },
         {
           "text": "I'll leave you to it.",
@@ -401,7 +275,7 @@
       "id": "online-feed-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
-      "text": "@OldBridgeBilly, at your service. Nice phone, lad \u2014 used to have one just like it before it went missing.",
+      "text": "@OldBridgeBilly, at your service. Nice phone, lad — used to have one just like it before it went missing.",
       "next": "online-feed-questions"
     },
     {
@@ -409,7 +283,7 @@
       "type": "line",
       "speaker": "pub-regular-goat",
       "text": "Same as a bridge, lad: pick your spot, sound foundations, name on the front. Use the empty plot in the corner, inside the fence.",
-      "next": "online-feed-questions"
+      "next": "online-feed-page-online-result"
     },
     {
       "id": "online-feed-page-online",
@@ -429,94 +303,12 @@
       "next": "online-feed-questions"
     },
     {
-      "id": "online-feed-reach-the-top",
-      "type": "line",
-      "speaker": "pub-regular-goat",
-      "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "online-feed-reach-the-top-result"
-    },
-    {
-      "id": "online-feed-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "billy-article-given",
-          "to": true
-        },
-        {
-          "give": "billy-article"
-        },
-        {
-          "addGoal": "recruit-one"
-        },
-        {
-          "addGoal": "sate-influencers"
-        },
-        {
-          "addGoal": "write-song"
-        },
-        {
-          "addGoal": "big-image"
-        },
-        {
-          "addGoal": "top-charts"
-        }
-      ],
-      "next": "online-feed-questions"
-    },
-    {
       "id": "online-feed-questions",
       "type": "choice",
       "options": [
         {
           "text": "How do I set up a page on The Bird Place?",
           "next": "online-feed-set-up-page"
-        },
-        {
-          "text": "Any idea about Set up my page online?",
-          "next": "online-feed-page-online",
-          "when": [
-            {
-              "not": {
-                "known": "bird-place-plot"
-              }
-            },
-            {
-              "shown": "make-page"
-            },
-            {
-              "not": {
-                "goal": "make-page"
-              }
-            }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "online-feed-reach-the-top",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "make-page"
-            },
-            {
-              "not": {
-                "flag": "billy-article-given"
-              }
-            },
-            {
-              "not": {
-                "shown": "top-charts"
-              }
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -535,31 +327,14 @@
       "id": "page-made-find-musicians",
       "type": "line",
       "speaker": "pub-regular-goat",
-      "text": "Not my department, lad. Ask the bartender \u2014 she hears everything that goes on in this town.",
-      "next": "page-made-questions"
-    },
-    {
-      "id": "page-made-page-online",
-      "type": "line",
-      "speaker": "pub-regular-goat",
-      "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "page-made-page-online-result"
-    },
-    {
-      "id": "page-made-page-online-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "bird-place-plot"
-        }
-      ],
+      "text": "Not my department, lad. Ask the bartender — she hears everything that goes on in this town.",
       "next": "page-made-questions"
     },
     {
       "id": "page-made-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
-      "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
+      "text": "Here — read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
       "next": "page-made-reach-the-top-result"
     },
     {
@@ -600,27 +375,7 @@
           "next": "page-made-find-musicians"
         },
         {
-          "text": "Any idea about Set up my page online?",
-          "next": "page-made-page-online",
-          "when": [
-            {
-              "not": {
-                "known": "bird-place-plot"
-              }
-            },
-            {
-              "shown": "make-page"
-            },
-            {
-              "not": {
-                "goal": "make-page"
-              }
-            }
-          ]
-        },
-        {
           "text": "How do I get my band to the top?",
-          "next": "page-made-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -643,7 +398,8 @@
                 "goal": "prime-slot"
               }
             }
-          ]
+          ],
+          "next": "page-made-reach-the-top"
         },
         {
           "text": "I'll leave you to it.",
@@ -683,42 +439,6 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-reach-the-top",
-      "type": "line",
-      "speaker": "pub-regular-goat",
-      "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
-      "next": "disguised-reach-the-top-result"
-    },
-    {
-      "id": "disguised-reach-the-top-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "billy-article-given",
-          "to": true
-        },
-        {
-          "give": "billy-article"
-        },
-        {
-          "addGoal": "recruit-one"
-        },
-        {
-          "addGoal": "sate-influencers"
-        },
-        {
-          "addGoal": "write-song"
-        },
-        {
-          "addGoal": "big-image"
-        },
-        {
-          "addGoal": "top-charts"
-        }
-      ],
-      "next": "disguised-questions"
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
@@ -728,7 +448,6 @@
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "disguised-page-online",
           "when": [
             {
               "not": {
@@ -743,34 +462,8 @@
                 "goal": "make-page"
               }
             }
-          ]
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "next": "disguised-reach-the-top",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "goal": "make-page"
-            },
-            {
-              "not": {
-                "flag": "billy-article-given"
-              }
-            },
-            {
-              "not": {
-                "shown": "top-charts"
-              }
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ]
+          ],
+          "next": "disguised-page-online"
         },
         {
           "text": "I'll leave you to it.",
@@ -782,7 +475,7 @@
       "id": "cleared-greeting",
       "type": "line",
       "speaker": "pub-regular-goat",
-      "text": "Cleared! Good. Save me my usual stool downstairs \u2014 and tell Gordon I didn't touch his plates.",
+      "text": "Cleared! Good. Save me my usual stool downstairs — and tell Gordon I didn't touch his plates.",
       "next": "cleared-questions"
     },
     {
@@ -813,7 +506,7 @@
       "id": "cleared-reach-the-top",
       "type": "line",
       "speaker": "pub-regular-goat",
-      "text": "Here \u2014 read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
+      "text": "Here — read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
       "next": "cleared-reach-the-top-result"
     },
     {
@@ -855,7 +548,6 @@
         },
         {
           "text": "Any idea about Set up my page online?",
-          "next": "cleared-page-online",
           "when": [
             {
               "not": {
@@ -870,11 +562,11 @@
                 "goal": "make-page"
               }
             }
-          ]
+          ],
+          "next": "cleared-page-online"
         },
         {
           "text": "How do I get my band to the top?",
-          "next": "cleared-reach-the-top",
           "when": [
             {
               "act": "2"
@@ -897,7 +589,8 @@
                 "goal": "prime-slot"
               }
             }
-          ]
+          ],
+          "next": "cleared-reach-the-top"
         },
         {
           "text": "I'll leave you to it.",

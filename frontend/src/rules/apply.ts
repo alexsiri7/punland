@@ -1445,7 +1445,7 @@ function choiceOnceKey(conversationId: string, nodeId: string, text: string): st
  * was already spoken by the player in a leading `{ say, to }` line (e.g. an opening cutscene line
  * repeated in `start`), falling back if all options were hidden by `saidInChat`.
  */
-function offeredChoiceOptions(
+export function offeredChoiceOptions(
   content: Content,
   state: GameState,
   conversationId: string,

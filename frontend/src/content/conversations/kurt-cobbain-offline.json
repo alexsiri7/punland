@@ -95,7 +95,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "acts1-2-join-band",
           "when": [
             {
               "act": "2"
@@ -135,22 +134,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "acts1-2-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "acts1-2-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "kurt-cobbain"
-            },
-            {
-              "inBand": "kurt-cobbain"
             }
-          ]
+          ],
+          "next": "acts1-2-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",
@@ -169,28 +166,8 @@
       "id": "disguised-bark-songs",
       "type": "line",
       "speaker": "kurt-cobbain",
-      "text": "Over-produced feelings. Totally fake. Nobody ever sees him write a word \u2014 whatever.",
+      "text": "Over-produced feelings. Totally fake. Nobody ever sees him write a word — whatever.",
       "next": "disguised-questions"
-    },
-    {
-      "id": "disguised-join-band",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "kurt-cobbain"
-        }
-      ],
-      "next": null
-    },
-    {
-      "id": "disguised-switch-instrument",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "kurt-cobbain"
-        }
-      ],
-      "next": null
     },
     {
       "id": "disguised-questions",
@@ -199,65 +176,6 @@
         {
           "text": "What do you think of Bark's new songs?",
           "next": "disguised-bark-songs"
-        },
-        {
-          "text": "Join my band?",
-          "next": "disguised-join-band",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "stat": "score",
-              "atLeast": 450
-            },
-            {
-              "not": {
-                "inBand": "kurt-cobbain"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "not": {
-                "flag": "sold-out"
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-kurt-cobbain"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-kurt-cobbain"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Could you switch instruments in the band?",
-          "next": "disguised-switch-instrument",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "kurt-cobbain"
-            },
-            {
-              "inBand": "kurt-cobbain"
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -309,7 +227,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -349,22 +266,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "kurt-cobbain"
-            },
-            {
-              "inBand": "kurt-cobbain"
             }
-          ]
+          ],
+          "next": "cleared-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",

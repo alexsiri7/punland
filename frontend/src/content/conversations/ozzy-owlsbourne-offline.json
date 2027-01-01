@@ -67,16 +67,6 @@
       "next": "hungry-questions"
     },
     {
-      "id": "hungry-join-band",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "ozzy-owlsbourne"
-        }
-      ],
-      "next": null
-    },
-    {
       "id": "hungry-switch-instrument",
       "type": "action",
       "effects": [
@@ -95,57 +85,16 @@
           "next": "hungry-are-you-alright"
         },
         {
-          "text": "Join my band?",
-          "next": "hungry-join-band",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "flag": "ozzy-fed"
-            },
-            {
-              "not": {
-                "inBand": "ozzy-owlsbourne"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-ozzy-owlsbourne"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-ozzy-owlsbourne"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
           "text": "Could you switch instruments in the band?",
-          "next": "hungry-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "ozzy-owlsbourne"
-            },
-            {
-              "inBand": "ozzy-owlsbourne"
             }
-          ]
+          ],
+          "next": "hungry-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",
@@ -197,7 +146,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "fed-join-band",
           "when": [
             {
               "act": "2"
@@ -231,22 +179,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "fed-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "fed-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "ozzy-owlsbourne"
-            },
-            {
-              "inBand": "ozzy-owlsbourne"
             }
-          ]
+          ],
+          "next": "fed-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",
@@ -269,85 +215,12 @@
       "next": "disguised-questions"
     },
     {
-      "id": "disguised-join-band",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "ozzy-owlsbourne"
-        }
-      ],
-      "next": null
-    },
-    {
-      "id": "disguised-switch-instrument",
-      "type": "action",
-      "effects": [
-        {
-          "recruitCard": "ozzy-owlsbourne"
-        }
-      ],
-      "next": null
-    },
-    {
       "id": "disguised-questions",
       "type": "choice",
       "options": [
         {
           "text": "What do you make of Bark Anthony's new songs?",
           "next": "disguised-bark-songs"
-        },
-        {
-          "text": "Join my band?",
-          "next": "disguised-join-band",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "flag": "ozzy-fed"
-            },
-            {
-              "not": {
-                "inBand": "ozzy-owlsbourne"
-              }
-            },
-            {
-              "not": {
-                "showNight": true
-              }
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "left-ozzy-owlsbourne"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "left-ozzy-owlsbourne"
-                  },
-                  "steps": 2,
-                  "of": "day"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Could you switch instruments in the band?",
-          "next": "disguised-switch-instrument",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "inBand": "ozzy-owlsbourne"
-            },
-            {
-              "inBand": "ozzy-owlsbourne"
-            }
-          ]
         },
         {
           "text": "I'll leave you to it.",
@@ -399,7 +272,6 @@
         },
         {
           "text": "Join my band?",
-          "next": "cleared-join-band",
           "when": [
             {
               "act": "2"
@@ -433,22 +305,20 @@
                 }
               ]
             }
-          ]
+          ],
+          "next": "cleared-join-band"
         },
         {
           "text": "Could you switch instruments in the band?",
-          "next": "cleared-switch-instrument",
           "when": [
             {
               "act": "2"
             },
             {
               "inBand": "ozzy-owlsbourne"
-            },
-            {
-              "inBand": "ozzy-owlsbourne"
             }
-          ]
+          ],
+          "next": "cleared-switch-instrument"
         },
         {
           "text": "I'll leave you to it.",

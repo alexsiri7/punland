@@ -40,15 +40,23 @@ describe("Gordon's chat", () => {
       addedGoals: ['cook-for-chef'],
     });
 
-  it('gives the job brief, the recipe card and the shopping money as the cat asks for a job', () => {
+  it('gives the job brief and the recipe card as the cat asks for a job, then the shopping money as he asks about the ingredients', () => {
     const parents = ['become-star', 'play-crows', 'convince-russell', 'convince-edgar', 'convince-sheryl', 'fix-guitar', 'get-job', 'do-chores', 'cook-for-chef'];
     const asked = play(inRoom('kitchen', { addedGoals: parents }), [activate('gordon-ram-sey'), ...picks(['job-can-you-cook'])]).state;
     const state = throughSingles(content, asked, (from, step) => play(from, [step]).state);
     expect(state.flags['chef-briefed']).toBe(true);
     expect(state.known).toContain('gordon-wants-omelette');
-    expect(state.inventory.carried).toEqual(expect.arrayContaining(['recipe-card', 'ingredient-money']));
+    expect(state.inventory.carried).toContain('recipe-card');
+    expect(state.inventory.carried).not.toContain('ingredient-money');
     expect(nextsNow(content, state)).toContain('where-to-get-ingredients');
     expect(nextsNow(content, state)).not.toContain('job-can-you-cook');
+    // Leaving without asking loses nothing: the question is still there the next time.
+    const { state: paid } = play(state, [...picks([null]), activate('gordon-ram-sey'), ...picks(['where-to-get-ingredients'])]);
+    expect(paid.inventory.carried).toContain('ingredient-money');
+    expect(paid.choosing).toBeFalsy();
+    // He pays once.
+    const again = play(paid, [activate('gordon-ram-sey')]).state;
+    expect(nextsNow(content, again)).not.toContain('where-to-get-ingredients');
   });
 
   it('sends the omelette in the pan back for a plate', () => {

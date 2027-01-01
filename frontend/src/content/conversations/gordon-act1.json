@@ -37,7 +37,7 @@
           "next": "no-plate-what-is-it-in"
         },
         {
-          "text": "Is there a job going?",
+          "text": "The bartender said there is a job going?",
           "when": [
             {
               "shown": "cook-for-chef"
@@ -66,6 +66,7 @@
               }
             }
           ],
+          "once": true,
           "next": "where-to-get-ingredients"
         },
         {
@@ -172,8 +173,9 @@
       "id": "job-heres-the-recipe",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "I'll be quiet. Here. Recipe. Don't get it greasy.",
-      "next": "job-recipe-is-greasy"
+      "text": "Just follow the steps. Here. Recipe. Don't get it greasy.",
+      "next": "job-recipe-is-greasy",
+      "gesture": "give"
     },
     {
       "id": "job-recipe-is-greasy",
@@ -186,7 +188,7 @@
       "id": "job-shopping-money",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "That's mine. I'm allowed. And twenty Punds for the shopping. I want the change.",
+      "text": "That's mine. I'm allowed.",
       "next": "give-recipe-and-money"
     },
     {
@@ -195,9 +197,6 @@
       "effects": [
         {
           "learn": "gordon-wants-omelette"
-        },
-        {
-          "give": "ingredient-money"
         },
         {
           "give": "recipe-card"
@@ -384,14 +383,28 @@
       "id": "where-to-get-ingredients",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Butter's in my pantry — don't touch my reserved cheese. The rest is your problem.",
-      "next": "start"
+      "text": "Butter's in my pantry, the rest is your problem. Here's twenty Punds for the shopping.",
+      "next": "where-to-get-ingredients-fx",
+      "gesture": "give"
     },
     {
       "id": "why-cheese-is-chained",
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Because I don't trust anyone in this pub.",
+      "next": "start"
+    },
+    {
+      "id": "where-to-get-ingredients-fx",
+      "type": "action",
+      "effects": [
+        {
+          "give": "ingredient-money"
+        },
+        {
+          "closeChat": true
+        }
+      ],
       "next": "start"
     }
   ]
