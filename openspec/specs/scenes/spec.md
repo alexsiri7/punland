@@ -1333,6 +1333,30 @@ A room in metres MAY have `creeps` (schema 1.108): while the player talks with o
 - GIVEN reduced motion
 - THEN nobody creeps
 
+### Requirement: Walking along with the player
+A room in metres MAY have `follows` (schema 1.112): while a follow's conditions hold, one of the room's characters SHALL walk along with the player a few steps behind, stop where they stop, and step out of their way. It SHALL be beside the player each time they come into the room, and walk back to its spot once the conditions no longer hold.
+
+#### Scenario: The fox comes along to the Co-op
+- GIVEN the fox on the High Street, whom the cat has told that foxes can go in now
+- WHEN the cat walks to the Co-op's door
+- THEN the fox walks there a few steps behind him
+
+#### Scenario: Talking to the one who follows
+- WHEN the player clicks the one who follows
+- THEN it stands where it is, and the player deals with it there
+
+#### Scenario: Turning back on the one who follows
+- WHEN the player walks back towards the one behind them
+- THEN it steps out of the way, and follows on after
+
+#### Scenario: A cutscene moves the one who follows
+- WHEN a cutscene moves it
+- THEN it sets off from where it is then, and follows again from there once the cutscene is over
+
+#### Scenario: Following is only for show
+- WHEN a character follows
+- THEN nothing of it is saved
+
 ### Requirement: Overheard chatter
 A room MAY have `chatter` (schema 1.104): written lines that characters placed in it say to each other, without the AI. One SHALL play while its conditions hold, all its characters are in the room within 3 m of each other, none walking or busy, and the player is within 6 m of each and in no chat, cutscene, choice or panel. They SHALL turn to each other, and stay where they are only until the last line is over.
 

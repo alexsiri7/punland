@@ -2413,6 +2413,20 @@ export interface Room {
   chatter?: RoomChatter[];
   /** Characters creeping up on the one the player is talking to (schema 1.108). */
   creeps?: RoomCreep[];
+  /** Characters of the room walking along with the player (schema 1.112). */
+  follows?: RoomFollow[];
+}
+
+/**
+ * While its `when` holds, a character of the room walks along with the player a few steps behind,
+ * and is there beside them each time they come in; after that it walks back to its spot (schema
+ * 1.112, scenes spec "Walking along with the player"). To have it come along into another room,
+ * place it there too, with `enter` in that room's cutscene. Only for show: no rule goes by it.
+ */
+export interface RoomFollow {
+  /** The hotspot of the character who follows: one who stands still in the room otherwise. */
+  by: HotspotId;
+  when?: Condition[];
 }
 
 /**

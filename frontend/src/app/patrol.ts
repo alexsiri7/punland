@@ -28,6 +28,7 @@ import {
   heldOf,
   insideObstacle,
   insidePolygon,
+  isFollowing,
   isMoving,
   isSeatedPose,
   isVisitingHotspot,
@@ -432,7 +433,7 @@ export function patrols(
     const { state } = session;
     const walk = walkSpace(room.units);
     return room.hotspots
-      .filter((h) => 'entity' in h.target && !onRounds(state, state.room, h) && !isVisitingHotspot(room, h) && !h.target.serves && session.isPresent(h))
+      .filter((h) => 'entity' in h.target && !onRounds(state, state.room, h) && !isVisitingHotspot(room, h) && !h.target.serves && !isFollowing(session.content, state, h.id) && session.isPresent(h))
       .map((h) => {
         const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
         const moved = state.placed[`${state.room}/${h.id}`];
@@ -1333,7 +1334,7 @@ export function patrols(
       const blockers: FloorPoint[] = [];
       for (const h of room.hotspots) {
         if (h.id === hotspot || !('entity' in h.target) || !Object.hasOwn(session.content.characters, h.target.entity)) continue;
-        if (onRounds(session.state, session.state.room, h) || h.target.serves || isVisitingHotspot(room, h) || !session.isPresent(h)) continue;
+        if (onRounds(session.state, session.state.room, h) || h.target.serves || isVisitingHotspot(room, h) || isFollowing(session.content, session.state, h.id) || !session.isPresent(h)) continue;
         blockers.push(placedAt(session.state, session.state.room, h.id, h.target.at));
       }
       blockers.push(...bystandersOf(hotspot));

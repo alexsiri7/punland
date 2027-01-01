@@ -93,6 +93,7 @@ import {
   type RoomCall,
   type RoomChatter,
   type RoomCreep,
+  type RoomFollow,
   type RoomProp,
   type SeatId,
   type Serves,
@@ -2996,6 +2997,11 @@ function readRoom(room: Field, everywhere: Known): Room {
     .optional((field) =>
       field.list((entry) => readCreep(entry, hotspots, known)),
     );
+  const follows = room
+    .get("follows")
+    .optional((field) =>
+      field.list((entry) => readFollow(entry, hotspots, known, units)),
+    );
   return {
     world,
     model,
@@ -3017,7 +3023,34 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(calls !== undefined && { calls }),
     ...(chatter !== undefined && { chatter }),
     ...(creeps !== undefined && { creeps }),
+    ...(follows !== undefined && { follows }),
   };
+}
+
+/** One of a room's `follows`: one of its characters, standing still otherwise, in a room in metres. */
+function readFollow(
+  entry: Field,
+  hotspots: readonly Hotspot[],
+  known: Known,
+  units: FloorUnits,
+): RoomFollow {
+  const field = entry.get("by");
+  const by = field.text() as HotspotId;
+  const target = hotspots.find((h) => h.id === by)?.target;
+  if (by && !target) field.problem(`"${by}" is no hotspot of the room`);
+  else if (target && (!("entity" in target) || known.object.has(target.entity)))
+    field.problem(`"${by}" places no character`);
+  else if (
+    target &&
+    "entity" in target &&
+    (target.patrol || target.visit || target.serves || target.seat || target.seats || target.pose)
+  )
+    field.problem(
+      `"${by}" is on its rounds, seated or in a pose: only one who stands still can follow`,
+    );
+  if (units !== "metres") entry.problem("only works in a room in metres");
+  const when = entry.get("when").optional((list) => conditions(list, known));
+  return { by, ...(when !== undefined && { when }) };
 }
 
 /** One of a room's `creeps`: two of its characters, the one who creeps standing still otherwise. */
