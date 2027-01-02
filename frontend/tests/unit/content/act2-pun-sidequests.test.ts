@@ -188,46 +188,68 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
       expect(eggRev.inventory.carried).toContain('egg');
     });
 
-    it('allows offering Golden pumpkin at the altar or to any Co-op hen, walking all 5 hens out and leaving shoppers confused', () => {
-      for (const target of ['altar', 'henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars'] as const) {
+    it('redirects to the altar without taking Golden pumpkin when offered directly to any Co-op hen', () => {
+      for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars'] as const) {
         const start = act2('co-op', {
-          inventory: { carried: ['spray-can'], pickedUp: [] },
+          inventory: { carried: ['golden-egg'], pickedUp: [] },
         });
-        const picked = play(start, [go('produce')]).state;
-        expect(picked.inventory.carried).toContain('pumpkin');
-
-        const gilded = play(picked, [{ type: 'combine', item: 'spray-can', on: 'pumpkin' }]).state;
-        expect(gilded.inventory.carried).toContain('golden-egg');
-
-        const { state, said, events } = play(gilded, useOn('golden-egg', target));
-        expect(state.inventory.carried).not.toContain('golden-egg');
-        expect(state.flags['golden-egg-band']).toBe(true);
-        expect(state.goals).toContain('recruit-one');
-        const give = hotspotIn(content, 'co-op', target).interactions.find((i) => i.item === 'golden-egg')!;
-        expect(said).toEqual(expect.arrayContaining(linesOf(give).map((line) => expect.stringMatching(asPlayed(line)))));
-
-        // All 5 hens walked out through the door and are absent for the rest of Act 2.
-        for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
-          expect(events.some((e) => e.type === 'wentThrough' && e.who === hen && e.door === 'door' && e.way === 'out')).toBe(true);
-          expect(isPresent(content, state, hotspotIn(content, 'co-op', hen))).toBe(false);
-        }
-
-        // Hens are back in Act 3 for interviews (after leaving and returning, clearing `away`).
-        const act3 = { ...state, act: '3' as const, away: [] };
-        for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
-          expect(isPresent(content, act3, hotspotIn(content, 'co-op', hen))).toBe(true);
-        }
-
-        expect(state.band).toEqual([
-          { character: 'egg-sheeran', instrument: 'rhythm-guitar' },
-          { character: 'eggy-pop', instrument: 'drums' },
-          { character: 'cluck-berry', instrument: 'bass' },
-          { character: 'henny-lennox', instrument: 'piano' },
-        ]);
-        expect(statValue(content, state, 'musicians')).toBe(4);
-        expect(statValue(content, state, 'music-quality') - statValue(content, start, 'music-quality')).toBeGreaterThanOrEqual(250);
-        expect(evaluateArticleChecklist(content, state)[2]).toMatchObject({ id: 'lineup', checked: true, completion: 'pun' });
+        const { state, said } = play(start, useOn('golden-egg', hen));
+        expect(state.inventory.carried, hen).toContain('golden-egg');
+        expect(state.flags['altar-pumpkin-placed'], hen).toBeUndefined();
+        expect(state.flags['golden-egg-band'], hen).toBeUndefined();
+        expect(state.goals, hen).not.toContain('recruit-one');
+        expect(isPresent(content, state, hotspotIn(content, 'co-op', 'altar-pumpkin')), hen).toBe(false);
+        expect(said.join(' '), hen).toMatch(/altar/i);
       }
+    });
+
+    it('places Golden pumpkin onto the altar cradle, shows altar-pumpkin before hens walk out, recruits the band, and leaves shoppers confused', () => {
+      const start = act2('co-op', {
+        inventory: { carried: ['spray-can'], pickedUp: [] },
+      });
+      const picked = play(start, [go('produce')]).state;
+      expect(picked.inventory.carried).toContain('pumpkin');
+
+      const gilded = play(picked, [{ type: 'combine', item: 'spray-can', on: 'pumpkin' }]).state;
+      expect(gilded.inventory.carried).toContain('golden-egg');
+      expect(isPresent(content, gilded, hotspotIn(content, 'co-op', 'altar-pumpkin'))).toBe(false);
+
+      const { state, said, events } = play(gilded, useOn('golden-egg', 'altar'));
+      expect(state.inventory.carried).not.toContain('golden-egg');
+      expect(state.flags['altar-pumpkin-placed']).toBe(true);
+      expect(state.flags['golden-egg-band']).toBe(true);
+      expect(state.goals).toContain('recruit-one');
+      expect(isPresent(content, state, hotspotIn(content, 'co-op', 'altar-pumpkin'))).toBe(true);
+
+      const pumpkinShownIdx = events.findIndex((e) => e.type === 'hotspotShown' && e.hotspot === 'altar-pumpkin');
+      const henHiddenIdx = events.findIndex((e) => e.type === 'hotspotHidden' && e.hotspot === 'henny-lennox');
+      expect(pumpkinShownIdx).toBeGreaterThanOrEqual(0);
+      expect(henHiddenIdx).toBeGreaterThan(pumpkinShownIdx);
+
+      const give = hotspotIn(content, 'co-op', 'altar').interactions.find((i) => i.item === 'golden-egg')!;
+      expect(said).toEqual(expect.arrayContaining(linesOf(give).map((line) => expect.stringMatching(asPlayed(line)))));
+
+      // All 5 hens walked out through the door and are absent for the rest of Act 2.
+      for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
+        expect(events.some((e) => e.type === 'wentThrough' && e.who === hen && e.door === 'door' && e.way === 'out')).toBe(true);
+        expect(isPresent(content, state, hotspotIn(content, 'co-op', hen))).toBe(false);
+      }
+
+      // Hens are back in Act 3 for interviews (after leaving and returning, clearing `away`).
+      const act3 = { ...state, act: '3' as const, away: [] };
+      for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
+        expect(isPresent(content, act3, hotspotIn(content, 'co-op', hen))).toBe(true);
+      }
+
+      expect(state.band).toEqual([
+        { character: 'egg-sheeran', instrument: 'rhythm-guitar' },
+        { character: 'eggy-pop', instrument: 'drums' },
+        { character: 'cluck-berry', instrument: 'bass' },
+        { character: 'henny-lennox', instrument: 'piano' },
+      ]);
+      expect(statValue(content, state, 'musicians')).toBe(4);
+      expect(statValue(content, state, 'music-quality') - statValue(content, start, 'music-quality')).toBeGreaterThanOrEqual(250);
+      expect(evaluateArticleChecklist(content, state)[2]).toMatchObject({ id: 'lineup', checked: true, completion: 'pun' });
     });
 
     it('keeps Co-op hens out of Greenroom Park and posts the Golden Egg Goose notice on the board', () => {
