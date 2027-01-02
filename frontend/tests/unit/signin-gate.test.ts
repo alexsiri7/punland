@@ -27,8 +27,8 @@ describe('the offer of the old game at the title screen', () => {
     localStorage.setItem(SESSION_KEY, JSON.stringify(SESSION));
     localStorage.setItem(PLAYER_KEY, OLD);
     localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
-    vi.stubGlobal('fetch', async (url: string) => {
-      calls.push(new URL(url, 'http://localhost').pathname);
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? 'GET'} ${new URL(url, 'http://localhost').pathname}`);
       return new Response(null, { status: 204 });
     });
   });
@@ -46,7 +46,7 @@ describe('the offer of the old game at the title screen', () => {
     expect((await first)?.session).toEqual(SESSION);
     expect(localStorage.getItem(PLAYER_KEY)).toBe(OLD);
     expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(SAVE));
-    expect(calls).not.toContain('/saves/import');
+    expect(calls).toEqual(['GET /saves']);
 
     showTitleScreen();
     expect((await signInGate())?.session).toEqual(SESSION);

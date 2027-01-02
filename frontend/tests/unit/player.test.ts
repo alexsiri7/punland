@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { SaveGame } from '../../src/domain/save';
 import { SAVE_KEY } from '../../src/services/save';
 import { decline, declined, importLegacy, legacyGame, PLAYER_KEY } from '../../src/services/player';
 
 // Accounts spec, "Bringing a game from before sign-in".
 const OLD = '6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94';
-const SAVE = { version: 1, room: 'opening', savedAt: '2026-11-01T10:00:00.000Z' };
+const SAVE: SaveGame = { version: 1, room: 'opening', savedAt: '2026-11-01T10:00:00.000Z' };
 
 describe('the game from before sign-in', () => {
   beforeEach(() => localStorage.clear());
@@ -13,12 +14,13 @@ describe('the game from before sign-in', () => {
     expect(legacyGame(localStorage)).toBeNull();
   });
 
-  it('is the old anonymous id and the save kept in this browser', () => {
+  it('is the save kept in this browser, and nothing without one that can be read', () => {
     localStorage.setItem(PLAYER_KEY, OLD);
+    expect(legacyGame(localStorage)).toBeNull();
+    localStorage.setItem(SAVE_KEY, '{not json');
+    expect(legacyGame(localStorage)).toBeNull();
     localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
-    expect(legacyGame(localStorage)).toEqual({ player: OLD, save: SAVE });
-    localStorage.setItem(PLAYER_KEY, 'not-a-uuid');
-    expect(legacyGame(localStorage)).toEqual({ player: null, save: SAVE });
+    expect(legacyGame(localStorage)).toEqual(SAVE);
   });
 
   it('is asked about once per account', () => {
@@ -28,7 +30,7 @@ describe('the game from before sign-in', () => {
     expect(declined('b', localStorage)).toBe(false);
   });
 
-  it('is brought in with its id and save, then forgotten here', async () => {
+  it('is saved as the account’s, without its id, then forgotten here', async () => {
     localStorage.setItem(PLAYER_KEY, OLD);
     localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
     const sent: { url: string; init: RequestInit }[] = [];
@@ -36,35 +38,25 @@ describe('the game from before sign-in', () => {
       sent.push({ url, init });
       return new Response(null, { status: 204 });
     }) as unknown as typeof globalThis.fetch;
-    const legacy = legacyGame(localStorage)!;
-    const got = await importLegacy(legacy, { Authorization: 'Bearer t' }, { base: 'https://api', fetch, storage: localStorage });
-    expect(got).toEqual(SAVE);
-    expect(sent[0]!.url).toBe('https://api/saves/import');
-    expect(JSON.parse(sent[0]!.init.body as string)).toEqual({ player: OLD, game: SAVE });
+    const done = await importLegacy(SAVE, { Authorization: 'Bearer t' }, { base: 'https://api', fetch, storage: localStorage });
+    expect(done).toBe(true);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.url).toBe('https://api/saves');
+    expect(sent[0]!.init.method).toBe('PUT');
+    expect(JSON.parse(sent[0]!.init.body as string)).toEqual(SAVE);
     expect(localStorage.getItem(PLAYER_KEY)).toBeNull();
     expect(localStorage.getItem(SAVE_KEY)).toBeNull();
   });
 
-  it('stays in this browser when bringing it in fails', async () => {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
-    const fetch = (async () => new Response(null, { status: 503 })) as unknown as typeof globalThis.fetch;
-    expect(await importLegacy(legacyGame(localStorage)!, {}, { base: '', fetch, storage: localStorage })).toBeNull();
-    expect(localStorage.getItem(SAVE_KEY)).not.toBeNull();
-  });
-
-  it('is still the server’s copy when the save kept in this browser is unreadable', async () => {
+  it.each([
+    ['refuses', async () => new Response(null, { status: 503 })],
+    ['does not know the request', async () => new Response(null, { status: 404 })],
+    ['is out of reach', async () => { throw new TypeError('network'); }],
+  ])('stays in this browser when the server %s', async (_, fetch) => {
     localStorage.setItem(PLAYER_KEY, OLD);
-    localStorage.setItem(SAVE_KEY, '{not json');
-    const legacy = legacyGame(localStorage);
-    expect(legacy).toEqual({ player: OLD, save: null });
-
-    const imported: unknown[] = [];
-    const fetch = (async (_url: string, init?: RequestInit) => {
-      if (init?.method !== 'POST') return Response.json(SAVE);
-      imported.push(JSON.parse(init.body as string));
-      return new Response(null, { status: 204 });
-    }) as unknown as typeof globalThis.fetch;
-    expect(await importLegacy(legacy!, {}, { base: '', fetch, storage: localStorage })).toEqual(SAVE);
-    expect(imported).toEqual([{ player: OLD }]);
+    localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
+    expect(await importLegacy(SAVE, {}, { base: '', fetch, storage: localStorage })).toBe(false);
+    expect(localStorage.getItem(PLAYER_KEY)).toBe(OLD);
+    expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(SAVE));
   });
 });

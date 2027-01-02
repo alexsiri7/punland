@@ -1,4 +1,3 @@
-import { isSaveGame } from '../domain/save';
 import { YOUR_DATA } from '../services/accountData';
 import { apiBase } from '../services/api';
 import {
@@ -218,10 +217,9 @@ async function offerImport(ui: Ui, player: Player): Promise<void> {
     return;
   }
   ui.offerYes.disabled = true;
-  const save = await importLegacy(legacy, authHeaders());
-  if (save === null) {
+  if (!(await importLegacy(legacy, authHeaders()))) {
     say(ui, "Couldn't bring the old game in just now.", "It is still in this browser: you'll be asked again next time.");
     return;
   }
-  if (isSaveGame(save)) await localAccountSaves(session.account, player.held).save(save);
+  await localAccountSaves(session.account, player.held).save(legacy);
 }

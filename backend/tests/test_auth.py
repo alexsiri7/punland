@@ -20,7 +20,7 @@ from accounts import CLIENT_ID, SECRET, settings, signed_in
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from punland_api import auth, saves
+from punland_api import auth
 from punland_api.app import create_app
 from punland_api.collaborators import CHECK_PATH, Collaborators
 from punland_api.config import Settings
@@ -377,59 +377,6 @@ def test_annie_unreachable_refuses_dev_sign_in() -> None:
     for collaborators in refusing:
         with app_client(collaborators=collaborators) as client:
             assert sign_in(client, google_token(), origin=DEV).status_code == 403
-
-
-# Requirement: Bringing a game from before sign-in.
-
-
-def test_importing_the_old_game_brings_its_conversations(tmp_path: Path) -> None:
-    old = uuid.uuid4()
-    with app_client(tmp_path) as client:
-        engine = client.app.state.saves_engine
-        saves.store(engine, old, {"version": 1, "room": "opening"})
-        saves.upsert(
-            engine, saves.conversations, {"player_id": old, "character": "cop", "state": {"a": 1}}
-        )
-        session = sign_in(client, google_token()).json()
-        res = client.post(
-            "/saves/import", headers=bearer(session), json={"player": str(old), "game": SAVE}
-        )
-        assert res.status_code == 204
-        assert client.get("/saves", headers=bearer(session)).json() == SAVE
-        account = auth.Account("1234567890", "prod").player()
-        with engine.connect() as connection:
-            moved = connection.execute(
-                saves.conversations.select().where(saves.conversations.c.player_id == account)
-            ).all()
-            left = connection.execute(
-                saves.saves.select().where(saves.saves.c.player_id == old)
-            ).all()
-        assert [row.character for row in moved] == ["cop"]
-        assert left == []
-
-
-def test_importing_takes_the_server_copy_when_the_browser_has_none(tmp_path: Path) -> None:
-    old = uuid.uuid4()
-    with app_client(tmp_path) as client:
-        saves.store(client.app.state.saves_engine, old, SAVE)
-        session = sign_in(client, google_token()).json()
-        res = client.post("/saves/import", headers=bearer(session), json={"player": str(old)})
-        assert res.status_code == 204
-        assert client.get("/saves", headers=bearer(session)).json() == SAVE
-        again = client.post("/saves/import", headers=bearer(session), json={"player": str(old)})
-        assert again.status_code == 404
-
-
-def test_only_an_old_anonymous_id_can_be_imported(tmp_path: Path) -> None:
-    with app_client(tmp_path) as client:
-        victim = auth.Account("victim-sub", "prod").player()
-        saves.store(client.app.state.saves_engine, victim, SAVE)
-        session = sign_in(client, google_token()).json()
-        for player in (str(victim), "nope", None):
-            res = client.post("/saves/import", headers=bearer(session), json={"player": player})
-            assert res.status_code == 422
-        assert saves.load(client.app.state.saves_engine, victim) == SAVE
-        assert client.post("/saves/import", json={"player": str(uuid.uuid4())}).status_code == 401
 
 
 # Requirement: Limits per account.
@@ -824,65 +771,3 @@ def test_an_odd_answer_from_google_is_not_a_crash(google, error: type[Exception]
     code = auth.GoogleCode("cid", "csecret", transport=httpx.MockTransport(google))
     with pytest.raises(error):
         asyncio.run(code("good", f"{PROD}/auth/callback"))
-
-
-def conversation_states(engine, player: uuid.UUID) -> dict[str, dict]:
-    with engine.connect() as connection:
-        rows = connection.execute(
-            saves.conversations.select().where(saves.conversations.c.player_id == player)
-        ).all()
-    return {row.character: row.state for row in rows}
-
-
-def store_conversation(engine, player: uuid.UUID, character: str, state: dict) -> None:
-    saves.upsert(
-        engine, saves.conversations, {"player_id": player, "character": character, "state": state}
-    )
-
-
-def test_importing_keeps_the_accounts_own_conversations(tmp_path: Path) -> None:
-    old = uuid.uuid4()
-    account = auth.Account("1234567890", "prod").player()
-    with app_client(tmp_path) as client:
-        engine = client.app.state.saves_engine
-        saves.store(engine, old, {"version": 1, "room": "opening"})
-        store_conversation(engine, account, "cop", {"from": "account"})
-        store_conversation(engine, old, "cop", {"from": "old"})
-        store_conversation(engine, old, "bartender", {"from": "old"})
-        session = sign_in(client, google_token()).json()
-        res = client.post(
-            "/saves/import", headers=bearer(session), json={"player": str(old), "game": SAVE}
-        )
-        assert res.status_code == 204
-        assert conversation_states(engine, account) == {
-            "cop": {"from": "account"},
-            "bartender": {"from": "old"},
-        }
-        assert conversation_states(engine, old) == {}
-
-
-@pytest.mark.parametrize(
-    ("game", "status"),
-    [
-        pytest.param("text", 422, id="text"),
-        pytest.param([1], 422, id="list"),
-        pytest.param({"x": "y" * 2000}, 413, id="too-big"),
-    ],
-)
-def test_a_refused_import_changes_nothing(tmp_path: Path, game: object, status: int) -> None:
-    old = uuid.uuid4()
-    account = auth.Account("1234567890", "prod").player()
-    old_save = {"version": 1, "room": "opening"}
-    with app_client(tmp_path, max_save_bytes=1024) as client:
-        engine = client.app.state.saves_engine
-        saves.store(engine, old, old_save)
-        store_conversation(engine, old, "cop", {"from": "old"})
-        saves.store(engine, account, SAVE)
-        session = sign_in(client, google_token()).json()
-        res = client.post(
-            "/saves/import", headers=bearer(session), json={"player": str(old), "game": game}
-        )
-        assert res.status_code == status
-        assert saves.load(engine, account) == SAVE
-        assert saves.load(engine, old) == old_save
-        assert conversation_states(engine, old) == {"cop": {"from": "old"}}

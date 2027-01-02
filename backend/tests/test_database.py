@@ -13,11 +13,14 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 from accounts import settings, signed_in
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from punland_api import app as app_module
 from punland_api import dialogue_store, saves
 from punland_api.app import create_app
+from punland_api.auth import DEV, PROD, Account
 from punland_api.conversation import Conversation
 
 PLAYER = signed_in()
@@ -74,19 +77,20 @@ def test_postgres_connections_prepare_no_statements(monkeypatch: pytest.MonkeyPa
 
 def test_every_call_gives_its_connection_back(engine: sa.Engine) -> None:
     player = uuid.uuid4()
-    saves.store(engine, player, SAVE)
+    row = {"player_id": player, "game": SAVE}
+    saves.upsert(engine, saves.saves, row)
     assert saves.load(engine, player) == SAVE
-    assert saves.exists(engine, saves.saves, saves.saves.c.player_id == player)
+    assert saves.update(engine, saves.saves, row)
     saves.usage(engine)
-    saves.move_conversations(engine, uuid.uuid4(), player)
     saves.clear(engine, player)
     assert engine.pool.checkedout() == 0
 
 
 def test_a_failing_query_gives_its_connection_back(engine: sa.Engine) -> None:
-    broken = sa.Table("missing", sa.MetaData(), sa.Column("id", sa.Integer))
+    columns = [sa.Column("id", sa.Integer, primary_key=True), sa.Column("updated_at", sa.DateTime)]
+    broken = sa.Table("missing", sa.MetaData(), *columns)
     with pytest.raises(sa.exc.OperationalError):
-        saves.exists(engine, broken)
+        saves.update(engine, broken, {"id": 1})
     assert engine.pool.checkedout() == 0
 
 
@@ -162,6 +166,31 @@ def test_saves_come_back_once_the_database_answers(tmp_path: Path) -> None:
             time.sleep(0.02)
         assert client.put("/saves", headers=PLAYER, json=SAVE).status_code == 204
         assert client.get("/saves", headers=PLAYER).json() == SAVE
+
+
+def test_games_no_account_claimed_are_deleted(tmp_path: Path) -> None:
+    # Requirement: Bringing a game from before sign-in. Accounts keep theirs.
+    engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
+    config = Config()
+    config.set_main_option("script_location", "punland_api:migrations")
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0004")
+    accounts = {
+        Account(f"sub-{n}", site).player(slot)
+        for n in range(20)
+        for site in (PROD, DEV)
+        for slot in range(2)
+    }
+    anonymous = {uuid.uuid4() for _ in range(20)} | {uuid.uuid1()}
+    for player in accounts | anonymous:
+        saves.upsert(engine, saves.saves, {"player_id": player, "game": SAVE})
+        talk = {"player_id": player, "character": "cop", "state": {}}
+        saves.upsert(engine, saves.conversations, talk)
+    saves.migrate(engine)
+    with engine.connect() as connection:
+        for table in (saves.saves, saves.conversations):
+            assert set(connection.execute(sa.select(table.c.player_id)).scalars()) == accounts
 
 
 # --- What the log holds of a failed write
@@ -241,6 +270,7 @@ def test_a_conversation_not_stored_is_newer_than_the_database(
         raise too_many()
 
     monkeypatch.setattr(saves, "upsert", full)
+    monkeypatch.setattr(saves, "update", full)
     run(store.put(me, "cop", SAID))
     assert run(store.get(me, "cop")) == SAID  # from memory, not the older stored one
 

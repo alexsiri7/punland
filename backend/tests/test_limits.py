@@ -3,17 +3,19 @@
 import asyncio
 import gc
 import json
+import time
 import uuid
 from collections.abc import Iterator
 from datetime import date as dt_date
 from pathlib import Path
 
+import httpx
 import pytest
 from accounts import settings as make_settings
 from accounts import signed_in
 from fastapi.testclient import TestClient
 
-from punland_api import dialogue_store, limits
+from punland_api import dialogue_store, limits, saves
 from punland_api.app import create_app
 from punland_api.config import Settings
 from punland_api.conversation import Conversation
@@ -313,6 +315,31 @@ def test_past_the_ceiling_new_players_are_refused_and_old_ones_keep_saving(
     assert small.get("/saves", headers=first).json() == later
 
 
+def test_new_players_saving_at_once_share_no_room(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    upsert = saves.upsert
+
+    def slow(*args: object) -> None:
+        time.sleep(0.02)
+        upsert(*args)
+
+    monkeypatch.setattr(saves, "upsert", slow)
+    settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_saves=1)
+    app = create_app(settings, rules=[])
+
+    async def save_all() -> list[int]:
+        transport = httpx.ASGITransport(app=app)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(transport=transport, base_url="http://test") as api,
+        ):
+            puts = (api.put("/saves", headers=player(), json=SAVE) for _ in range(12))
+            return [res.status_code for res in await asyncio.gather(*puts)]
+
+    assert sorted(asyncio.run(save_all())) == [204] + [507] * 11
+
+
 def test_the_byte_ceiling_refuses_new_players(tmp_path: Path) -> None:
     settings = make_settings(database_url=f"sqlite:///{tmp_path}/saves.db", max_storage_bytes=100)
     with TestClient(create_app(settings, rules=[])) as client:
@@ -338,8 +365,16 @@ def test_past_the_ceiling_a_new_conversation_is_kept_in_memory(tmp_path: Path) -
         again = client.post(
             "/dialogue/turn", headers=me, json={"character": "cop", "reply": "Tell me more."}
         )
-    assert first.status_code == again.status_code == 200
+        new = client.post(
+            "/dialogue/turn", headers=me, json={"character": "bartender", "reply": None}
+        )
+        data = client.get("/account/data", headers=me).json()
+    assert first.status_code == again.status_code == new.status_code == 200
     assert again.json()["line"] == "Hm."
+    # The cop's was stored while there was room, and is still updated past the ceiling.
+    [stored] = data["conversations"]
+    assert "Tell me more." in json.dumps(stored["state"])
+    assert ["bartender" in kept["character"] for kept in data["conversations_not_stored"]] == [True]
 
 
 # --- Bounded memory
@@ -508,7 +543,7 @@ def test_neither_a_restart_nor_deleting_hands_out_the_days_turns_again(tmp_path:
 
 
 def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
-    from punland_api import saves, usage
+    from punland_api import usage
 
     engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
     saves.migrate(engine)
@@ -523,7 +558,7 @@ def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
 
 
 def test_every_count_is_kept_when_the_counters_per_account_are_full(tmp_path: Path) -> None:
-    from punland_api import saves, usage
+    from punland_api import usage
 
     engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
     saves.migrate(engine)
