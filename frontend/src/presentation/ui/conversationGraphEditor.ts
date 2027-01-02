@@ -57,6 +57,8 @@ export interface ConversationGraphEditorOptions {
   name(by: string): string;
   /** Saves the edited conversation to Annie (and updates in-memory content). Returns null on success or an error string. */
   save(conversation: Conversation): Promise<string | null>;
+  /** Optional saver for external/room lines spoken before/around the tree (POST /game/lines). */
+  saveExternalLine?(was: string, text: string): Promise<string | null>;
   /** Optional replay callback so "Replay chat" and "Save & Replay" work directly from the editor. */
   replay?(): void;
 }
@@ -67,7 +69,8 @@ type Selection =
   | { kind: 'line'; cardId: string; nodeId: string }
   | { kind: 'action'; cardId: string; nodeId: string }
   | { kind: 'option'; cardId: string; choiceNodeId: string; optionIndex: number }
-  | { kind: 'branch'; cardId: string; branchNodeId: string };
+  | { kind: 'branch'; cardId: string; branchNodeId: string }
+  | { kind: 'external'; transcriptIndex: number };
 
 /** Source of a drag-and-drop wire gesture. */
 type WireSourceBase =
@@ -85,7 +88,8 @@ type TranscriptRef =
 
 interface TranscriptItem {
   readonly fallbackBy: string;
-  readonly fallbackText: string;
+  fallbackText: string;
+  externalText?: string;
   ref: TranscriptRef;
 }
 
@@ -727,9 +731,9 @@ export function openConversationGraphEditor(
   function renderTranscriptSidebar() {
     if (transcriptItems.length === 0) return;
     trList.replaceChildren();
-    for (const item of transcriptItems) {
+    transcriptItems.forEach((item, transcriptIndex) => {
       let speaker = item.fallbackBy;
-      let text = item.fallbackText;
+      let text = item.externalText ?? item.fallbackText;
       let badge = '';
       let clickable = false;
       let isSelected = false;
@@ -759,6 +763,11 @@ export function openConversationGraphEditor(
             selection.choiceNodeId === node.id &&
             selection.optionIndex === item.ref.optionIndex;
         }
+      } else if (options.saveExternalLine) {
+        badge = 'intro / room';
+        clickable = true;
+        dataKey = `ext:${transcriptIndex}`;
+        isSelected = selection?.kind === 'external' && selection.transcriptIndex === transcriptIndex;
       }
 
       const btn = doc.createElement('button');
@@ -792,10 +801,14 @@ export function openConversationGraphEditor(
         btn.addEventListener('click', () => {
           if (ref?.kind === 'line') jumpToNode(ref.nodeId);
           else if (ref?.kind === 'option') jumpToOption(ref.choiceNodeId, ref.optionIndex);
+          else {
+            selection = { kind: 'external', transcriptIndex };
+            render();
+          }
         });
       }
       trList.append(btn);
-    }
+    });
   }
 
   /** Helper to adjust transcript bindings when an option is deleted from a choice node. */
@@ -1004,7 +1017,7 @@ export function openConversationGraphEditor(
       customPos.delete(oldId);
       customPos.set(newId, pos);
     }
-    if (selection) {
+    if (selection && selection.kind !== 'external') {
       if (selection.cardId === oldId) selection = { ...selection, cardId: newId };
       if (selection.kind === 'line' && selection.nodeId === oldId) selection = { ...selection, nodeId: newId };
       if (selection.kind === 'option' && selection.choiceNodeId === oldId) selection = { ...selection, choiceNodeId: newId };
@@ -1663,6 +1676,43 @@ export function openConversationGraphEditor(
         );
       }
       grid.append(condCol, armsCol);
+    } else if (selection.kind === 'external') {
+      const { transcriptIndex } = selection;
+      const item = transcriptItems[transcriptIndex];
+      if (!item) {
+        selection = null;
+        inspector.hidden = true;
+        return;
+      }
+      titleLabel.textContent = `Intro / Room line · ${item.fallbackBy ? options.name(item.fallbackBy) : 'Line'}`;
+      headActions.append(closeInsp);
+
+      const textCol = doc.createElement('div');
+      textCol.className = 'conv-insp-col conv-insp-wide';
+      const tLbl = doc.createElement('label');
+      tLbl.className = 'conv-insp-label';
+      tLbl.textContent = 'Spoken line (from room interaction before this chat)';
+      const ta = doc.createElement('textarea');
+      ta.className = 'conv-insp-textarea';
+      ta.rows = 3;
+      ta.value = item.externalText ?? item.fallbackText;
+      ta.setAttribute('aria-label', 'Selected external line text');
+      ta.addEventListener('input', () => {
+        item.externalText = ta.value;
+        for (const el of trList.querySelectorAll(`[data-transcript-key="ext:${transcriptIndex}"] .conv-tr-text`)) {
+          el.textContent = ta.value || '(empty)';
+        }
+      });
+      textCol.append(tLbl, ta);
+
+      const noteCol = doc.createElement('div');
+      noteCol.className = 'conv-insp-col';
+      const noteP = doc.createElement('p');
+      noteP.className = 'conv-insp-empty';
+      noteP.textContent = 'This line is spoken by a room interaction right before the conversation tree starts. Edits are saved directly to Annie when you click Save.';
+      noteCol.append(noteP);
+
+      grid.append(textCol, noteCol);
     } else {
       // Card-level selection (rename card title & delete card)
       const { cardId } = selection;
@@ -1721,7 +1771,7 @@ export function openConversationGraphEditor(
       const n = draft.nodes[nid];
       return (n?.type === 'line' && playedTexts.has(n.text)) || (n?.type === 'choice' && n.options.some((o) => playedTexts.has(o.text)));
     });
-    const isSelected = selection?.cardId === card.id;
+    const isSelected = selection !== null && selection.kind !== 'external' && selection.cardId === card.id;
     el.className =
       `conv-card${isExpanded ? ' expanded' : ' collapsed'}` +
       `${cardPlayed ? ' active-card' : ''}` +
@@ -1767,7 +1817,7 @@ export function openConversationGraphEditor(
     titleInput.setAttribute('aria-label', `Card title: ${card.id}`);
     titleInput.addEventListener('pointerdown', (e) => e.stopPropagation());
     titleInput.addEventListener('focus', () => {
-      if (selection?.cardId !== card.id) {
+      if (!selection || selection.kind === 'external' || selection.cardId !== card.id) {
         selection = { kind: 'card', cardId: card.id };
         renderInspector();
       }
@@ -1819,7 +1869,7 @@ export function openConversationGraphEditor(
         if (deleteCard(draft, card.nodeIds)) {
           expandedCards.delete(card.id);
           customPos.delete(card.id);
-          if (selection?.cardId === card.id) selection = null;
+          if (selection && selection.kind !== 'external' && selection.cardId === card.id) selection = null;
           render();
         }
       });
@@ -1944,7 +1994,7 @@ export function openConversationGraphEditor(
             pinnedNodes.delete(oldHead);
             pinnedNodes.add(newHead);
           }
-          if (selection && selection.cardId === oldHead) {
+          if (selection && selection.kind !== 'external' && selection.cardId === oldHead) {
             selection = { ...selection, cardId: newHead };
           }
         }
@@ -2369,7 +2419,21 @@ export function openConversationGraphEditor(
     saveReplayBtn.disabled = true;
     statusEl.textContent = 'Saving…';
     try {
-      const problem = await options.save(cloneConversation(draft));
+      let problem = await options.save(cloneConversation(draft));
+      if (problem === null && options.saveExternalLine) {
+        for (const item of transcriptItems) {
+          if (item.ref !== null) continue;
+          const nextText = item.externalText?.trim();
+          if (!nextText || nextText === item.fallbackText.trim()) continue;
+          const extProblem = await options.saveExternalLine(item.fallbackText, nextText);
+          if (extProblem !== null) {
+            problem = extProblem;
+            break;
+          }
+          item.fallbackText = nextText;
+          item.externalText = nextText;
+        }
+      }
       saveBtn.disabled = false;
       saveReplayBtn.disabled = false;
       if (problem === null) {
