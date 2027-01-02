@@ -2218,7 +2218,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "say": "One round pumpkin off the shelf. Doesn't say a word — which in Punland is suspicious, and honestly a relief."
+              "say": "One round pumpkin off the shelf."
             }
           ],
           "clip": "pickup"

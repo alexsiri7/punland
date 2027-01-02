@@ -1,7 +1,7 @@
 import { picturesOf } from '../assets/pictures';
 import { keptHeard, writtenChats } from './writtenChats';
 import { safeLocalStorage } from '../services/storage';
-import { type AnnieRef, chatEditing, saveConversationToAnnie } from './chatEdits';
+import { type AnnieRef, chatEditing, saveConversationToAnnie, saveLineToAnnie } from './chatEdits';
 import { conditionPicker, giftPicker } from './chatConditions';
 import { reportButton } from './report';
 import { OFFLINE_CHATS } from './characterAi';
@@ -652,6 +652,7 @@ export async function playGame(
                 }
                 return problem;
               },
+              saveExternalLine: (was, text) => saveLineToAnnie(annie, was, text),
               ...(rewind && chatStep !== null && { replay: () => void rewind.rechat(chatStep) }),
             });
             return;

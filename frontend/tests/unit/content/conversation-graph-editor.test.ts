@@ -300,6 +300,48 @@ describe('openConversationGraphEditor UI', () => {
     host.remove();
   });
 
+  it('lets external intro/room lines in the transcript sidebar be edited and saved via saveExternalLine', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const conv = content.conversations['cop-act1']!;
+    const savedExt: [string, string][] = [];
+
+    const handle = openConversationGraphEditor(document, host, {
+      title: 'Beet cop',
+      content,
+      state: newGame(content),
+      conversation: conv,
+      playedTranscript: [{ by: 'cop', text: 'Look at you, kid. Top of the board downstairs.' }],
+      name: (by) => (by === 'player' ? 'Paws Anka' : 'Beet cop'),
+      save: async () => null,
+      saveExternalLine: async (was, text) => {
+        savedExt.push([was, text]);
+        return null;
+      },
+    });
+
+    const extBtn = host.querySelector<HTMLButtonElement>('.conv-transcript-sidebar .conv-tr-item')!;
+    expect(extBtn.disabled).toBe(false);
+    extBtn.click();
+
+    const ta = host.querySelector<HTMLTextAreaElement>('.conv-inspector textarea[aria-label="Selected external line text"]')!;
+    expect(ta).not.toBeNull();
+    ta.value = 'Look at you, star. Top of the board!';
+    ta.dispatchEvent(new Event('input'));
+    expect(host.querySelector('.conv-tr-text')?.textContent).toBe('Look at you, star. Top of the board!');
+
+    const saveBtn = [...host.querySelectorAll<HTMLButtonElement>('.conv-graph-btn')].find((b) => b.textContent === 'Save to Annie')!;
+    saveBtn.click();
+    await vi.waitFor(() => expect(savedExt).toHaveLength(1));
+    expect(savedExt[0]).toEqual([
+      'Look at you, kid. Top of the board downstairs.',
+      'Look at you, star. Top of the board!',
+    ]);
+
+    handle.close();
+    host.remove();
+  });
+
   it('saveConversationToAnnie sends PUT /api/projects/{id}/game/objects/conversation/{convId}', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
     const err = await saveConversationToAnnie(
