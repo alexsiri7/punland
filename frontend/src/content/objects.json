@@ -539,6 +539,11 @@
       "id": "gift-shop",
       "name": "Gift shop",
       "model": "object/gift-shop"
+    },
+    {
+      "id": "golden-pumpkin",
+      "name": "Golden pumpkin",
+      "model": "object/golden-pumpkin"
     }
   ]
 }

@@ -828,39 +828,138 @@ class CoOp:
         # --- Golden Egg Goose Altar (`hit_altar`) between pilasters x = -9.25 and -6.8 ---
         al = self.room.body()
         ax, az = -7.80, BACK_Z + 0.36
-        # Stepped dark-timber altar plinth & altar cloth runner
-        add_box(al, (ax - 0.62, 0.0, az - 0.30), (ax + 0.62, 0.14, az + 0.36), "wood-dark")
-        add_box(al, (ax - 0.52, 0.14, az - 0.26), (ax + 0.52, 0.92, az + 0.26), "wood-mid")
-        add_box(al, (ax - 0.58, 0.92, az - 0.29), (ax + 0.58, 1.00, az + 0.30), "counter-top")
+        cz = az + 0.10
+        # Stepped dark-timber altar plinth & altar cloth runner (extended forward for cradle clearance)
+        add_box(al, (ax - 0.62, 0.0, az - 0.30), (ax + 0.62, 0.14, az + 0.38), "wood-dark")
+        add_box(al, (ax - 0.52, 0.14, az - 0.26), (ax + 0.52, 0.92, az + 0.30), "wood-mid")
+        add_box(al, (ax - 0.58, 0.92, az - 0.29), (ax + 0.58, 1.00, az + 0.34), "counter-top")
         # Crimson & green runner draped down the front face with gold trim
-        add_box(al, (ax - 0.24, 0.20, az + 0.26), (ax + 0.24, 1.01, az + 0.31), "poster-red")
-        add_box(al, (ax - 0.26, 0.18, az + 0.25), (ax - 0.22, 1.015, az + 0.315), "sign-gold")
-        add_box(al, (ax + 0.22, 0.18, az + 0.25), (ax + 0.26, 1.015, az + 0.315), "sign-gold")
-        add_box(al, (ax - 0.25, 0.20, az + 0.305), (ax + 0.25, 0.24, az + 0.32), "coop-green")
-        # Empty woven straw & crimson velvet nest waiting for the prophesied golden egg
-        add_lathe(al, ax, az + 0.04, [(1.00, 0.20), (1.06, 0.25), (1.13, 0.24), (1.14, 0.18)], "straw-dark", sides=14)
-        add_lathe(al, ax, az + 0.04, [(1.01, 0.18), (1.09, 0.19)], "straw", sides=12)
-        add_ellipsoid(al, (ax, 1.06, az + 0.04), (0.14, 0.04, 0.14), "poster-red", segs=10, rings=4)
-        # Rear pedestal riser with brass Golden Egg Goose bust + tiny crown
-        add_box(al, (ax - 0.16, 1.00, BACK_Z + 0.06), (ax + 0.16, 1.24, BACK_Z + 0.26), "wood-dark")
-        add_lathe(al, ax, BACK_Z + 0.16, [(1.24, 0.11), (1.30, 0.09), (1.36, 0.10), (1.46, 0.06), (1.58, 0.045)], "brass", sides=12)
-        add_ellipsoid(al, (ax, 1.62, BACK_Z + 0.18), (0.065, 0.070, 0.085), "brass", segs=10, rings=5)
-        add_box(al, (ax - 0.025, 1.60, BACK_Z + 0.24), (ax + 0.025, 1.635, BACK_Z + 0.33), "sign-gold")
+        add_box(al, (ax - 0.24, 0.20, az + 0.30), (ax + 0.24, 1.01, az + 0.35), "poster-red")
+        add_box(al, (ax - 0.26, 0.18, az + 0.29), (ax - 0.22, 1.015, az + 0.355), "sign-gold")
+        add_box(al, (ax + 0.22, 0.18, az + 0.29), (ax + 0.26, 1.015, az + 0.355), "sign-gold")
+        add_box(al, (ax - 0.25, 0.20, az + 0.345), (ax + 0.25, 0.24, az + 0.36), "coop-green")
+
+        def add_arc_wedge(
+            a0: float,
+            a1: float,
+            r_in: float,
+            r_out: float,
+            y0: float,
+            y1_0: float,
+            y1_1: float,
+            part: str,
+        ) -> None:
+            pts = [
+                (ax + r_in * math.cos(a0), y0, cz + r_in * math.sin(a0)),
+                (ax + r_out * math.cos(a0), y0, cz + r_out * math.sin(a0)),
+                (ax + r_out * math.cos(a1), y0, cz + r_out * math.sin(a1)),
+                (ax + r_in * math.cos(a1), y0, cz + r_in * math.sin(a1)),
+                (ax + r_in * math.cos(a0), y1_0, cz + r_in * math.sin(a0)),
+                (ax + r_out * math.cos(a0), y1_0, cz + r_out * math.sin(a0)),
+                (ax + r_out * math.cos(a1), y1_1, cz + r_out * math.sin(a1)),
+                (ax + r_in * math.cos(a1), y1_1, cz + r_in * math.sin(a1)),
+            ]
+            vs = [al.bm.verts.new(blender(p)) for p in pts]
+            quads = [
+                (0, 3, 2, 1),
+                (4, 5, 6, 7),
+                (0, 1, 5, 4),
+                (1, 2, 6, 5),
+                (2, 3, 7, 6),
+                (3, 0, 4, 7),
+            ]
+            _paint(al, [al.bm.faces.new([vs[i] for i in q]) for q in quads], part, smooth=False)
+
+        # Recessed crimson velvet pad inside the empty egg cradle (`y = 1.045` is `place_altar` floor)
+        add_cyl_y(al, ax, 1.00, 1.045, cz, 0.168, "poster-red", sides=14)
+        # Thin gold socket ring framing the empty hollow floor
+        segs = 14
+        for k in range(segs):
+            a0 = 2.0 * math.pi * k / segs
+            a1 = 2.0 * math.pi * (k + 1) / segs
+            add_arc_wedge(a0, a1, 0.148, 0.166, 1.042, 1.052, 1.052, "sign-gold")
+        # Hollow open egg cradle (12 separate wedge segments, scooped low in front so the empty space reads clearly)
+        rim_segs = 12
+        for k in range(rim_segs):
+            a0 = 2.0 * math.pi * k / rim_segs
+            a1 = 2.0 * math.pi * (k + 1) / rim_segs
+            y1_0 = 1.095 + 0.045 * (1.0 - math.sin(a0)) * 0.5 - 0.045 * max(0.0, math.sin(a0))
+            y1_1 = 1.095 + 0.045 * (1.0 - math.sin(a1)) * 0.5 - 0.045 * max(0.0, math.sin(a1))
+            add_arc_wedge(a0, a1, 0.166, 0.192, 1.00, y1_0, y1_1, "straw")
+            add_arc_wedge(a0, a1, 0.192, 0.228, 1.00, y1_0 - 0.008, y1_1 - 0.008, "straw-dark")
+        # Four subtle brass/gold cradle prongs marking the empty egg slot
+        for deg in (35.0, 145.0, -35.0, 215.0):
+            a0 = math.radians(deg - 6.0)
+            a1 = math.radians(deg + 6.0)
+            am = math.radians(deg)
+            y_rim = 1.095 + 0.045 * (1.0 - math.sin(am)) * 0.5 - 0.045 * max(0.0, math.sin(am))
+            add_arc_wedge(a0, a1, 0.166, 0.188, y_rim - 0.015, y_rim + 0.032, y_rim + 0.032, "sign-gold")
+        # Prop placement anchor at the exact bottom center of the empty velvet hollow
+        self.room.place_node("altar", (ax, 1.045, cz), facing=0)
+
+        # Rear pedestal riser tucked snug to the back wall & raised clear of placed golden-pumpkin
+        add_box(al, (ax - 0.17, 1.00, BACK_Z + 0.02), (ax + 0.17, 1.32, BACK_Z + 0.20), "wood-dark")
+        # Recessed dark egg-shaped niche & gold silhouette frame echoing the missing egg
+        egg_segs = 16
+        egg_inner = []
+        egg_outer = []
+        for k in range(egg_segs):
+            t = 2.0 * math.pi * k / egg_segs
+            taper = 1.0 - 0.22 * math.sin(t)
+            rx_in = 0.068 * taper
+            ry_in = 0.098
+            rx_out = rx_in + 0.016
+            ry_out = ry_in + 0.016
+            egg_inner.append((ax + rx_in * math.cos(t), 1.165 + ry_in * math.sin(t)))
+            egg_outer.append((ax + rx_out * math.cos(t), 1.165 + ry_out * math.sin(t)))
+        niche_vs = [al.bm.verts.new(blender((px, py, BACK_Z + 0.204))) for px, py in egg_inner]
+        _paint(al, [al.bm.faces.new(niche_vs)], "coop-green", smooth=False)
+        for k in range(egg_segs):
+            j = (k + 1) % egg_segs
+            ix0, iy0 = egg_inner[k]
+            ix1, iy1 = egg_inner[j]
+            ox0, oy0 = egg_outer[k]
+            ox1, oy1 = egg_outer[j]
+            fpts = [
+                (ix0, iy0, BACK_Z + 0.201),
+                (ox0, oy0, BACK_Z + 0.201),
+                (ox1, oy1, BACK_Z + 0.201),
+                (ix1, iy1, BACK_Z + 0.201),
+                (ix0, iy0, BACK_Z + 0.214),
+                (ox0, oy0, BACK_Z + 0.214),
+                (ox1, oy1, BACK_Z + 0.214),
+                (ix1, iy1, BACK_Z + 0.214),
+            ]
+            fvs = [al.bm.verts.new(blender(p)) for p in fpts]
+            fquads = [
+                (4, 5, 6, 7),
+                (0, 3, 2, 1),
+                (0, 1, 5, 4),
+                (1, 2, 6, 5),
+                (2, 3, 7, 6),
+                (3, 0, 4, 7),
+            ]
+            _paint(al, [al.bm.faces.new([fvs[i] for i in q]) for q in fquads], "sign-gold", smooth=False)
+
+        # Brass Golden Egg Goose bust + tiny crown perched high and clear behind the empty cradle
+        add_lathe(al, ax, BACK_Z + 0.11, [(1.32, 0.11), (1.38, 0.09), (1.44, 0.10), (1.54, 0.06), (1.66, 0.045)], "brass", sides=12)
+        add_ellipsoid(al, (ax, 1.70, BACK_Z + 0.13), (0.065, 0.070, 0.085), "brass", segs=10, rings=5)
+        add_box(al, (ax - 0.025, 1.68, BACK_Z + 0.19), (ax + 0.025, 1.715, BACK_Z + 0.28), "sign-gold")
         # Tiny three-pointed brass crown perched on the goose bust
-        add_cyl_y(al, ax, 1.68, 1.72, BACK_Z + 0.18, 0.042, "sign-gold", sides=8)
+        add_cyl_y(al, ax, 1.76, 1.80, BACK_Z + 0.13, 0.042, "sign-gold", sides=8)
         for ci in (-0.032, 0.0, 0.032):
-            add_box(al, (ax + ci - 0.01, 1.72, BACK_Z + 0.165), (ax + ci + 0.01, 1.77, BACK_Z + 0.195), "sign-gold")
+            add_box(al, (ax + ci - 0.01, 1.80, BACK_Z + 0.115), (ax + ci + 0.01, 1.85, BACK_Z + 0.145), "sign-gold")
         # Flanking glowing tea lights & miniature music offerings (drumsticks + guitar pick)
         for side in (-1.0, 1.0):
-            tx = ax + side * 0.40
-            tz = az + 0.06
+            tx = ax + side * 0.43
+            tz = cz + 0.02
             add_cyl_y(al, tx, 1.00, 1.055, tz, 0.048, "brass", sides=10)
             add_cyl_y(al, tx, 1.055, 1.075, tz, 0.038, "cream", sides=8)
             add_ellipsoid(al, (tx, 1.11, tz), (0.016, 0.032, 0.016), "bulb", segs=6, rings=3)
         # Tiny crossed drumsticks on the left edge and a gold guitar pick on the right
-        add_box(al, (ax - 0.46, 1.00, az + 0.19), (ax - 0.28, 1.022, az + 0.215), "wood-light")
-        add_box(al, (ax - 0.43, 1.00, az + 0.15), (ax - 0.30, 1.022, az + 0.24), "wood-mid")
-        add_ellipsoid(al, (ax + 0.38, 1.01, az + 0.20), (0.042, 0.012, 0.048), "coop-teal", segs=6, rings=2)
+        add_box(al, (ax - 0.46, 1.00, cz + 0.13), (ax - 0.28, 1.022, cz + 0.155), "wood-light")
+        add_box(al, (ax - 0.43, 1.00, cz + 0.09), (ax - 0.30, 1.022, cz + 0.18), "wood-mid")
+        add_ellipsoid(al, (ax + 0.38, 1.01, cz + 0.14), (0.042, 0.012, 0.048), "coop-teal", segs=6, rings=2)
         # Wall plaque behind the altar reading "THE GOLDEN EGG GOOSE"
         add_box(al, (ax - 0.84, 1.98, BACK_Z + 0.01), (ax + 0.84, 2.38, BACK_Z + 0.09), "sign-gold")
         add_box(al, (ax - 0.78, 2.04, BACK_Z + 0.06), (ax + 0.78, 2.32, BACK_Z + 0.11), "coop-green")
@@ -899,7 +998,7 @@ def main() -> None:
 
         folder = os.path.abspath(args.previews)
         room.previews(folder)
-        altar_cam = camera("altar_preview", blender((-7.25, 1.48, -1.65)), blender((-7.80, 1.25, -3.90)))
+        altar_cam = camera("altar_preview", blender((-7.30, 1.66, -1.75)), blender((-7.80, 1.24, -3.78)))
         render(os.path.join(folder, "altar.png"), altar_cam)
 
 
