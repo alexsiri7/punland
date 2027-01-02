@@ -2,7 +2,6 @@ import {
   COMPLAINT_SLIPS,
   COMPLAINTS_PUNCHLINE,
   COMPLAINTS_SLOT_COUNT,
-  type ComplaintRhymeHighlight,
   type ComplaintSlip,
   type ComplaintSlipId,
   complaintSlipById,
@@ -33,8 +32,8 @@ interface ActiveDrag {
 
 /**
  * Tactile indie-dusk Corkboard Lyric-Arranger for the Gutter Lane Complaints Wall.
- * Supports mouse & touch drag-and-drop plus click/keyboard placement, swapping, and removal,
- * with a live song-quality meter, rhyme highlights, and in-character Paws critique.
+ * Supports mouse & touch drag-and-drop plus click/keyboard placement, swapping, and removal.
+ * Gives no live rhyme hints — Paws only reacts after the player clicks "Try singing it".
  */
 export function createComplaintsBoardView(
   doc: Document,
@@ -79,13 +78,13 @@ export function createComplaintsBoardView(
   const body = doc.createElement('div');
   body.className = 'complaints-body';
 
-  // Left / top: warm damp tenement corkboard with 6 jaunty pinned paper slips.
+  // Left / top: warm damp tenement corkboard with 8 jaunty pinned paper slips.
   const cork = doc.createElement('div');
   cork.className = 'complaints-cork';
   cork.dataset.dropZone = 'board';
   cork.setAttribute('aria-label', 'Pinned complaint notes');
 
-  // Right / bottom: Lyric Strip with live quality meter, 3 slots, fixed punchline, critique & actions.
+  // Right / bottom: Lyric Strip with neutral slot count, 3 slots, fixed punchline, critique & actions.
   const strip = doc.createElement('div');
   strip.className = 'complaints-strip';
 
@@ -96,27 +95,12 @@ export function createComplaintsBoardView(
   stripLabel.className = 'complaints-strip-label';
   stripLabel.textContent = 'Lyric strip';
 
-  const meter = doc.createElement('div');
-  meter.className = 'complaints-meter';
-
-  const meterBars = doc.createElement('div');
-  meterBars.className = 'complaints-meter-bars';
-  meterBars.setAttribute('aria-hidden', 'true');
-  const bars: HTMLSpanElement[] = [];
-  for (let i = 0; i < 4; i++) {
-    const bar = doc.createElement('span');
-    bar.className = 'complaints-meter-bar';
-    bars.push(bar);
-    meterBars.append(bar);
-  }
-
   const vibePill = doc.createElement('span');
   vibePill.className = 'complaints-vibe-pill';
   vibePill.setAttribute('role', 'status');
   vibePill.setAttribute('aria-live', 'polite');
 
-  meter.append(meterBars, vibePill);
-  stripHead.append(stripLabel, meter);
+  stripHead.append(stripLabel, vibePill);
 
   const slotsList = doc.createElement('ol');
   slotsList.className = 'complaints-slots';
@@ -425,14 +409,10 @@ export function createComplaintsBoardView(
 
     const evaluation = evaluateComplaintVerse(slots);
 
-    // Update live song-quality meter.
-    meter.dataset.status = evaluation.status;
+    // Neutral slot counter only — no live rhyme or order hint before singing.
     vibePill.textContent = evaluation.vibeLabel;
-    bars.forEach((bar, i) => {
-      bar.classList.toggle('is-lit', i < evaluation.qualityLevel);
-    });
 
-    // Render 6 complaint slips on the corkboard.
+    // Render 8 complaint slips on the corkboard.
     cork.replaceChildren(
       ...COMPLAINT_SLIPS.map((slip) => {
         const pinnedSlot = slots.indexOf(slip.id);
@@ -481,8 +461,7 @@ export function createComplaintsBoardView(
       }),
     );
 
-    // Render 3 Lyric Strip slots.
-    const showRhymeBadges = evaluation.filledCount >= 2;
+    // Render 3 Lyric Strip slots without premature rhyme highlights or badges.
     slotsList.replaceChildren(
       ...slots.map((slipId, index) => {
         const li = doc.createElement('li');
@@ -491,10 +470,8 @@ export function createComplaintsBoardView(
         li.dataset.dropZone = 'slot';
 
         const slip = complaintSlipById(slipId);
-        const highlight: ComplaintRhymeHighlight = evaluation.rhymeMatch[index] ?? 'none';
         const isSelected = selected?.kind === 'slot' && selected.index === index;
 
-        li.dataset.rhyme = highlight;
         li.classList.toggle('is-filled', slip !== undefined);
         li.classList.toggle('is-selected', isSelected);
 
@@ -536,17 +513,9 @@ export function createComplaintsBoardView(
 
         const lineEl = doc.createElement('span');
         lineEl.className = 'complaints-slot-line';
-        appendHighlightedLine(doc, lineEl, slip, showRhymeBadges ? highlight : 'none');
+        lineEl.textContent = `“${slip.line}”`;
 
         slotBtn.append(num, flat, lineEl);
-
-        if (showRhymeBadges) {
-          const badge = doc.createElement('span');
-          badge.className = 'complaints-rhyme-badge';
-          badge.dataset.rhyme = highlight;
-          badge.textContent = highlight === 'match' ? '-ee ✓' : 'clunks ✕';
-          slotBtn.append(badge);
-        }
 
         slotBtn.addEventListener('click', () => clickSlot(index));
 
@@ -566,16 +535,14 @@ export function createComplaintsBoardView(
       }),
     );
 
-    // Paws' live / tried-singing critique bubble.
-    critique.dataset.status = evaluation.status;
-    critique.classList.toggle('is-emphasized', triedSinging);
-    critique.textContent = evaluation.feedback;
-    // A verse that is right gets no box of words: the meter says so.
-    critique.hidden = evaluation.feedback === '';
+    // Show Paws' subtle reaction ONLY after clicking "Try singing it".
+    const showFeedback = triedSinging && evaluation.feedback !== '';
+    critique.dataset.status = showFeedback ? evaluation.status : '';
+    critique.classList.toggle('is-emphasized', showFeedback);
+    critique.textContent = showFeedback ? evaluation.feedback : '';
+    critique.hidden = !showFeedback;
 
     clearBtn.disabled = evaluation.filledCount === 0;
-    singBtn.classList.toggle('is-ready', evaluation.solved);
-    singBtn.dataset.status = evaluation.status;
 
     const wasHidden = element.hidden;
     element.hidden = false;
@@ -600,34 +567,6 @@ export function createComplaintsBoardView(
   if (session.state.complaintsBoard) resetAndOpen();
 
   return { element, open: () => !element.hidden };
-}
-
-/**
- * Appends `slip.line` to `container`, wrapping its final `endWord` in a `<mark>` element
- * when rhyme highlighting is active so the player immediately sees `-ee` matches vs. clashes.
- */
-function appendHighlightedLine(
-  doc: Document,
-  container: HTMLElement,
-  slip: ComplaintSlip,
-  highlight: ComplaintRhymeHighlight,
-): void {
-  const text = slip.line;
-  const idx = text.toLowerCase().lastIndexOf(slip.endWord.toLowerCase());
-  if (idx === -1) {
-    container.textContent = `“${text}”`;
-    return;
-  }
-  const before = text.slice(0, idx);
-  const word = text.slice(idx, idx + slip.endWord.length);
-  const after = text.slice(idx + slip.endWord.length);
-
-  const mark = doc.createElement('mark');
-  mark.className = 'complaints-rhyme-word';
-  mark.dataset.rhyme = highlight;
-  mark.textContent = word;
-
-  container.append(doc.createTextNode(`“${before}`), mark, doc.createTextNode(`${after}”`));
 }
 
 function makeGhostContent(doc: Document, slip: ComplaintSlip): DocumentFragment {

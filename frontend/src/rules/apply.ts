@@ -25,6 +25,7 @@ import {
   type Condition,
   type Content,
   type ConversationId,
+  createLookout,
   dayActionBlocked,
   DEFAULT_NEED_MORE,
   DEFAULT_WEEK_NUDGE,
@@ -70,8 +71,10 @@ import {
   isVisitingHotspot,
   unlockedHints,
   type Hotspot,
+  type HotspotId,
   type InstrumentId,
   type Interaction,
+  type ObjectId,
   insideObstacle,
   type Knowledge,
   commonActs,
@@ -174,6 +177,8 @@ import {
   hasMusiciansStat,
   MUSICIANS_STAT,
   type StatId,
+  stepLookout,
+  triggerLookoutAlert,
   statValue,
   sumsOf,
   postMessage,
@@ -458,6 +463,7 @@ function playing(state: GameState): boolean {
     state.board !== undefined ||
     state.article !== undefined ||
     state.complaintsBoard !== undefined ||
+    state.lookout !== undefined ||
     state.namingBand !== undefined ||
     state.arrangingBand !== undefined ||
     state.weekClosing !== undefined ||
@@ -689,6 +695,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if (state.article && INPUT.has(command.type)) return state;
   // While the Gutter Lane complaints corkboard is open, only closing or solving it does anything.
   if (state.complaintsBoard && INPUT.has(command.type)) return state;
+  // While Baa-nksy's map-view lookout minigame is active, only alerting or stepping down does anything.
+  if (state.lookout && INPUT.has(command.type)) return state;
   // While the band-name prompt is open, only saving or cancelling it does anything.
   if (state.namingBand && INPUT.has(command.type)) return state;
   // While the Band Lineup rearrangement overlay is open, only lineup commands and closing it do anything.
@@ -977,6 +985,20 @@ function step(content: Content, state: GameState, command: Command, events: Game
         ...complaintsBoard.effects,
       ];
       return runEffects(content, rest, payoff, on, events);
+    }
+    case 'lookoutAlert': {
+      if (!state.lookout || state.lookout.phase !== 'watching') return state;
+      const lookout = triggerLookoutAlert(state.lookout);
+      events.push({ type: 'sounded', sound: 'sfx/buzzer' });
+      events.push({ type: 'lookoutAlerted', outcome: lookout.outcome as 'success' | 'too-early' });
+      return { ...state, lookout };
+    }
+    case 'closeLookout': {
+      if (!state.lookout) return state;
+      const { lookout, ...rest } = state;
+      events.push({ type: 'lookoutClosed', outcome: 'cancelled' });
+      const on = hotspotHere(content, state, lookout.hotspot);
+      return lookout.effects.length > 0 ? runEffects(content, rest, lookout.effects, on, events) : rest;
     }
     case 'moveBandMember': {
       const moved = moveStageMember(state.band, state.bandPositions, command.member, command.slot);
@@ -1333,6 +1355,71 @@ function tick(
   events: GameEvent[],
   others?: readonly OtherWalker[],
 ): GameState {
+  if (state.lookout) {
+    const stepped = stepLookout(state.lookout, dtMs);
+    if (stepped.sound) events.push({ type: 'sounded', sound: stepped.sound });
+    if (!stepped.finished) {
+      return { ...state, lookout: stepped.lookout };
+    }
+    const { lookout, ...rest } = state;
+    events.push({ type: 'lookoutClosed', outcome: stepped.finished });
+    const on = hotspotHere(content, rest, lookout.hotspot);
+    const payoff: Effect[] =
+      stepped.finished === 'success'
+        ? [
+            { wait: 250 },
+            { move: 'baa-nksy-act2', from: { x: 0.9, y: -2.25 }, to: { x: 0.9, y: -2.25 } },
+            { expression: 'neutral', by: 'baa-nksy' as CharacterId },
+            { face: 'player', by: 'baa-nksy' as CharacterId },
+            ...paced([
+              { say: "Right under his roots. Best lookout I've had all year. Hold still.", by: 'baa-nksy' as CharacterId },
+            ]),
+            { zoom: 'mural' as HotspotId },
+            { move: 'baa-nksy-act2', to: { x: 1.15, y: -2.5 } },
+            { hold: 'spray-can' as ObjectId, by: 'baa-nksy' as CharacterId },
+            { sound: 'sfx/spray' },
+            { gesture: 'point', by: 'baa-nksy' as CharacterId },
+            { smoke: ['mural' as HotspotId, 'baa-nksy-act2' as HotspotId], ms: 2400 },
+            { set: 'portrait-painted', to: true },
+            { set: 'baanksy-mural', to: true },
+            ...(content.stats.some((s) => s.id === 'looks')
+              ? [{ changeStat: 'looks' as StatId, by: 250 }]
+              : []),
+            { wait: 1800 },
+            { zoom: 'mural-paws' as HotspotId },
+            ...paced([
+              { say: "That's me. He even got my whiskers right." },
+              { say: "Six feet tall on a brick wall — now that's a big image." },
+            ]),
+            { zoomOut: true },
+            ...lookout.effects,
+          ]
+        : stepped.finished === 'too-early'
+          ? [
+              { wait: 250 },
+              { set: 'baanksy-tried', to: true },
+              { face: 'player', by: 'baa-nksy' as CharacterId },
+              ...paced([
+                {
+                  say: "False alarm! He was streets away. Wait till he's actually coming down our street next time.",
+                  by: 'baa-nksy' as CharacterId,
+                },
+              ]),
+            ]
+          : [
+              { wait: 250 },
+              { set: 'baanksy-tried', to: true },
+              { face: 'player', by: 'baa-nksy' as CharacterId },
+              ...paced([
+                { say: 'Too late — he walked straight in on Baa-nksy.' },
+                {
+                  say: "Lucky I'm quick on my hooves. Tip me off before he steps in the alley next time.",
+                  by: 'baa-nksy' as CharacterId,
+                },
+              ]),
+            ];
+    return runEffects(content, rest, payoff, on, events);
+  }
   const cued = state.cue ? countDown(content, state, state.cue, dtMs, events) : state;
   const walked = cued.walk ? walkOn(content, cued, cued.walk, dtMs, events, others) : cued;
   if (
@@ -3132,6 +3219,11 @@ function runEffects(
       events.push({ type: 'complaintsBoardShown' });
       return settle(content, before, { ...next, walk: null, complaintsBoard }, events, room);
     }
+    if ('lookout' in effect) {
+      const lookout = createLookout(next.steps, effects.slice(i + 1), hotspot?.id ?? null);
+      events.push({ type: 'lookoutStarted' });
+      return settle(content, before, { ...next, walk: null, lookout }, events, room);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene, and a view it left faded fades back in.
@@ -3163,7 +3255,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { snap: string } | { fade: string } | { smoke: string[] } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { showArticle: true } | { arrangeComplaints: true } | { connect: unknown } | { prompt: string }
+    { wait: number } | { caption: string } | { snap: string } | { fade: string } | { smoke: string[] } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { showArticle: true } | { arrangeComplaints: true } | { lookout: true } | { connect: unknown } | { prompt: string }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],
@@ -4841,6 +4933,7 @@ function occupied(state: GameState): boolean {
     state.board !== undefined ||
     state.article !== undefined ||
     state.complaintsBoard !== undefined ||
+    state.lookout !== undefined ||
     state.namingBand !== undefined ||
     state.arrangingBand !== undefined ||
     state.prompting !== undefined ||

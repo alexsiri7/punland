@@ -1,46 +1,164 @@
 {
   "id": "egg-sheeran-offline",
   "character": "egg-sheeran",
-  "entry": "greeting",
+  "entry": "start",
   "nodes": [
     {
-      "id": "greeting",
+      "id": "start",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } },
+        { "flag": "bark-took-egg-sheeran" }
+      ],
+      "then": "barks-band-greeting",
+      "else": "if-act3-disguised"
+    },
+    {
+      "id": "if-act3-disguised",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } }
+      ],
+      "then": "disguised-questions",
+      "else": "if-act3-cleared"
+    },
+    {
+      "id": "if-act3-cleared",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "goal": "clear-name" }
+      ],
+      "then": "cleared-greeting",
+      "else": "if-act1"
+    },
+    {
+      "id": "if-act1",
+      "type": "branch",
+      "if": [{ "act": "1" }],
+      "then": "act1-questions",
+      "else": "if-act2-joined"
+    },
+    {
+      "id": "if-act2-joined",
+      "type": "branch",
+      "if": [{ "flag": "golden-egg-band" }],
+      "then": "act2-joined-questions",
+      "else": "act2-questions"
+    },
+    {
+      "id": "barks-band-greeting",
       "type": "line",
       "speaker": "egg-sheeran",
       "text": "Oh, hello! I'm in Bark Anthony's band now. I still do the shelves, or the beans would worry.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
       "id": "bark-plays-yours",
       "type": "line",
       "speaker": "egg-sheeran",
       "text": "I gave him the cereal one, on paper. He ate it.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
       "id": "played-with-cat",
       "type": "line",
       "speaker": "egg-sheeran",
       "text": "He was nice. He listened to a whole song once. Then he was on a lamp post.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
-      "id": "questions",
+      "id": "barks-band-questions",
       "type": "choice",
       "options": [
-        {
-          "text": "Does Bark ever play one of your songs?",
-          "next": "bark-plays-yours"
-        },
-        {
-          "text": "What was it like playing with the cat off the posters?",
-          "next": "played-with-cat"
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": null
-        }
+        { "text": "Does Bark ever play one of your songs?", "next": "bark-plays-yours" },
+        { "text": "What was it like playing with the cat off the posters?", "next": "played-with-cat" },
+        { "text": "I'll leave you to it.", "next": null }
       ]
+    },
+    {
+      "id": "disguised-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Do you write songs between shifts?", "next": "disguised-songs" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "disguised-songs",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "Mostly about oats, Felix. I'm shy about them — don't tell the beans.",
+      "next": "disguised-questions"
+    },
+    {
+      "id": "cleared-greeting",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "Oh! It's really you! I wrote a chord progression for your return — it's mostly in C.",
+      "next": "cleared-questions"
+    },
+    {
+      "id": "cleared-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Can't wait to hear it.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Stacking tins neatly.", "next": "act1-tins" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-tins",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "Cheers. I hum a song while I face them up. Keeps the soup calm.",
+      "next": "act1-questions"
+    },
+    {
+      "id": "act2-questions",
+      "type": "choice",
+      "options": [
+        { "text": "I heard you play rhythm guitar. Want to join a band?", "next": "act2-refuse" },
+        { "text": "Who puts up the feathers on the altar?", "next": "act2-altar" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-refuse",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "I loop four chords on a tiny guitar out back — sold out a shed once. We can't leave till the Golden Egg Goose shows up, though.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-altar",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "We all chip in. It's a bit sacred round here, even if it's next to the trolleys.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-joined-questions",
+      "type": "choice",
+      "options": [
+        { "text": "How's the guitar sounding?", "next": "act2-joined-reply" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-joined-reply",
+      "type": "line",
+      "speaker": "egg-sheeran",
+      "text": "Better than aisle three, mate.",
+      "next": "act2-joined-questions"
     }
   ]
 }

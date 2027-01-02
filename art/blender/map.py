@@ -1196,6 +1196,20 @@ class MapDiorama:
             win_cols=2, win_rows=1, lit_mask=[1, 1], chimneys=1,
         )
         add_box(terrace, (ms_x - 0.24, 0.580, ms_z - 0.018), (ms_x + 0.24, 0.602, ms_z + 0.018), "stone", bevel=0.004)
+        # Miniature Back Alley beside the Music Shop left wall (x: 1.48..1.74, z: -2.96..-2.18)
+        # Used for Baa-nksy's map-view lookout puzzle (LOOKOUT_PAWS_AT / LOOKOUT_BAA_START).
+        add_box(mini, (1.48, 0.004, -2.96), (1.74, 0.018, -2.16), "kerb", bevel=0.004)
+        add_box(mini, (1.50, 0.006, -2.94), (1.72, 0.020, -2.14), "pavement")
+        # Subtle back-alley brick edge & tiny lamp post at (1.44, -2.35)
+        add_box(mini, (1.40, 0.012, -2.96), (1.48, 0.14, -2.42), "brick-shade", bevel=0.004)
+        add_box(mini, (1.428, 0.012, -2.362), (1.452, 0.255, -2.338), "slate-dark")
+        add_ellipsoid(mini, (1.44, 0.268, -2.35), (0.024, 0.020, 0.024), "bulb", u_segs=6, v_segs=3)
+        # Miniature dustbins at the alley's back corner (1.70, -2.88)
+        add_box(mini, (1.66, 0.018, -2.93), (1.74, 0.095, -2.85), "slate", bevel=0.004)
+        add_box(mini, (1.65, 0.095, -2.94), (1.75, 0.112, -2.84), "slate-dark", bevel=0.003)
+        # Spray-mural patch on the Music Shop's left facade (x = 1.79)
+        add_box(terrace, (ms_x - 0.236, 0.055, -2.82), (ms_x - 0.226, 0.22, -2.56), "sign-gold")
+        add_box(terrace, (ms_x - 0.239, 0.09, -2.77), (ms_x - 0.229, 0.18, -2.62), "poster-red")
         # Hanging Music Shop guitar roundel sign on left corner
         add_box(terrace, (ms_x - 0.35, 0.295, ms_z + 0.16), (ms_x - 0.22, 0.312, ms_z + 0.182), "slate-dark")
         add_ellipsoid(terrace, (ms_x - 0.305, 0.252, ms_z + 0.172), (0.046, 0.046, 0.013), "fascia", u_segs=10, v_segs=4)

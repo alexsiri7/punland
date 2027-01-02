@@ -1,0 +1,123 @@
+{
+  "id": "broody-mars-offline",
+  "character": "broody-mars",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } }
+      ],
+      "then": "disguised-questions",
+      "else": "if-act3-cleared"
+    },
+    {
+      "id": "if-act3-cleared",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "goal": "clear-name" }
+      ],
+      "then": "cleared-greeting",
+      "else": "if-act1"
+    },
+    {
+      "id": "if-act1",
+      "type": "branch",
+      "if": [{ "act": "1" }],
+      "then": "act1-questions",
+      "else": "if-act2-joined"
+    },
+    {
+      "id": "if-act2-joined",
+      "type": "branch",
+      "if": [{ "flag": "golden-egg-band" }],
+      "then": "act2-joined-questions",
+      "else": "act2-questions"
+    },
+    {
+      "id": "disguised-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Fresh batch coming out?", "next": "disguised-bread" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "disguised-bread",
+      "type": "line",
+      "speaker": "broody-mars",
+      "text": "Fresh out the oven, Felix — just like that story you're chasing. Hands off the warm bloomers.",
+      "next": "disguised-questions"
+    },
+    {
+      "id": "cleared-greeting",
+      "type": "line",
+      "speaker": "broody-mars",
+      "text": "Cleared and gleaming, sugar! I'm dancing up front tonight and keeping a loaf warm for you.",
+      "next": "cleared-questions"
+    },
+    {
+      "id": "cleared-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Save me a crust.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Why are you sitting on the bread?", "next": "act1-bread" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-bread",
+      "type": "line",
+      "speaker": "broody-mars",
+      "text": "Someone's got to keep it warm, sugar. Uptown crunch doesn't hatch itself.",
+      "next": "act1-questions"
+    },
+    {
+      "id": "act2-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Do you want to join a band?", "next": "act2-refuse" },
+        { "text": "Is the whole floor in a band?", "next": "act2-floor" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-refuse",
+      "type": "line",
+      "speaker": "broody-mars",
+      "text": "Sugar, I dance every routine after closing, and the crew are aces. Still, nobody walks off these loaves till the Golden Egg Goose arrives.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-floor",
+      "type": "line",
+      "speaker": "broody-mars",
+      "text": "Four of the sharpest players in Punland — plus me keeping the funk warm by the oven.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-joined-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Hope the bread's okay.", "next": "act2-joined-reply" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-joined-reply",
+      "type": "line",
+      "speaker": "broody-mars",
+      "text": "It'll cool down eventually, sugar. Prophecy beats yeast every time.",
+      "next": "act2-joined-questions"
+    }
+  ]
+}

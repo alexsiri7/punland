@@ -172,8 +172,9 @@ export interface Manifest {
  * Recruit button.
  * And 111 a conversation's `title`: what its panel is headed when several characters talk in it.
  * And 112 a room's `follows`: one of its characters walks along with the player while its `when` holds.
+ * And 113 the `lookout` effect: Baa-nksy's live 3D map-view lookout minigame with the Big Red Button.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 112 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 113 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

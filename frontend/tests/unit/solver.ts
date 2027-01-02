@@ -97,6 +97,8 @@ export function play(content: Content, from: GameState, move: Move): Played {
         state = step(state, { type: 'closeArticle' });
       } else if (state.complaintsBoard) {
         state = step(state, { type: 'closeComplaintsBoard' });
+      } else if (state.lookout) {
+        state = step(state, { type: 'closeLookout' });
       } else if (state.namingBand) {
         state = step(state, { type: 'setBandName', name: 'The Solvers' });
       } else if (state.arrangingBand) {

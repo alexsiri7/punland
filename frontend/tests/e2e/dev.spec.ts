@@ -131,11 +131,11 @@ test('Going from one tab to another', async ({ page }) => {
   const items = page.getByRole('region', { name: 'Dev: items' });
   const back = page.locator('.dev-steps button').first();
   await expect(items.getByRole('checkbox', { name: itemText('amp-manual') })).toBeVisible();
-  await expect(items.getByRole('checkbox', { name: itemText('pumpkin') })).toHaveCount(0);
+  await expect(items.getByRole('checkbox', { name: itemText('pumpkin'), exact: true })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/dev-mode-tabs.png' });
   const act = page.getByRole('combobox', { name: 'Show' });
   await act.selectOption({ label: 'Act 3' });
-  await expect(items.getByRole('checkbox', { name: itemText('pumpkin') })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: itemText('pumpkin'), exact: true })).toBeVisible();
   await expect(items.getByRole('checkbox', { name: itemText('amp-manual') })).toHaveCount(0);
   await devTab(page, 'Goals');
   await page.screenshot({ path: 'test-results/dev-mode-tabs-act3.png' });

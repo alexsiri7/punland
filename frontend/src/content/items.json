@@ -881,7 +881,7 @@
           "item": "spray-can",
           "effects": [
             {
-              "say": "One golden egg is plenty."
+              "say": "One golden pumpkin is plenty."
             }
           ]
         }
@@ -990,7 +990,7 @@
           "item": "pumpkin",
           "effects": [
             {
-              "say": "One golden egg is plenty."
+              "say": "One golden pumpkin is plenty."
             }
           ]
         }
@@ -1383,9 +1383,9 @@
       ]
     },
     "golden-egg": {
-      "name": "Golden egg",
-      "noUse": "A gleaming golden egg — well, freshly gold-sprayed, anyway. Heavy, shiny, and slightly tacky to the touch.",
-      "model": "object/egg"
+      "name": "Golden pumpkin",
+      "noUse": "A gleaming golden pumpkin — well, freshly gold-sprayed, anyway. Heavy, ribbed, and slightly tacky to the touch.",
+      "model": "object/golden-pumpkin"
     },
     "photo-cop": {
       "name": "Photo: the beet cop's good side",

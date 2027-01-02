@@ -1006,6 +1006,11 @@
       "date": "2026-12-19",
       "previews": "docs/screenshots/blender/lifted-print"
     },
+    "object/golden-pumpkin": {
+      "status": "passed",
+      "date": "2027-01-02",
+      "previews": "docs/screenshots/blender/golden-pumpkin"
+    },
     "object/milk-bottle": {
       "status": "passed",
       "date": "2026-12-19",

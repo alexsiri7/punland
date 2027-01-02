@@ -7,12 +7,13 @@ import {
   evaluateArticleChecklist,
   type GameEvent,
   type GameState,
+  isCopInWindow,
   newGame,
   placeOf,
   type RoomId,
   statValue,
 } from '../../../src/domain';
-import { apply } from '../../../src/rules';
+import { apply, isPresent } from '../../../src/rules';
 import { asPlayed, hotspotIn, linesOf } from './files';
 
 const content = loadContent();
@@ -101,29 +102,45 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
   });
 
   describe('2. Star Energy (+250) — "Create a big image for yourself" (baanksy-mural)', () => {
-    it('sets baanksy-mural and awards +250 looks when distracting the cop for Baa-nksy', () => {
+    function winLookout(start: GameState): GameState {
+      let state = play(start, [go('baa-nksy-act2')]).state;
+      const accept = answerByEffect(state, (effects) => effects.some((e) => 'lookout' in e));
+      state = play(state, [accept]).state;
+      expect(state.lookout).toBeDefined();
+      let alerted = false;
+      for (let i = 0; i < 300 && state.lookout; i++) {
+        if (!alerted && isCopInWindow(state.lookout)) {
+          state = apply(content, state, { type: 'lookoutAlert' }).state;
+          alerted = true;
+        }
+        state = apply(content, state, { type: 'tick', dtMs: 100 }).state;
+      }
+      expect(alerted).toBe(true);
+      expect(state.lookout).toBeUndefined();
+      for (let i = 0; (state.walk || state.cue) && i < 4000; i++) {
+        state = apply(content, state, { type: 'tick', dtMs: 50 }).state;
+      }
+      return state;
+    }
+
+    it('opens the map-view lookout puzzle and awards +250 looks when warning Baa-nksy on time', () => {
       const start = act2('alley');
-      const talk = play(start, [go('baa-nksy-act2')]).state;
-      const distract = answerByEffect(talk, (effects) => effects.some((e) => 'set' in e && e.set === 'portrait-painted'));
-      const chosen = talk.prompting!.options[distract.type === 'answer' ? distract.option : -1]!;
-      const { state, said } = play(talk, [distract]);
+      const state = winLookout(start);
       expect(state.flags['portrait-painted']).toBe(true);
       expect(state.flags['baanksy-mural']).toBe(true);
       expect(statValue(content, state, 'looks') - statValue(content, start, 'looks')).toBe(250);
-      expect(said).toEqual(expect.arrayContaining(linesOf(chosen.effects)));
       expect(evaluateArticleChecklist(content, state)[1]).toMatchObject({ id: 'image', checked: true, completion: 'pun' });
     });
 
-    it('also completes when offering the gold spray-can to Baa-nksy without consuming spray-can', () => {
+    it('does not let spray-can bypass lookout duty on Baa-nksy', () => {
       const start = act2('alley', {
         inventory: { carried: ['spray-can'], pickedUp: [] },
       });
       const { state } = play(start, useOn('spray-can', 'baa-nksy-act2'));
-      expect(state.flags['baanksy-mural']).toBe(true);
-      expect(state.flags['portrait-painted']).toBe(true);
-      expect(statValue(content, state, 'looks') - statValue(content, start, 'looks')).toBe(250);
+      expect(state.flags['baanksy-mural']).toBeUndefined();
+      expect(state.flags['portrait-painted']).toBeUndefined();
       expect(state.inventory.carried).toContain('spray-can');
-      expect(evaluateArticleChecklist(content, state)[1]).toMatchObject({ id: 'image', checked: true, completion: 'pun' });
+      expect(evaluateArticleChecklist(content, state)[1]!.checked).toBe(false);
     });
 
     it('preserves Act 3 Baa-nksy backstage pass forging', () => {
@@ -141,9 +158,10 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
   });
 
   describe('3. Music Quality (+250) — "Hatch a golden lineup" (golden-egg-band)', () => {
-    it('updates spray-can to gold paint, combines with pumpkin in either order while keeping spray-can, and does not spray the Act 1 fresh egg', () => {
+    it('names golden-egg as Golden pumpkin using object/golden-pumpkin, combines in either order, and does not spray the Act 1 egg', () => {
       expect(content.items['spray-can']?.name).toBeTruthy();
-      expect(content.items['golden-egg']?.name).toBeTruthy();
+      expect(content.items['golden-egg']?.name).toBe('Golden pumpkin');
+      expect(content.items['golden-egg']?.model).toBe('object/golden-pumpkin');
 
       const withPumpkin = act2('co-op', {
         inventory: { carried: ['spray-can', 'pumpkin'], pickedUp: [] },
@@ -170,8 +188,8 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
       expect(eggRev.inventory.carried).toContain('egg');
     });
 
-    it('allows picking up a pumpkin in Act 2 and giving golden-egg to any Co-op chicken to recruit the poultry band', () => {
-      for (const chicken of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars'] as const) {
+    it('allows offering Golden pumpkin at the altar or to any Co-op hen, walking all 5 hens out and leaving shoppers confused', () => {
+      for (const target of ['altar', 'henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars'] as const) {
         const start = act2('co-op', {
           inventory: { carried: ['spray-can'], pickedUp: [] },
         });
@@ -181,12 +199,24 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
         const gilded = play(picked, [{ type: 'combine', item: 'spray-can', on: 'pumpkin' }]).state;
         expect(gilded.inventory.carried).toContain('golden-egg');
 
-        const { state, said } = play(gilded, useOn('golden-egg', chicken));
+        const { state, said, events } = play(gilded, useOn('golden-egg', target));
         expect(state.inventory.carried).not.toContain('golden-egg');
         expect(state.flags['golden-egg-band']).toBe(true);
         expect(state.goals).toContain('recruit-one');
-        const give = hotspotIn(content, 'co-op', chicken).interactions.find((i) => i.item === 'golden-egg')!;
+        const give = hotspotIn(content, 'co-op', target).interactions.find((i) => i.item === 'golden-egg')!;
         expect(said).toEqual(expect.arrayContaining(linesOf(give).map((line) => expect.stringMatching(asPlayed(line)))));
+
+        // All 5 hens walked out through the door and are absent for the rest of Act 2.
+        for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
+          expect(events.some((e) => e.type === 'wentThrough' && e.who === hen && e.door === 'door' && e.way === 'out')).toBe(true);
+          expect(isPresent(content, state, hotspotIn(content, 'co-op', hen))).toBe(false);
+        }
+
+        // Hens are back in Act 3 for interviews (after leaving and returning, clearing `away`).
+        const act3 = { ...state, act: '3' as const, away: [] };
+        for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
+          expect(isPresent(content, act3, hotspotIn(content, 'co-op', hen))).toBe(true);
+        }
 
         expect(state.band).toEqual([
           { character: 'egg-sheeran', instrument: 'rhythm-guitar' },
@@ -199,43 +229,55 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
         expect(evaluateArticleChecklist(content, state)[2]).toMatchObject({ id: 'lineup', checked: true, completion: 'pun' });
       }
     });
+
+    it('keeps Co-op hens out of Greenroom Park and posts the Golden Egg Goose notice on the board', () => {
+      for (const hen of ['henny-lennox', 'egg-sheeran', 'eggy-pop', 'cluck-berry', 'broody-mars']) {
+        expect(content.rooms.greenroom!.hotspots.some((h) => h.id === hen)).toBe(false);
+      }
+      const { said } = play(act2('greenroom'), [go('noticeboard')]);
+      expect(said.join(' ')).toMatch(/GOLDEN EGG GOOSE/i);
+    });
   });
 
   describe('4. Online Presence (+250) — "Sate the influencers\' hunger" (influencers-fed)', () => {
-    it('awards +250 online-presence and sets influencers-fed when showing Kim the hot-dog flyer', () => {
+    it('requires both showing Kim the hot-dog flyer and rehearsing downstairs in the pub before reposting', () => {
       const start = act2('trending', {
         inventory: { carried: ['hot-dog-flyer'], pickedUp: [] },
       });
-      const { state } = play(start, [
+      const afterTrending = play(start, [
         go('kim-kar-dachshund'),
         { type: 'offer', character: 'kim-kar-dachshund', item: 'hot-dog-flyer' },
-      ]);
+      ]).state;
+      expect(afterTrending.flags['kim-coming']).toBe(true);
+      expect(afterTrending.flags['influencers-fed']).toBeUndefined();
+      expect(statValue(content, afterTrending, 'online-presence') - statValue(content, start, 'online-presence')).toBe(0);
+      expect(evaluateArticleChecklist(content, afterTrending)[3]!.checked).toBe(false);
+
+      const basement: GameState = {
+        ...moveRoom(afterTrending, 'holding-pen'),
+        band: [{ character: 'bob-marrow', instrument: 'guitar' }],
+        flags: { ...afterTrending.flags, 'basement-rehearsals': true, 'crows-agreed': true, 'bartender-upstairs': true },
+      };
+      const asked = play(basement, [go('stage-dark')]).state;
+      const rehearse = answerByEffect(asked, (effects) => effects.length > 0);
+      const { state } = play(asked, [rehearse]);
+      expect(state.flags['kim-filmed']).toBe(true);
       expect(state.flags['influencers-fed']).toBe(true);
-      expect(state.flags['kim-coming']).toBe(true);
-      expect(statValue(content, state, 'online-presence') - statValue(content, start, 'online-presence')).toBe(250);
-      expect(statValue(content, state, 'followers') - statValue(content, start, 'followers')).toBe(250);
+      expect(statValue(content, state, 'online-presence') - statValue(content, basement, 'online-presence')).toBeGreaterThanOrEqual(250);
+      expect(statValue(content, state, 'followers') - statValue(content, basement, 'followers')).toBeGreaterThanOrEqual(250);
       expect(evaluateArticleChecklist(content, state)[3]).toMatchObject({ id: 'influencers', checked: true, completion: 'pun' });
     });
 
     it.each(['omelette-pan', 'sardine-tin', 'cheese', 'pumpkin', 'glass-of-milk', 'milk-bottle'] as const)(
-      'awards +250 online-presence when giving real food (%s) to Kim in Act 2 and does not double-award on hot-dog flyer',
+      'does not let raw food (%s) shortcut Kim on Trending',
       (foodItem) => {
         const start = act2('trending', {
-          inventory: { carried: [foodItem, 'hot-dog-flyer'], pickedUp: [] },
+          inventory: { carried: [foodItem], pickedUp: [] },
         });
         const { state } = play(start, useOn(foodItem, 'kim-kar-dachshund'));
-        expect(state.flags['influencers-fed']).toBe(true);
-        expect(state.inventory.carried).not.toContain(foodItem);
-        expect(statValue(content, state, 'online-presence') - statValue(content, start, 'online-presence')).toBe(250);
-        expect(evaluateArticleChecklist(content, state)[3]).toMatchObject({ id: 'influencers', checked: true, completion: 'pun' });
-
-        // Showing hot-dog-flyer afterwards still sends Kim to the pub without double-awarding +250.
-        const afterFlyer = play(state, [
-          go('kim-kar-dachshund'),
-          { type: 'offer', character: 'kim-kar-dachshund', item: 'hot-dog-flyer' },
-        ]).state;
-        expect(afterFlyer.flags['kim-coming']).toBe(true);
-        expect(statValue(content, afterFlyer, 'online-presence')).toBe(statValue(content, state, 'online-presence'));
+        expect(state.flags['influencers-fed']).toBeUndefined();
+        expect(state.inventory.carried).toContain(foodItem);
+        expect(statValue(content, state, 'online-presence') - statValue(content, start, 'online-presence')).toBe(0);
       },
     );
   });
@@ -250,18 +292,30 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
       state = play(state, [go('complaints')]).state;
       state = play(state, [{ type: 'solveComplaintsBoard', slots: ['flat-2', 'flat-3', 'flat-5'] }]).state;
 
-      // 2. Star Energy (+250): Baa-nksy mural with gold spray-can (spray-can kept!)
+      // 2. Star Energy (+250): Baa-nksy map-view lookout (spray-can kept!)
       state = moveRoom(state, 'alley');
-      state = play(state, useOn('spray-can', 'baa-nksy-act2')).state;
+      state = play(state, [go('baa-nksy-act2')]).state;
+      state = play(state, [answerByEffect(state, (effects) => effects.some((e) => 'lookout' in e))]).state;
+      let warned = false;
+      for (let i = 0; i < 300 && state.lookout; i++) {
+        if (!warned && isCopInWindow(state.lookout)) {
+          state = apply(content, state, { type: 'lookoutAlert' }).state;
+          warned = true;
+        }
+        state = apply(content, state, { type: 'tick', dtMs: 100 }).state;
+      }
+      for (let i = 0; (state.walk || state.cue) && i < 4000; i++) {
+        state = apply(content, state, { type: 'tick', dtMs: 50 }).state;
+      }
       expect(state.inventory.carried).toContain('spray-can');
 
-      // 3. Music Quality (+250): Paint Co-op pumpkin gold -> golden-egg -> recruit poultry band
+      // 3. Music Quality (+250): Paint Co-op pumpkin gold -> Golden pumpkin -> altar walkout
       state = moveRoom(state, 'co-op');
       state = play(state, [go('produce')]).state;
       state = play(state, [{ type: 'combine', item: 'spray-can', on: 'pumpkin' }]).state;
-      state = play(state, useOn('golden-egg', 'egg-sheeran')).state;
+      state = play(state, useOn('golden-egg', 'altar')).state;
 
-      // 4. Online Presence (+250): Grab hot-dog flyer from kitchen and feed Kim on Trending
+      // 4. Online Presence (+250): Grab hot-dog flyer -> Kim on Trending -> rehearse downstairs
       state = moveRoom(state, 'kitchen');
       state = play(state, [go('hot-dog-flyer')]).state;
       state = moveRoom(state, 'trending');
@@ -269,6 +323,12 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
         go('kim-kar-dachshund'),
         { type: 'offer', character: 'kim-kar-dachshund', item: 'hot-dog-flyer' },
       ]).state;
+      state = {
+        ...moveRoom(state, 'holding-pen'),
+        flags: { ...state.flags, 'basement-rehearsals': true, 'crows-agreed': true, 'bartender-upstairs': true },
+      };
+      state = play(state, [go('stage-dark')]).state;
+      state = play(state, [answerByEffect(state, (effects) => effects.length > 0)]).state;
 
       // All 4 items on Billy's article are checked off via the pun path!
       const checklist = evaluateArticleChecklist(content, state);
