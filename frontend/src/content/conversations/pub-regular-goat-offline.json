@@ -286,13 +286,6 @@
       "next": "online-feed-page-online-result"
     },
     {
-      "id": "online-feed-page-online",
-      "type": "line",
-      "speaker": "pub-regular-goat",
-      "text": "See that empty plot in the corner? Nobody's built on it. Put your name up there, lad, and that's your page.",
-      "next": "online-feed-page-online-result"
-    },
-    {
       "id": "online-feed-page-online-result",
       "type": "action",
       "effects": [

@@ -13,7 +13,7 @@ export const ACT1_REPLIES = {
   /** Bob Marrow marks City Hall on the map, the cat without a guitar that plays; back at the first replies. */
   buskPermit: ['if-city-hall-unmarked', 'permit-from-city-hall', 'start'],
   /** The Mayor only vouches for residents, back at the first replies. */
-  mayorNeedsKey: ['standing-a-while', 'do-you-live-here', 'add-goal-get-address'],
+  mayorNeedsKey: ['standing-a-while', 'do-you-live-here'],
   /** The Mayor's seal for the key to his room, and the chat over. */
   mayorSeal: ['key-gutter-lane'],
   /** Mr P. Ano takes the broken guitar in, and the chat is over. */

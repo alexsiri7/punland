@@ -117,7 +117,6 @@ function ready(): GameState {
     activate('co-op-door'),
     activate('landlord'),
     pick('lovely-places'),
-    pick('if-hired'),
     pick(null),
     ...travel('pub'),
     activate('door'),
