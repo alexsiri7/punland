@@ -8445,6 +8445,30 @@
         {
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "text": "You are a conservatory-trained pianist running the Co-op with four remarkably gifted musician hens. You politely refuse to leave the shop or join any cat's band unless the prophesied Golden Egg Goose lays the golden egg in the altar nest by the trolleys. Never mention paint or pumpkins."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "You and the entire Co-op staff walked out when a cat brought a shiny ribbed heirloom egg to the altar, and you now play piano in his band. You are primly thrilled to be out of the leaking shop."
+        },
+        {
+          "when": [
+            {
               "act": "1"
             },
             {
@@ -8509,21 +8533,21 @@
       "plays": [
         {
           "instrument": "piano",
-          "skill": 4,
+          "skill": 5,
           "raises": [
             {
               "stat": "music-quality",
-              "by": 15
+              "by": 20
             }
           ]
         },
         {
           "instrument": "vocals",
-          "skill": 3,
+          "skill": 4,
           "raises": [
             {
               "stat": "looks",
-              "by": 10
+              "by": 12
             }
           ]
         }
@@ -8538,6 +8562,30 @@
         "crows-pub"
       ],
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "text": "You are a veteran rock-and-roll bassist working the Co-op checkout. You love showing off your rhythm, but you refuse to join any band unless the prophesied Golden Egg Goose arrives at the altar by the trolleys. Never mention paint or pumpkins."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "You and the whole Co-op crew walked out behind the prophesied cat and his heirloom egg, and you now play bass in his band. Beats the checkout scanner by a mile."
+        },
         {
           "when": [
             {
@@ -8587,21 +8635,21 @@
       "plays": [
         {
           "instrument": "bass",
-          "skill": 4,
+          "skill": 5,
           "raises": [
             {
               "stat": "music-quality",
-              "by": 15
+              "by": 20
             }
           ]
         },
         {
           "instrument": "lead-guitar",
-          "skill": 3,
+          "skill": 4,
           "raises": [
             {
               "stat": "music-quality",
-              "by": 12
+              "by": 15
             }
           ]
         }
@@ -8616,6 +8664,30 @@
         "crows-pub"
       ],
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "text": "You are a gifted rhythm guitarist and songwriter stacking tins at the Co-op. You are warm and humble about selling out a shed once, but you won't leave the aisles to join a band unless the prophesied Golden Egg Goose shows up at the altar. Never mention paint or pumpkins."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "You walked out of the Co-op with the whole crew behind the cat's shiny heirloom egg, and you play rhythm guitar in his band now. Still hope the beans are coping."
+        },
         {
           "when": [
             {
@@ -8665,21 +8737,21 @@
       "plays": [
         {
           "instrument": "rhythm-guitar",
-          "skill": 4,
+          "skill": 5,
           "raises": [
             {
               "stat": "music-quality",
-              "by": 15
+              "by": 20
             }
           ]
         },
         {
           "instrument": "vocals",
-          "skill": 3,
+          "skill": 4,
           "raises": [
             {
               "stat": "lyrics",
-              "by": 10
+              "by": 12
             }
           ]
         }
@@ -8694,6 +8766,30 @@
         "crows-pub"
       ],
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "text": "You are a ferocious punk drummer guarding the Co-op door. You brag about your fast blast beats, and refuse to leave your post for any band short of the prophesied Golden Egg Goose arriving at the altar. Never mention paint or pumpkins."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "You walked off door duty with the whole Co-op crew behind the cat's heirloom egg, and you drum in his band now. Door can mind itself."
+        },
         {
           "when": [
             {
@@ -8777,11 +8873,11 @@
       "plays": [
         {
           "instrument": "drums",
-          "skill": 4,
+          "skill": 5,
           "raises": [
             {
               "stat": "music-quality",
-              "by": 15
+              "by": 20
             }
           ]
         }
@@ -8796,6 +8892,30 @@
         "crows-pub"
       ],
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "text": "You are a smooth, dancing baker hen keeping the loaves warm at the Co-op bakery. You won't leave the ovens — and neither will the four gifted musicians on the floor — until the prophesied Golden Egg Goose arrives at the altar by the trolleys. Never mention paint or pumpkins."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "You walked out of the bakery with the whole Co-op crew behind the cat's shiny heirloom egg. You still smell fresh paint in your dreams, though you're too loyal to say so."
+        },
         {
           "when": [
             {
@@ -9130,103 +9250,6 @@
             }
           ],
           "onFire": [
-            {
-              "when": [
-                {
-                  "not": {
-                    "flag": "influencers-fed"
-                  }
-                }
-              ],
-              "effects": [
-                {
-                  "closeChat": true
-                },
-                {
-                  "say": "There's a new hot dog at The Three Crows."
-                },
-                {
-                  "take": "hot-dog-flyer"
-                },
-                {
-                  "expression": "surprised",
-                  "by": "kim-kar-dachshund"
-                },
-                {
-                  "zoom": "kim-kar-dachshund"
-                },
-                {
-                  "wait": 1800
-                },
-                {
-                  "zoomOut": true
-                },
-                {
-                  "say": "Darling. It sticks out at both ends.",
-                  "by": "kim-kar-dachshund"
-                },
-                {
-                  "say": "I think the bun's too small."
-                },
-                {
-                  "say": "No, sweetie. The bun just couldn't keep up. Real food! Do you know how long it's been since any of us had real lunch?",
-                  "by": "kim-kar-dachshund"
-                },
-                {
-                  "say": "Kale-ie! Pew! Charli! Pidge! Drop the celery juice — this cat just saved our lives. Repost {band} right now!",
-                  "by": "kim-kar-dachshund"
-                },
-                {
-                  "sound": "sfx/ui-click"
-                },
-                {
-                  "announce": "The influencers are reposting {band} nonstop — turns out they just wanted lunch!",
-                  "at": "online"
-                },
-                {
-                  "set": "influencers-fed",
-                  "to": true
-                },
-                {
-                  "changeStat": "online-presence",
-                  "by": 250
-                },
-                {
-                  "changeStat": "followers",
-                  "by": 250
-                },
-                {
-                  "say": "It's only a picture."
-                },
-                {
-                  "say": "Then I'm late.",
-                  "by": "kim-kar-dachshund"
-                },
-                {
-                  "move": "kim-kar-dachshund",
-                  "to": {
-                    "x": 5.5,
-                    "z": -0.6
-                  },
-                  "run": true
-                },
-                {
-                  "set": "kim-coming",
-                  "to": true
-                },
-                {
-                  "move": "kim-kar-dachshund",
-                  "to": {
-                    "x": 0.55,
-                    "z": -0.76
-                  },
-                  "from": {
-                    "x": 0.55,
-                    "z": -0.76
-                  }
-                }
-              ]
-            },
             {
               "effects": [
                 {
@@ -10159,6 +10182,17 @@
         {
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "Every single hen on the Co-op staff just dropped their price guns and walked out the door behind a cat carrying a shiny ribbed pumpkin. You are completely bewildered, holding a full basket for eleven hungry kids with nobody at the till."
+        },
+        {
+          "when": [
+            {
               "act": "3"
             },
             {
@@ -10195,6 +10229,17 @@
         "shop-strings"
       ],
       "briefs": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "text": "Every single hen on the Co-op staff just walked out behind a cat carrying a gleaming ribbed pumpkin. You are baffled and treating the unmanned checkout like a classic locked-room detective mystery."
+        },
         {
           "when": [
             {

@@ -23,6 +23,7 @@ import { createBandLineupView } from './bandLineup';
 import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
 import { createComplaintsBoardView } from './complaintsBoard';
+import { createLookoutView } from './lookout';
 import { createCreditsView } from './credits';
 import { createDevTools, type DevStore, type PlayLog } from './dev';
 import type { CharacterAiStore } from './characterAi';
@@ -301,6 +302,7 @@ export function mountUi(
   const board = createBoardView(doc, session);
   const article = createArticleView(doc, session, { click: uiClick });
   const complaintsBoard = createComplaintsBoardView(doc, session, { click: uiClick });
+  const lookout = createLookoutView(doc, session, { click: uiClick });
   const prompt = createPromptView(doc, session);
   const strings = createStringsView(doc, session, undefined, dialogue);
   const weekResults = createWeekResultsView(doc, session, dialogue);
@@ -314,6 +316,7 @@ export function mountUi(
   renderer.frame(() => {
     skip.update();
     conversation.update();
+    lookout.update();
   });
   overlay.root.append(
     progress.goals,
@@ -346,6 +349,7 @@ export function mountUi(
     board.element,
     article.element,
     complaintsBoard.element,
+    lookout.element,
     prompt.element,
     strings.element,
     weekResults.element,
@@ -445,6 +449,7 @@ export function mountUi(
     board.open() ||
     article.open() ||
     complaintsBoard.open() ||
+    lookout.open() ||
     prompt.open() ||
     strings.open() ||
     weekResults.open() ||
@@ -458,6 +463,7 @@ export function mountUi(
     checkCopTalkEnded();
     const naming = bandName.open();
     const locked = isLocked();
+    overlay.root.classList.toggle('in-lookout', lookout.open());
     conversation.element.toggleAttribute('inert', naming);
     inventory.element.toggleAttribute('inert', locked);
     bandLineup.element.toggleAttribute('inert', locked);
@@ -475,11 +481,18 @@ export function mountUi(
   return {
     ...(dev && { devTool: (tool: HTMLElement) => dev.addTool(tool), devSection: (section: HTMLElement, name: string) => dev.addSection(section, name) }),
     shown() {
-      const current = session.content.rooms[session.state.room];
+      const current = session.state.lookout
+        ? (session.content.rooms.map ?? session.content.rooms[session.state.room])
+        : session.content.rooms[session.state.room];
       if (!current) throw new Error(`room "${session.state.room}" is not in the content`);
       overlay.follow(renderer);
       speech.shown();
       bar.show(current);
+      if (session.state.lookout) {
+        controls?.destroy();
+        controls = null;
+        return;
+      }
       controls = createRoomControls(doc, session, renderer, current, inventory.element, {
         hover: (h) => bar.hover(h),
         hoverBandName: () => bar.hoverBandName(),

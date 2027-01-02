@@ -5,6 +5,17 @@
   "canned": "Ruby Radish waves her list: can't stop, pet, soup's on offer!",
   "brief": [
     {
+      "line": "Every single hen on the Co-op staff just dropped their price guns and walked out the door behind a cat carrying a shiny ribbed pumpkin. You are completely bewildered, holding a full basket for eleven hungry kids with nobody at the till.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "golden-egg-band"
+        }
+      ]
+    },
+    {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from the Co-op aisles or the news, you still know, and you talk about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
       "when": [
         {

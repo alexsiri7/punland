@@ -219,6 +219,10 @@ export type Command =
    * and plays Paws' singing celebration + rattling-boiler payoff.
    */
   | { type: 'solveComplaintsBoard'; slots: readonly (string | null)[] }
+  /** Alerts Baa-nksy during the map-view lookout puzzle (Big Red Button / Spacebar). */
+  | { type: 'lookoutAlert' }
+  /** Cancels the map-view lookout puzzle without resolving it. */
+  | { type: 'closeLookout' }
   /** Moves `'player'` or a recruited band member to a stage slot, swapping if occupied. */
   | { type: 'moveBandMember'; member: string; slot: StageSlot }
   /** Assigns an instrument to a recruited band member, updating stats and emitting feedback if invalid. */
@@ -442,6 +446,10 @@ export type GameEvent =
   | { type: 'complaintsBoardShown' }
   | { type: 'complaintsBoardClosed'; solved: boolean }
   | { type: 'complaintsBoardSolved' }
+  /** Baa-nksy's map-view lookout minigame opened, alerted, or closed. */
+  | { type: 'lookoutStarted' }
+  | { type: 'lookoutAlerted'; outcome: 'success' | 'too-early' }
+  | { type: 'lookoutClosed'; outcome: 'success' | 'too-early' | 'too-late' | 'cancelled' }
   /** An `ask` opened a question. */
   | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */

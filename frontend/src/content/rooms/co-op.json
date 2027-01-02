@@ -308,19 +308,89 @@
               "by": "cluck-berry"
             },
             {
-              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "expression": "surprised",
+              "by": "broody-mars"
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -2.95,
+                "z": -1.5
+              }
+            },
+            {
+              "move": "henny-lennox",
+              "to": {
+                "x": -4.8,
+                "z": -1.1
+              }
+            },
+            {
+              "move": "egg-sheeran",
+              "to": {
+                "x": -5.9,
+                "z": -1.35
+              }
+            },
+            {
+              "move": "eggy-pop",
+              "to": {
+                "x": -4.3,
+                "z": -1.4
+              }
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -5.4,
+                "z": -1.15
+              }
+            },
+            {
+              "move": "broody-mars",
+              "to": {
+                "x": -6.4,
+                "z": -1.1
+              }
+            },
+            {
+              "face": "player",
               "by": "henny-lennox"
             },
             {
-              "say": "Wait a minute — isn't that a cat?",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "face": "player",
               "by": "egg-sheeran"
             },
             {
-              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Hold everything! Put down the price guns! The prophesied Golden Egg has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat? And isn't that egg ribbed?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "It's an heirloom egg! Very artisanal! And 'goose' is clearly a metaphor — though I'll admit I was expecting a bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Smells a bit like fresh paint, though.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the till key, crew — we're joining {band}!",
               "by": "cluck-berry"
             },
             {
@@ -351,6 +421,36 @@
               "as": "piano"
             },
             {
+              "say": "Wait — what about the shop? The till? The bread?"
+            },
+            {
+              "say": "Prophecy outranks stocktake, sugar. Walk it out!",
+              "by": "broody-mars"
+            },
+            {
+              "exit": "eggy-pop",
+              "via": "door"
+            },
+            {
+              "exit": "cluck-berry",
+              "via": "door"
+            },
+            {
+              "exit": "henny-lennox",
+              "via": "door"
+            },
+            {
+              "exit": "egg-sheeran",
+              "via": "door"
+            },
+            {
+              "exit": "broody-mars",
+              "via": "door"
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
               "set": "golden-egg-band",
               "to": true
             },
@@ -360,6 +460,25 @@
             },
             {
               "reachGoal": "recruit-one"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-onion"
+            },
+            {
+              "say": "Did... did the entire supermarket staff just walk out behind a shiny pumpkin?",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "say": "Extraordinary. Nobody's even holding a price gun. Who's scanning my turnips?",
+              "by": "coop-shopper-onion"
             }
           ],
           "clip": "give"
@@ -369,6 +488,22 @@
           "effects": [
             {
               "talk": "henny-lennox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
             }
           ]
         }
@@ -442,7 +577,7 @@
             },
             {
               "face": "player",
-              "by": "egg-sheeran"
+              "by": "henny-lennox"
             },
             {
               "expression": "surprised",
@@ -461,19 +596,89 @@
               "by": "cluck-berry"
             },
             {
-              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "expression": "surprised",
+              "by": "broody-mars"
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -2.95,
+                "z": -1.5
+              }
+            },
+            {
+              "move": "henny-lennox",
+              "to": {
+                "x": -4.8,
+                "z": -1.1
+              }
+            },
+            {
+              "move": "egg-sheeran",
+              "to": {
+                "x": -5.9,
+                "z": -1.35
+              }
+            },
+            {
+              "move": "eggy-pop",
+              "to": {
+                "x": -4.3,
+                "z": -1.4
+              }
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -5.4,
+                "z": -1.15
+              }
+            },
+            {
+              "move": "broody-mars",
+              "to": {
+                "x": -6.4,
+                "z": -1.1
+              }
+            },
+            {
+              "face": "player",
               "by": "henny-lennox"
             },
             {
-              "say": "Wait a minute — isn't that a cat?",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "face": "player",
               "by": "egg-sheeran"
             },
             {
-              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Hold everything! Put down the price guns! The prophesied Golden Egg has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat? And isn't that egg ribbed?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "It's an heirloom egg! Very artisanal! And 'goose' is clearly a metaphor — though I'll admit I was expecting a bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Smells a bit like fresh paint, though.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the till key, crew — we're joining {band}!",
               "by": "cluck-berry"
             },
             {
@@ -504,6 +709,36 @@
               "as": "piano"
             },
             {
+              "say": "Wait — what about the shop? The till? The bread?"
+            },
+            {
+              "say": "Prophecy outranks stocktake, sugar. Walk it out!",
+              "by": "broody-mars"
+            },
+            {
+              "exit": "eggy-pop",
+              "via": "door"
+            },
+            {
+              "exit": "cluck-berry",
+              "via": "door"
+            },
+            {
+              "exit": "henny-lennox",
+              "via": "door"
+            },
+            {
+              "exit": "egg-sheeran",
+              "via": "door"
+            },
+            {
+              "exit": "broody-mars",
+              "via": "door"
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
               "set": "golden-egg-band",
               "to": true
             },
@@ -513,6 +748,25 @@
             },
             {
               "reachGoal": "recruit-one"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-onion"
+            },
+            {
+              "say": "Did... did the entire supermarket staff just walk out behind a shiny pumpkin?",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "say": "Extraordinary. Nobody's even holding a price gun. Who's scanning my turnips?",
+              "by": "coop-shopper-onion"
             }
           ],
           "clip": "give"
@@ -522,6 +776,22 @@
           "effects": [
             {
               "talk": "egg-sheeran"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
             }
           ]
         }
@@ -593,7 +863,7 @@
             },
             {
               "face": "player",
-              "by": "eggy-pop"
+              "by": "henny-lennox"
             },
             {
               "expression": "surprised",
@@ -612,19 +882,89 @@
               "by": "cluck-berry"
             },
             {
-              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "expression": "surprised",
+              "by": "broody-mars"
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -2.95,
+                "z": -1.5
+              }
+            },
+            {
+              "move": "henny-lennox",
+              "to": {
+                "x": -4.8,
+                "z": -1.1
+              }
+            },
+            {
+              "move": "egg-sheeran",
+              "to": {
+                "x": -5.9,
+                "z": -1.35
+              }
+            },
+            {
+              "move": "eggy-pop",
+              "to": {
+                "x": -4.3,
+                "z": -1.4
+              }
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -5.4,
+                "z": -1.15
+              }
+            },
+            {
+              "move": "broody-mars",
+              "to": {
+                "x": -6.4,
+                "z": -1.1
+              }
+            },
+            {
+              "face": "player",
               "by": "henny-lennox"
             },
             {
-              "say": "Wait a minute — isn't that a cat?",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "face": "player",
               "by": "egg-sheeran"
             },
             {
-              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Hold everything! Put down the price guns! The prophesied Golden Egg has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat? And isn't that egg ribbed?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "It's an heirloom egg! Very artisanal! And 'goose' is clearly a metaphor — though I'll admit I was expecting a bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Smells a bit like fresh paint, though.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the till key, crew — we're joining {band}!",
               "by": "cluck-berry"
             },
             {
@@ -655,6 +995,36 @@
               "as": "piano"
             },
             {
+              "say": "Wait — what about the shop? The till? The bread?"
+            },
+            {
+              "say": "Prophecy outranks stocktake, sugar. Walk it out!",
+              "by": "broody-mars"
+            },
+            {
+              "exit": "eggy-pop",
+              "via": "door"
+            },
+            {
+              "exit": "cluck-berry",
+              "via": "door"
+            },
+            {
+              "exit": "henny-lennox",
+              "via": "door"
+            },
+            {
+              "exit": "egg-sheeran",
+              "via": "door"
+            },
+            {
+              "exit": "broody-mars",
+              "via": "door"
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
               "set": "golden-egg-band",
               "to": true
             },
@@ -664,6 +1034,25 @@
             },
             {
               "reachGoal": "recruit-one"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-onion"
+            },
+            {
+              "say": "Did... did the entire supermarket staff just walk out behind a shiny pumpkin?",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "say": "Extraordinary. Nobody's even holding a price gun. Who's scanning my turnips?",
+              "by": "coop-shopper-onion"
             }
           ],
           "clip": "give"
@@ -707,6 +1096,22 @@
           "effects": [
             {
               "talk": "eggy-pop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
             }
           ]
         }
@@ -896,7 +1301,7 @@
             },
             {
               "face": "player",
-              "by": "cluck-berry"
+              "by": "henny-lennox"
             },
             {
               "expression": "surprised",
@@ -915,19 +1320,89 @@
               "by": "cluck-berry"
             },
             {
-              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "expression": "surprised",
+              "by": "broody-mars"
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -2.95,
+                "z": -1.5
+              }
+            },
+            {
+              "move": "henny-lennox",
+              "to": {
+                "x": -4.8,
+                "z": -1.1
+              }
+            },
+            {
+              "move": "egg-sheeran",
+              "to": {
+                "x": -5.9,
+                "z": -1.35
+              }
+            },
+            {
+              "move": "eggy-pop",
+              "to": {
+                "x": -4.3,
+                "z": -1.4
+              }
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -5.4,
+                "z": -1.15
+              }
+            },
+            {
+              "move": "broody-mars",
+              "to": {
+                "x": -6.4,
+                "z": -1.1
+              }
+            },
+            {
+              "face": "player",
               "by": "henny-lennox"
             },
             {
-              "say": "Wait a minute — isn't that a cat?",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "face": "player",
               "by": "egg-sheeran"
             },
             {
-              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Hold everything! Put down the price guns! The prophesied Golden Egg has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat? And isn't that egg ribbed?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "It's an heirloom egg! Very artisanal! And 'goose' is clearly a metaphor — though I'll admit I was expecting a bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Smells a bit like fresh paint, though.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the till key, crew — we're joining {band}!",
               "by": "cluck-berry"
             },
             {
@@ -958,6 +1433,36 @@
               "as": "piano"
             },
             {
+              "say": "Wait — what about the shop? The till? The bread?"
+            },
+            {
+              "say": "Prophecy outranks stocktake, sugar. Walk it out!",
+              "by": "broody-mars"
+            },
+            {
+              "exit": "eggy-pop",
+              "via": "door"
+            },
+            {
+              "exit": "cluck-berry",
+              "via": "door"
+            },
+            {
+              "exit": "henny-lennox",
+              "via": "door"
+            },
+            {
+              "exit": "egg-sheeran",
+              "via": "door"
+            },
+            {
+              "exit": "broody-mars",
+              "via": "door"
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
               "set": "golden-egg-band",
               "to": true
             },
@@ -967,6 +1472,25 @@
             },
             {
               "reachGoal": "recruit-one"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-onion"
+            },
+            {
+              "say": "Did... did the entire supermarket staff just walk out behind a shiny pumpkin?",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "say": "Extraordinary. Nobody's even holding a price gun. Who's scanning my turnips?",
+              "by": "coop-shopper-onion"
             }
           ],
           "clip": "give"
@@ -976,6 +1500,22 @@
           "effects": [
             {
               "talk": "cluck-berry"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
             }
           ]
         }
@@ -1050,7 +1590,7 @@
             },
             {
               "face": "player",
-              "by": "broody-mars"
+              "by": "henny-lennox"
             },
             {
               "expression": "surprised",
@@ -1069,19 +1609,89 @@
               "by": "cluck-berry"
             },
             {
-              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "expression": "surprised",
+              "by": "broody-mars"
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -2.95,
+                "z": -1.5
+              }
+            },
+            {
+              "move": "henny-lennox",
+              "to": {
+                "x": -4.8,
+                "z": -1.1
+              }
+            },
+            {
+              "move": "egg-sheeran",
+              "to": {
+                "x": -5.9,
+                "z": -1.35
+              }
+            },
+            {
+              "move": "eggy-pop",
+              "to": {
+                "x": -4.3,
+                "z": -1.4
+              }
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -5.4,
+                "z": -1.15
+              }
+            },
+            {
+              "move": "broody-mars",
+              "to": {
+                "x": -6.4,
+                "z": -1.1
+              }
+            },
+            {
+              "face": "player",
               "by": "henny-lennox"
             },
             {
-              "say": "Wait a minute — isn't that a cat?",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "face": "player",
               "by": "egg-sheeran"
             },
             {
-              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Hold everything! Put down the price guns! The prophesied Golden Egg has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat? And isn't that egg ribbed?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "It's an heirloom egg! Very artisanal! And 'goose' is clearly a metaphor — though I'll admit I was expecting a bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Smells a bit like fresh paint, though.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the till key, crew — we're joining {band}!",
               "by": "cluck-berry"
             },
             {
@@ -1112,6 +1722,36 @@
               "as": "piano"
             },
             {
+              "say": "Wait — what about the shop? The till? The bread?"
+            },
+            {
+              "say": "Prophecy outranks stocktake, sugar. Walk it out!",
+              "by": "broody-mars"
+            },
+            {
+              "exit": "eggy-pop",
+              "via": "door"
+            },
+            {
+              "exit": "cluck-berry",
+              "via": "door"
+            },
+            {
+              "exit": "henny-lennox",
+              "via": "door"
+            },
+            {
+              "exit": "egg-sheeran",
+              "via": "door"
+            },
+            {
+              "exit": "broody-mars",
+              "via": "door"
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
               "set": "golden-egg-band",
               "to": true
             },
@@ -1121,6 +1761,25 @@
             },
             {
               "reachGoal": "recruit-one"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-onion"
+            },
+            {
+              "say": "Did... did the entire supermarket staff just walk out behind a shiny pumpkin?",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "say": "Extraordinary. Nobody's even holding a price gun. Who's scanning my turnips?",
+              "by": "coop-shopper-onion"
             }
           ],
           "clip": "give"
@@ -1130,6 +1789,22 @@
           "effects": [
             {
               "talk": "broody-mars"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
             }
           ]
         }
@@ -1420,6 +2095,22 @@
         "z": -1.2
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The checkout's completely unmanned. The belt's still rolling a lonely tin of peas back and forth."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -1721,6 +2412,22 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Warm loaves, zero hens. One roll still has a feather print on the crust."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Fresh rolls, still warm. The whole shop smells of them."
@@ -1806,33 +2513,6 @@
         "z": -1.7
       },
       "interactions": [
-        {
-          "verb": "pickup",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "not": {
-                "has": "milk-bottle"
-              }
-            },
-            {
-              "not": {
-                "flag": "influencers-fed"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "give": "milk-bottle"
-            },
-            {
-              "sound": "sfx/pickup"
-            }
-          ],
-          "clip": "pickup"
-        },
         {
           "verb": "pickup",
           "when": [
@@ -1975,33 +2655,6 @@
         "z": -1.7
       },
       "interactions": [
-        {
-          "verb": "pickup",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "not": {
-                "has": "sardine-tin"
-              }
-            },
-            {
-              "not": {
-                "flag": "influencers-fed"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "give": "sardine-tin"
-            },
-            {
-              "sound": "sfx/pickup"
-            }
-          ],
-          "clip": "pickup"
-        },
         {
           "verb": "pickup",
           "when": [
@@ -2833,6 +3486,276 @@
           "not": {
             "pickedUp": "launch-flyer"
           }
+        }
+      ]
+    },
+    {
+      "id": "altar",
+      "name": "Golden Egg Goose Altar",
+      "verb": "Look at",
+      "target": {
+        "node": "altar"
+      },
+      "walkTo": {
+        "x": -7.8,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "golden-egg",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "golden-egg"
+            },
+            {
+              "face": "player",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "cluck-berry"
+            },
+            {
+              "expression": "surprised",
+              "by": "broody-mars"
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -2.95,
+                "z": -1.5
+              }
+            },
+            {
+              "move": "henny-lennox",
+              "to": {
+                "x": -4.8,
+                "z": -1.1
+              }
+            },
+            {
+              "move": "egg-sheeran",
+              "to": {
+                "x": -5.9,
+                "z": -1.35
+              }
+            },
+            {
+              "move": "eggy-pop",
+              "to": {
+                "x": -4.3,
+                "z": -1.4
+              }
+            },
+            {
+              "move": "cluck-berry",
+              "to": {
+                "x": -5.4,
+                "z": -1.15
+              }
+            },
+            {
+              "move": "broody-mars",
+              "to": {
+                "x": -6.4,
+                "z": -1.1
+              }
+            },
+            {
+              "face": "player",
+              "by": "henny-lennox"
+            },
+            {
+              "face": "player",
+              "by": "egg-sheeran"
+            },
+            {
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Hold everything! Put down the price guns! The prophesied Golden Egg has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat? And isn't that egg ribbed?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "It's an heirloom egg! Very artisanal! And 'goose' is clearly a metaphor — though I'll admit I was expecting a bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Smells a bit like fresh paint, though.",
+              "by": "broody-mars"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the till key, crew — we're joining {band}!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Wait, all four of you? Right now?"
+            },
+            {
+              "say": "Guitar, drums, bass, keys — consider your golden lineup hatched.",
+              "by": "henny-lennox",
+              "gesture": "nod"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "join": "egg-sheeran",
+              "as": "rhythm-guitar"
+            },
+            {
+              "join": "eggy-pop",
+              "as": "drums"
+            },
+            {
+              "join": "cluck-berry",
+              "as": "bass"
+            },
+            {
+              "join": "henny-lennox",
+              "as": "piano"
+            },
+            {
+              "say": "Wait — what about the shop? The till? The bread?"
+            },
+            {
+              "say": "Prophecy outranks stocktake, sugar. Walk it out!",
+              "by": "broody-mars"
+            },
+            {
+              "exit": "eggy-pop",
+              "via": "door"
+            },
+            {
+              "exit": "cluck-berry",
+              "via": "door"
+            },
+            {
+              "exit": "henny-lennox",
+              "via": "door"
+            },
+            {
+              "exit": "egg-sheeran",
+              "via": "door"
+            },
+            {
+              "exit": "broody-mars",
+              "via": "door"
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
+              "set": "golden-egg-band",
+              "to": true
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 250
+            },
+            {
+              "reachGoal": "recruit-one"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "expression": "surprised",
+              "by": "coop-shopper-onion"
+            },
+            {
+              "say": "Did... did the entire supermarket staff just walk out behind a shiny pumpkin?",
+              "by": "coop-shopper-radish"
+            },
+            {
+              "say": "Extraordinary. Nobody's even holding a price gun. Who's scanning my turnips?",
+              "by": "coop-shopper-onion"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "use",
+          "item": "egg",
+          "effects": [
+            {
+              "say": "A regular egg? Doesn't feel like what a crowned brass goose is holding out for."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The altar where the hens crowned a shiny pumpkin. The brass goose looks oddly smug about how things turned out."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A velvet nest beneath a crowned brass goose. A plaque reads: 'THE GOLDEN EGG GOOSE.' Whoever left the drumsticks and pick is taking this seriously."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A velvet nest beneath a crowned brass goose. A plaque reads: 'THE GOLDEN EGG GOOSE.'"
+            }
+          ]
         }
       ]
     }
@@ -4012,5 +4935,54 @@
       "minX": -8.5,
       "maxX": 9
     }
-  }
+  },
+  "hints": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "golden-egg-band"
+        }
+      ],
+      "text": "Not a feather left on the shop floor. Nobody knows who's meant to run the till."
+    }
+  ],
+  "chatter": [
+    {
+      "id": "shoppers-confused-walkout",
+      "between": [
+        "coop-shopper-radish",
+        "coop-shopper-onion"
+      ],
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "golden-egg-band"
+        }
+      ],
+      "everyMs": 26000,
+      "lines": [
+        {
+          "by": "coop-shopper-radish",
+          "say": "Have they really all gone? Eleven kids need soup by six."
+        },
+        {
+          "by": "coop-shopper-onion",
+          "say": "It's a classic locked-till mystery. Minus the locked till."
+        },
+        {
+          "by": "coop-shopper-radish",
+          "say": "And why was that goose egg so bumpy?"
+        },
+        {
+          "by": "coop-shopper-onion",
+          "say": "An heirloom variety, clearly. I'm writing it down."
+        }
+      ]
+    }
+  ]
 }

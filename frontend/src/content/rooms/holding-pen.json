@@ -3233,8 +3233,30 @@
                       "by": 100
                     },
                     {
+                      "say": "Wait — you're actually posting that?"
+                    },
+                    {
+                      "say": "Already did. And I told the others to repost {band}. Don't waste it.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "announce": "The influencers are reposting {band} nonstop — turns out they just wanted lunch!",
+                      "at": "online"
+                    },
+                    {
+                      "set": "influencers-fed",
+                      "to": true
+                    },
+                    {
                       "changeStat": "online-presence",
-                      "by": 20
+                      "by": 250
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 250
                     },
                     {
                       "set": "kim-filmed",
@@ -3557,8 +3579,30 @@
                       "by": 100
                     },
                     {
+                      "say": "Wait — you're actually posting that?"
+                    },
+                    {
+                      "say": "Already did. And I told the others to repost {band}. Don't waste it.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "announce": "The influencers are reposting {band} nonstop — turns out they just wanted lunch!",
+                      "at": "online"
+                    },
+                    {
+                      "set": "influencers-fed",
+                      "to": true
+                    },
+                    {
                       "changeStat": "online-presence",
-                      "by": 20
+                      "by": 250
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 250
                     },
                     {
                       "set": "kim-filmed",
@@ -3954,8 +3998,30 @@
                       "by": 100
                     },
                     {
+                      "say": "Wait — you're actually posting that?"
+                    },
+                    {
+                      "say": "Already did. And I told the others to repost {band}. Don't waste it.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "announce": "The influencers are reposting {band} nonstop — turns out they just wanted lunch!",
+                      "at": "online"
+                    },
+                    {
+                      "set": "influencers-fed",
+                      "to": true
+                    },
+                    {
                       "changeStat": "online-presence",
-                      "by": 20
+                      "by": 250
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 250
                     },
                     {
                       "set": "kim-filmed",
@@ -4278,8 +4344,30 @@
                       "by": 100
                     },
                     {
+                      "say": "Wait — you're actually posting that?"
+                    },
+                    {
+                      "say": "Already did. And I told the others to repost {band}. Don't waste it.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "announce": "The influencers are reposting {band} nonstop — turns out they just wanted lunch!",
+                      "at": "online"
+                    },
+                    {
+                      "set": "influencers-fed",
+                      "to": true
+                    },
+                    {
                       "changeStat": "online-presence",
-                      "by": 20
+                      "by": 250
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 250
                     },
                     {
                       "set": "kim-filmed",

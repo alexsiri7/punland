@@ -97,6 +97,52 @@ function glowOf(session: GameSession, h: Hotspot): string | undefined {
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
 export function sceneView(session: GameSession, beforeBegin = false, begin: Begin = {}): SceneView {
   const { content, state } = session;
+  if (state.lookout && content.rooms.map) {
+    const mapRoom = content.rooms.map;
+    const lookout = state.lookout;
+    return {
+      room: 'map',
+      model: mapRoom.model,
+      units: mapRoom.units,
+      ...(mapRoom.camera && { camera: mapRoom.camera }),
+      ...(mapRoom.lighting && { lighting: mapRoom.lighting }),
+      walkable: mapRoom.walkable,
+      entities: [
+        ...mapRoom.hotspots.map((h): SceneEntity => ({
+          hotspot: h.id,
+          node: 'entity' in h.target ? h.id : h.target.node,
+          visible: true,
+          scenery: true,
+        })),
+        {
+          hotspot: 'lookout-baa',
+          model: 'character/baa-nksy',
+          at: lookout.baa.at,
+          visible: lookout.baa.visible,
+          faces: lookout.baa.faces,
+          pose: lookout.baa.running ? 'run' : 'idle',
+        },
+        {
+          hotspot: 'lookout-cop',
+          model: 'character/cop',
+          at: lookout.cop.at,
+          visible: true,
+          faces: lookout.cop.faces,
+          pose: lookout.cop.moving ? 'walk' : 'idle',
+        },
+      ],
+      player: {
+        model: content.protagonist.model,
+        at: lookout.paws.at,
+        visible: true,
+        carries: [...state.inventory.carried],
+        wears: [...(state.worn ?? [])],
+      },
+      ...(state.bandName !== undefined && { bandName: state.bandName }),
+      page: bandPage(session),
+      unreadCount: inboxUnreadCount(state),
+    };
+  }
   const current = content.rooms[state.room];
   if (!current) throw new Error(`room "${state.room}" is not in the content`);
   const onStage =
@@ -680,11 +726,34 @@ export async function playGame(
   let latest = 0;
   // Into a room through a door (schema 1.40): drawn coming in through it once the room is shown.
   let arriving: { door: string; path: FloorPoint[] } | null = null;
+  let lookoutReady = false;
+  let lookoutRestoring = false;
+  let lookoutCopClip: 'walk' | 'idle' | '' = '';
+  let lookoutBaaClip: 'run' | 'idle' | '' = '';
+  let lookoutBaaShown = true;
   const show = async (beforeBegin = false) => {
     const showing = ++latest;
     const view = sceneView(session, beforeBegin, begin);
     await renderer.show(view);
     if (showing !== latest) return;
+    if (session.state.lookout) {
+      const lo = session.state.lookout;
+      lookoutReady = true;
+      lookoutRestoring = false;
+      lookoutCopClip = lo.cop.moving ? 'walk' : 'idle';
+      lookoutBaaClip = lo.baa.running ? 'run' : 'idle';
+      lookoutBaaShown = lo.baa.visible;
+      renderer.turnToward?.('player', lo.paws.faces);
+      renderer.turnToward?.('lookout-baa', lo.baa.faces);
+      renderer.turnToward?.('lookout-cop', lo.cop.faces);
+      renderer.play('lookout-cop', lookoutCopClip);
+      renderer.play('lookout-baa', lookoutBaaClip);
+      ui.shown();
+      mirror.shown();
+      return;
+    }
+    lookoutReady = false;
+    lookoutRestoring = false;
     // Sync any hotspot whose presence changed while the room was loading.
     const current = session.content.rooms[session.state.room];
     if (current) {
@@ -709,6 +778,19 @@ export async function playGame(
       renderer.setPlayer(event.at, event.at.x < last.x ? 'left' : 'right');
       last = event.at;
     } else if (event.type === 'roomChanged') {
+      last = session.state.at;
+      arriving = null;
+      drawn = show();
+    } else if (event.type === 'lookoutStarted') {
+      lookoutReady = false;
+      lookoutRestoring = false;
+      lookoutCopClip = '';
+      lookoutBaaClip = '';
+      lookoutBaaShown = true;
+      drawn = show();
+    } else if (event.type === 'lookoutClosed') {
+      lookoutReady = false;
+      lookoutRestoring = true;
       last = session.state.at;
       arriving = null;
       drawn = show();
@@ -798,6 +880,7 @@ export async function playGame(
     session.state.arrangingBand !== undefined ||
     session.state.article !== undefined ||
     session.state.complaintsBoard !== undefined ||
+    session.state.lookout !== undefined ||
     session.state.prompting !== undefined;
   /** The last tap on a touch screen that walked or activated, for a double tap to run. */
   let lastTap: { time: number; x: number; y: number } | null = null;
@@ -944,8 +1027,42 @@ export async function playGame(
     }
   });
   renderer.frame((dtMs) => {
+    // While Baa-nksy's 3D map-view lookout runs, only the lookout tick drives the scene.
+    if (session.state.lookout) {
+      if (lookoutReady && !ui.paused() && !session.paused) {
+        const prev = session.state.lookout;
+        session.dispatch({ type: 'tick', dtMs });
+        const next = session.state.lookout;
+        if (next) {
+          renderer.moveEntity('lookout-cop', prev.cop.at, next.cop.at, 0);
+          const copClip = next.cop.moving ? 'walk' : 'idle';
+          if (copClip !== lookoutCopClip) {
+            renderer.play('lookout-cop', copClip);
+            lookoutCopClip = copClip;
+          }
+          if (!next.cop.moving) renderer.turnToward?.('lookout-cop', next.cop.faces);
+          if (next.baa.visible) {
+            renderer.moveEntity('lookout-baa', prev.baa.at, next.baa.at, 0);
+            const baaClip = next.baa.running ? 'run' : 'idle';
+            if (baaClip !== lookoutBaaClip) {
+              renderer.play('lookout-baa', baaClip);
+              lookoutBaaClip = baaClip;
+            }
+          } else if (lookoutBaaShown) {
+            renderer.setVisible('lookout-baa', false);
+            lookoutBaaShown = false;
+          }
+        }
+      }
+      shots.frame();
+      mirror.cue(session.state.cue !== null);
+      mirror.motion(renderer.motion?.('player') ?? null);
+      mirror.drawn(renderer.drawn?.() ?? null);
+      container.classList.toggle('busy', session.state.cue !== null || session.state.hidden);
+      return;
+    }
     // While a phone held upright is asked to be turned sideways, the game waits.
-    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused() && !session.paused) {
+    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused() && !session.paused && !lookoutRestoring) {
       const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
       session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
     }

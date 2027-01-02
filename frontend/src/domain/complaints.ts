@@ -1,7 +1,7 @@
 /**
  * Gutter Lane Complaints Wall lyric-arranger puzzle (Act 2 — "Find a warm and moving voice").
  *
- * Six pinned complaint slips hang on Lionel Rent-chie's damp hallway corkboard. The player
+ * Eight pinned complaint slips hang on Lionel Rent-chie's damp hallway corkboard. The player
  * arranges three onto the lyric strip above the fixed punchline ("and nobody's fixed the
  * ceiling.") to build a rhyming, story-ordered verse (`['flat-2', 'flat-3', 'flat-5']`).
  */
@@ -11,10 +11,12 @@ export type ComplaintSlipId =
   | 'flat-1'
   | 'flat-5'
   | 'boiler-room'
+  | 'flat-4'
+  | 'hallway'
   | 'flat-3'
   | 'flat-6';
 
-export type ComplaintRhymeGroup = 'ee' | 'oot' | 'ard' | 'eez';
+export type ComplaintRhymeGroup = 'ee' | 'oot' | 'ard' | 'eez' | 'ing';
 
 export type ComplaintTackColour = 'red' | 'gold' | 'teal' | 'violet';
 
@@ -23,7 +25,6 @@ export interface ComplaintSlip {
   readonly flat: string;
   readonly line: string;
   readonly singLine: string;
-  /** Final word highlighted for live rhyme feedback. */
   readonly endWord: string;
   readonly rhymeGroup: ComplaintRhymeGroup;
   readonly tack: ComplaintTackColour;
@@ -56,7 +57,7 @@ export const COMPLAINTS_SOLVED_LINES: readonly string[] = [
   "Cold tea, cold pipes, and the boiler's rattling the whole landing — guess that's a warm and moving voice.",
 ];
 
-/** The six complaint slips pinned on the Gutter Lane tenement corkboard, in board order. */
+/** The eight complaint slips pinned on the Gutter Lane tenement corkboard, in board order. */
 export const COMPLAINT_SLIPS: readonly ComplaintSlip[] = [
   {
     id: 'flat-2',
@@ -99,6 +100,26 @@ export const COMPLAINT_SLIPS: readonly ComplaintSlip[] = [
     tilt: 2.4,
   },
   {
+    id: 'flat-4',
+    flat: 'Flat 4',
+    line: 'The pipes start banging round half-three.',
+    singLine: 'The pipes start banging round half-three,',
+    endWord: 'half-three',
+    rhymeGroup: 'ee',
+    tack: 'teal',
+    tilt: 1.9,
+  },
+  {
+    id: 'hallway',
+    flat: 'Hallway',
+    line: 'Stop leaving wellies on the landing.',
+    singLine: 'Stop leaving wellies on the landing.',
+    endWord: 'landing',
+    rhymeGroup: 'ing',
+    tack: 'violet',
+    tilt: -1.6,
+  },
+  {
     id: 'flat-3',
     flat: 'Flat 3',
     line: 'Flat 2 keeps shouting up at me.',
@@ -130,27 +151,22 @@ export function complaintSlipById(id: string | null | undefined): ComplaintSlip 
   return Object.hasOwn(SLIP_BY_ID, id) ? SLIP_BY_ID[id] : undefined;
 }
 
-export type ComplaintRhymeHighlight = 'none' | 'match' | 'clash';
-
 export type ComplaintVerseStatus =
   | 'empty'
   | 'incomplete'
   | 'clunky'
   | 'mixed-rhyme'
+  | 'wrong-story'
   | 'out-of-order'
   | 'hit';
 
 export interface ComplaintVerseEvaluation {
   readonly status: ComplaintVerseStatus;
-  /** Per-slot rhyme highlight (`match` for `-ee` rhymes, `clash` for non-`-ee`, `none` for empty). */
-  readonly rhymeMatch: readonly [ComplaintRhymeHighlight, ComplaintRhymeHighlight, ComplaintRhymeHighlight];
   readonly filledCount: number;
   readonly eeCount: number;
-  /** Short qualitative label for the live song-quality meter. */
+  /** Neutral slot count label (`0 / 3 lines` .. `3 / 3 lines`). */
   readonly vibeLabel: string;
-  /** 0..4 meter strength for visual quality pips. */
-  readonly qualityLevel: 0 | 1 | 2 | 3 | 4;
-  /** In-character Paws reaction explaining what needs fixing; empty once the verse is right, as the verse speaks for itself. */
+  /** Subtle in-character reaction shown only after the player clicks "Try singing it". */
   readonly feedback: string;
   /** True iff slots are `['flat-2', 'flat-3', 'flat-5']`. */
   readonly solved: boolean;
@@ -158,7 +174,8 @@ export interface ComplaintVerseEvaluation {
 
 /**
  * Pure evaluator for any 0–3 slip arrangement on the Gutter Lane complaints corkboard.
- * Scores rhyme harmony (`tea` / `me` / `be`), narrative order, and returns live feedback for the UI.
+ * Scores rhyme harmony (`tea` / `me` / `be`), narrative coherence, and order without spoiling
+ * which individual slips clash or which flat belongs first.
  */
 export function evaluateComplaintVerse(slots: readonly (string | null)[]): ComplaintVerseEvaluation {
   const slips: [ComplaintSlip | undefined, ComplaintSlip | undefined, ComplaintSlip | undefined] = [
@@ -167,57 +184,29 @@ export function evaluateComplaintVerse(slots: readonly (string | null)[]): Compl
     complaintSlipById(slots[2]),
   ];
 
-  const rhymeMatch: [ComplaintRhymeHighlight, ComplaintRhymeHighlight, ComplaintRhymeHighlight] = [
-    slips[0] ? (slips[0].rhymeGroup === 'ee' ? 'match' : 'clash') : 'none',
-    slips[1] ? (slips[1].rhymeGroup === 'ee' ? 'match' : 'clash') : 'none',
-    slips[2] ? (slips[2].rhymeGroup === 'ee' ? 'match' : 'clash') : 'none',
-  ];
-
   const filled = slips.filter((s): s is ComplaintSlip => s !== undefined);
   const filledCount = filled.length;
   const eeCount = filled.filter((s) => s.rhymeGroup === 'ee').length;
+  const vibeLabel = `${filledCount} / ${COMPLAINTS_SLOT_COUNT} lines`;
 
   if (filledCount === 0) {
     return {
       status: 'empty',
-      rhymeMatch,
       filledCount,
       eeCount,
-      vibeLabel: 'Pick 3 slips',
-      qualityLevel: 0,
-      feedback: "Pin three complaints onto the lyric strip and let's see if they sing.",
+      vibeLabel,
+      feedback: '',
       solved: false,
     };
   }
 
   if (filledCount < COMPLAINTS_SLOT_COUNT) {
-    const qualityLevel: 0 | 1 | 2 = eeCount >= 2 ? 2 : eeCount === 1 ? 1 : 0;
-    if (filledCount === 1) {
-      return {
-        status: 'incomplete',
-        rhymeMatch,
-        filledCount,
-        eeCount,
-        vibeLabel: '1 of 3 lines — keep going',
-        qualityLevel,
-        feedback:
-          eeCount === 1
-            ? "Good start — that ending's got a ring to it. Grab two more notes."
-            : "That one's a bit dry on its own. Need two more notes to make a verse.",
-        solved: false,
-      };
-    }
     return {
       status: 'incomplete',
-      rhymeMatch,
       filledCount,
       eeCount,
-      vibeLabel: eeCount === 2 ? '2 of 3 — nice rhyme!' : '2 of 3 — needs a rhyme',
-      qualityLevel,
-      feedback:
-        eeCount === 2
-          ? "Ooh, those two rhyme! One more note that fits the story and we've got a verse."
-          : "One more line to finish the verse — though those two don't quite rhyme yet.",
+      vibeLabel,
+      feedback: 'Need three lines before I can try singing it.',
       solved: false,
     };
   }
@@ -232,70 +221,55 @@ export function evaluateComplaintVerse(slots: readonly (string | null)[]): Compl
   if (solved) {
     return {
       status: 'hit',
-      rhymeMatch,
       filledCount,
       eeCount,
-      vibeLabel: "That's a hit verse!",
-      qualityLevel: 4,
+      vibeLabel,
       feedback: '',
       solved: true,
     };
   }
 
-  // All 3 share the -ee rhyme (and are distinct or duplicated), just in the wrong order.
   if (eeCount === 3) {
-    const ids = [s0.id, s1.id, s2.id];
-    const idx2 = ids.indexOf('flat-2');
-    const idx3 = ids.indexOf('flat-3');
-    const idx5 = ids.indexOf('flat-5');
-    let feedback: string;
-    if (idx3 !== -1 && (idx2 === -1 || idx3 < idx2)) {
-      feedback =
-        "The rhyme's bang on, but Flat 3 is shouting about Flat 2 before Flat 2 has even spoken!";
-    } else if (idx5 !== -1 && idx5 < 2) {
-      feedback =
-        "They rhyme great, but Flat 5 is telling 'both of you' to pipe down before both of them have had their say!";
-    } else {
-      feedback =
-        "The rhymes click, but the story's tangled — put the complaints in the order the argument happens.";
+    const ids = new Set([s0.id, s1.id, s2.id]);
+    const hasSolutionTrio =
+      ids.has('flat-2') && ids.has('flat-3') && ids.has('flat-5');
+    if (hasSolutionTrio) {
+      return {
+        status: 'out-of-order',
+        filledCount,
+        eeCount,
+        vibeLabel,
+        feedback: "The rhymes fit and it's all one argument — just feels like I'm singing it out of order.",
+        solved: false,
+      };
     }
     return {
-      status: 'out-of-order',
-      rhymeMatch,
+      status: 'wrong-story',
       filledCount,
       eeCount,
-      vibeLabel: 'Rhymes! …wrong order',
-      qualityLevel: 3,
-      feedback,
+      vibeLabel,
+      feedback: "The endings rhyme alright, though the lines don't quite hang together as one story.",
       solved: false,
     };
   }
 
   if (eeCount === 2) {
-    const clash = filled.find((s) => s.rhymeGroup !== 'ee')!;
     return {
       status: 'mixed-rhyme',
-      rhymeMatch,
       filledCount,
       eeCount,
-      vibeLabel: 'Almost — one line clashes',
-      qualityLevel: 2,
-      feedback: `Two lines rhyme nicely, but "${clash.endWord}" clunks against the rest. Swap that slip for one that rhymes!`,
+      vibeLabel,
+      feedback: 'Part of that almost had a tune, then a line tripped right over the rhyme.',
       solved: false,
     };
   }
 
   return {
     status: 'clunky',
-    rhymeMatch,
     filledCount,
     eeCount,
-    vibeLabel: 'Clunks — no rhyme',
-    qualityLevel: 1,
-    feedback:
-      eeCount === 1
-        ? "Only one line's got a decent hook — the rest clunk like a radiator. Look for three slips that rhyme."
-        : "Oof, that clunks like a wet boot on the stairs. None of those rhyme — look for endings that match.",
+    vibeLabel,
+    feedback: "Tried humming it — doesn't rhyme at all. Sounds more like a shopping list than a verse.",
     solved: false,
   };
 }

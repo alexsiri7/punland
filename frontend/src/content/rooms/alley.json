@@ -280,66 +280,58 @@
               "say": "Need a hand with your gold paint?"
             },
             {
-              "say": "My gold can! You actually kept it. Now that's dedication to the craft. Hold still.",
+              "say": "Keep it — I've got my own tin. What I need is a pair of eyes on the street.",
               "by": "baa-nksy"
             },
             {
-              "zoom": "mural"
-            },
-            {
-              "move": "baa-nksy-act2",
-              "to": {
-                "x": 1.15,
-                "z": -2.5
-              }
-            },
-            {
-              "hold": "spray-can",
+              "say": "Talk to me when you're ready to play lookout.",
               "by": "baa-nksy"
-            },
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
             {
-              "sound": "sfx/spray"
-            },
-            {
-              "gesture": "point",
-              "by": "baa-nksy"
-            },
-            {
-              "smoke": [
-                "mural",
-                "baa-nksy-act2"
-              ],
-              "ms": 2400
-            },
-            {
-              "set": "portrait-painted",
-              "to": true
-            },
-            {
-              "set": "baanksy-mural",
-              "to": true
-            },
-            {
-              "changeStat": "looks",
-              "by": 250
-            },
-            {
-              "wait": 1800
-            },
-            {
-              "zoom": "mural-paws"
-            },
-            {
-              "say": "That's me. He even got my whiskers right."
-            },
-            {
-              "say": "Six feet tall on a brick wall — now that's a big image. And he left me the rest of the gold can."
-            },
-            {
-              "zoomOut": true
+              "flag": "baanksy-tried"
             }
           ],
-          "clip": "give"
+          "effects": [
+            {
+              "expression": "neutral",
+              "by": "baa-nksy"
+            },
+            {
+              "face": "player",
+              "by": "baa-nksy"
+            },
+            {
+              "say": "Back for another go? Watch the map and buzz me when the cop's closing in — before he steps in the alley.",
+              "by": "baa-nksy"
+            },
+            {
+              "prompt": "Back on lookout duty?",
+              "options": [
+                {
+                  "text": "I'll be your lookout.",
+                  "effects": [
+                    {
+                      "lookout": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Not right now.",
+                  "effects": [
+                    {
+                      "say": "Fair enough. Shout when your paws stop twitching.",
+                      "by": "baa-nksy"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         },
         {
           "verb": "talk",
@@ -360,10 +352,6 @@
               "by": "baa-nksy"
             },
             {
-              "set": "baanksy-bolted",
-              "to": false
-            },
-            {
               "face": "player",
               "by": "baa-nksy"
             },
@@ -375,283 +363,26 @@
               "say": "I'm looking at you now."
             },
             {
-              "say": "That's what they all say.",
+              "say": "That's what they all say. Watch the street from above and buzz me when the beet cop gets close — not too early, mind.",
               "by": "baa-nksy"
             },
             {
-              "say": "Can I help?"
-            },
-            {
-              "say": "Fine. You're the lookout. Look out.",
-              "by": "baa-nksy",
-              "gesture": "point"
-            },
-            {
-              "face": {
-                "x": 0.9,
-                "z": -3.2
-              },
-              "by": "baa-nksy"
-            },
-            {
-              "move": "player",
-              "to": {
-                "x": -0.7,
-                "z": -1.2
-              }
-            },
-            {
-              "set": "cop-on-round",
-              "to": true
-            },
-            {
-              "move": "cop-alley",
-              "from": {
-                "x": -3.9,
-                "z": -2.5
-              },
-              "to": {
-                "x": -1.9,
-                "z": -1.5
-              }
-            },
-            {
-              "face": "player",
-              "by": "cop"
-            },
-            {
-              "say": "Evening. Anything to report?",
-              "by": "cop"
-            },
-            {
-              "wait": 600
-            },
-            {
-              "prompt": "Evening. Anything to report?",
+              "prompt": "Play lookout for Baa-nksy?",
               "options": [
                 {
-                  "text": "There's a sheep painting that wall.",
+                  "text": "I'll be your lookout.",
                   "effects": [
                     {
-                      "say": "There's a sheep painting that wall.",
-                      "gesture": "point"
-                    },
-                    {
-                      "say": "Good lad.",
-                      "by": "cop",
-                      "gesture": "nod"
-                    },
-                    {
-                      "sound": "sfx/whistle"
-                    },
-                    {
-                      "expression": "surprised",
-                      "by": "baa-nksy"
-                    },
-                    {
-                      "move": "baa-nksy-act2",
-                      "to": {
-                        "x": 5.2,
-                        "z": -1.8
-                      },
-                      "run": true
-                    },
-                    {
-                      "set": "baanksy-bolted",
-                      "to": true
-                    },
-                    {
-                      "move": "baa-nksy-act2",
-                      "from": {
-                        "x": 0.9,
-                        "z": -2.25
-                      },
-                      "to": {
-                        "x": 0.9,
-                        "z": -2.25
-                      }
-                    },
-                    {
-                      "wait": 500
-                    },
-                    {
-                      "say": "I was looking out. I just said it out loud."
-                    },
-                    {
-                      "move": "cop-alley",
-                      "to": {
-                        "x": -3.9,
-                        "z": -2.5
-                      }
-                    },
-                    {
-                      "set": "cop-on-round",
-                      "to": false
+                      "lookout": true
                     }
                   ]
                 },
                 {
-                  "text": "Which way is the High Street?",
+                  "text": "Not right now.",
                   "effects": [
                     {
-                      "say": "Which way is the High Street?"
-                    },
-                    {
-                      "say": "Left, left, left, and left again.",
-                      "by": "cop",
-                      "gesture": "point"
-                    },
-                    {
-                      "say": "Isn't that here?"
-                    },
-                    {
-                      "say": "Is it? I'd better check.",
-                      "by": "cop"
-                    },
-                    {
-                      "move": "cop-alley",
-                      "to": {
-                        "x": -3.9,
-                        "z": -2.5
-                      }
-                    },
-                    {
-                      "set": "cop-on-round",
-                      "to": false
-                    },
-                    {
-                      "face": "player",
+                      "say": "Suit yourself. Don't tell the roots.",
                       "by": "baa-nksy"
-                    },
-                    {
-                      "say": "You asked a policeman the way, and you're not going. That's anarchy.",
-                      "by": "baa-nksy"
-                    },
-                    {
-                      "say": "I live here. I know the way."
-                    },
-                    {
-                      "say": "Hold still.",
-                      "by": "baa-nksy"
-                    },
-                    {
-                      "zoom": "mural"
-                    },
-                    {
-                      "move": "baa-nksy-act2",
-                      "to": {
-                        "x": 1.15,
-                        "z": -2.5
-                      }
-                    },
-                    {
-                      "hold": "spray-can",
-                      "by": "baa-nksy"
-                    },
-                    {
-                      "sound": "sfx/spray"
-                    },
-                    {
-                      "gesture": "point",
-                      "by": "baa-nksy"
-                    },
-                    {
-                      "smoke": [
-                        "mural",
-                        "baa-nksy-act2"
-                      ],
-                      "ms": 2400
-                    },
-                    {
-                      "set": "portrait-painted",
-                      "to": true
-                    },
-                    {
-                      "set": "baanksy-mural",
-                      "to": true
-                    },
-                    {
-                      "changeStat": "looks",
-                      "by": 250
-                    },
-                    {
-                      "wait": 1800
-                    },
-                    {
-                      "zoom": "mural-paws"
-                    },
-                    {
-                      "say": "That's me. He even got my whiskers right."
-                    },
-                    {
-                      "say": "Six feet tall on a brick wall — now that's a big image."
-                    },
-                    {
-                      "zoomOut": true
-                    }
-                  ]
-                },
-                {
-                  "text": "Nothing. Nothing at all.",
-                  "effects": [
-                    {
-                      "say": "Nothing. Nothing at all.",
-                      "gesture": "headshake"
-                    },
-                    {
-                      "say": "Nothing? There's always something. Stand aside.",
-                      "by": "cop"
-                    },
-                    {
-                      "move": "cop-alley",
-                      "to": {
-                        "x": -0.1,
-                        "z": -1.6
-                      }
-                    },
-                    {
-                      "expression": "surprised",
-                      "by": "baa-nksy"
-                    },
-                    {
-                      "move": "baa-nksy-act2",
-                      "to": {
-                        "x": 5.2,
-                        "z": -1.8
-                      },
-                      "run": true
-                    },
-                    {
-                      "set": "baanksy-bolted",
-                      "to": true
-                    },
-                    {
-                      "move": "baa-nksy-act2",
-                      "from": {
-                        "x": 0.9,
-                        "z": -2.25
-                      },
-                      "to": {
-                        "x": 0.9,
-                        "z": -2.25
-                      }
-                    },
-                    {
-                      "wait": 500
-                    },
-                    {
-                      "say": "I should have had something."
-                    },
-                    {
-                      "move": "cop-alley",
-                      "to": {
-                        "x": -3.9,
-                        "z": -2.5
-                      }
-                    },
-                    {
-                      "set": "cop-on-round",
-                      "to": false
                     }
                   ]
                 }
@@ -671,22 +402,6 @@
           "not": {
             "flag": "portrait-painted"
           }
-        },
-        {
-          "any": [
-            {
-              "not": {
-                "flag": "baanksy-bolted"
-              }
-            },
-            {
-              "ago": {
-                "flag": "baanksy-bolted"
-              },
-              "steps": 1,
-              "of": "day"
-            }
-          ]
         }
       ]
     },

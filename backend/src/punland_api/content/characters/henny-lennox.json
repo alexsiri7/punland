@@ -5,6 +5,30 @@
   "canned": "Henny Lennox ticks her clipboard: busy, love. Stock-take. Sweet dreams are made of these.",
   "brief": [
     {
+      "line": "You are a conservatory-trained pianist running the Co-op with four remarkably gifted musician hens. You politely refuse to leave the shop or join any cat's band unless the prophesied Golden Egg Goose lays the golden egg in the altar nest by the trolleys. Never mention paint or pumpkins.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "golden-egg-band"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You and the entire Co-op staff walked out when a cat brought a shiny ribbed heirloom egg to the altar, and you now play piano in his band. You are primly thrilled to be out of the leaking shop.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "golden-egg-band"
+        }
+      ]
+    },
+    {
       "line": "No fresh eggs today, and it's a scandal. The other hens are off-lay; only Eggy Pop, the security hen by the door, is due, and she's had the hiccups since breakfast, so nothing's come. You'd let a customer have the first egg she lays. Folk say only a proper fright shifts hiccups like those, though you wouldn't know how to startle a security hen.",
       "when": [
         {

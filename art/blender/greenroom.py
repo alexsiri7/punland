@@ -255,6 +255,51 @@ def _build_phone_signpost(room: Room) -> None:
     room.hotspot("phone", sp.finish("phone"), lbl, proxy.finish("proxy_phone"))
 
 
+def _build_noticeboard(room: Room) -> None:
+    """Freestanding timber park noticeboard (`hit_noticeboard`) angled inward beside the left path,
+    advertising the search for the Golden Egg Goose to lead the band."""
+    nb = room.body()
+    nx, nz = -3.22, -1.78
+    yaw_rad = math.radians(20.0)
+    # Build in local coords centered on (0, 0, 0), then move/rotate the finished `hit_noticeboard` empty.
+    for sx in (-0.42, 0.42):
+        bevel_box(nb, (sx - 0.050, 0.0, -0.050), (sx + 0.050, 1.56, 0.050), "bench-wood", bevel=0.010)
+        bevel_box(nb, (sx - 0.075, 0.0, -0.075), (sx + 0.075, 0.14, 0.075), "stone-shade", bevel=0.010)
+    # Corkboard backing & outer timber frame
+    bevel_box(nb, (-0.50, 0.80, -0.052), (0.50, 1.56, 0.052), "bench-wood", bevel=0.014)
+    bevel_box(nb, (-0.44, 0.86, 0.032), (0.44, 1.50, 0.066), "bench-warm", bevel=0.008)
+    # Pitched slate roof canopy raised clear above the fascia sign strip so "NOTICES" never clips
+    rot_box(nb, (0.0, 1.83, -0.08), (1.16, 0.050, 0.25), (24.0, 0.0, 0.0), "roof-slate", bevel=0.010)
+    rot_box(nb, (0.0, 1.83, 0.08), (1.16, 0.050, 0.25), (-24.0, 0.0, 0.0), "roof-slate", bevel=0.010)
+    bevel_box(nb, (-0.44, 1.56, 0.036), (0.44, 1.76, 0.092), "fascia", bevel=0.010)
+    lbl = room.sign("park-notices-lbl", "NOTICES", "gold", 0.105, (0.0, 1.66, 0.108), spacing=1.08)
+    # Pinned side gig flyers
+    flyers = (
+        (-0.40, 1.24, -0.23, 1.46, "teal"),
+        (-0.39, 0.94, -0.22, 1.15, "violet"),
+        (0.22, 1.20, 0.40, 1.44, "gold"),
+        (0.23, 0.92, 0.39, 1.11, "cream"),
+    )
+    for x0, y0, x1, y1, col in flyers:
+        bevel_box(nb, (x0, y0, 0.064), (x1, y1, 0.078), col, bevel=0.004)
+        bevel_box(nb, (0.5 * (x0 + x1) - 0.015, y1 - 0.032, 0.076), (0.5 * (x0 + x1) + 0.015, y1 - 0.005, 0.088), "gold", bevel=0.003)
+    # Prominent central Golden Egg Goose notice pinned with a white feather!
+    bevel_box(nb, (-0.19, 0.95, 0.066), (0.19, 1.46, 0.086), "gold", bevel=0.005)
+    bevel_box(nb, (-0.16, 0.98, 0.080), (0.16, 1.43, 0.096), "cream", bevel=0.004)
+    # Miniature dark ink lines representing the headline text on the flyer
+    for ly in (1.35, 1.28, 1.20, 1.13, 1.06):
+        bevel_box(nb, (-0.12, ly, 0.094), (0.12, ly + 0.020, 0.102), "fascia", bevel=0.002)
+    # White goose feather pin angled across the top-right corner of the notice
+    rot_box(nb, (0.09, 1.41, 0.112), (0.15, 0.042, 0.018), (0.0, 0.0, 32.0), "cream", bevel=0.005)
+    rot_box(nb, (0.09, 1.41, 0.120), (0.18, 0.012, 0.010), (0.0, 0.0, 32.0), "gold", bevel=0.002)
+
+    proxy = room.body()
+    proxy.hull(box((-0.56, 0.0, -0.20), (0.56, 1.90, 0.20)), "fascia")
+    hit = room.hotspot("noticeboard", nb.finish("noticeboard"), lbl, proxy.finish("proxy_noticeboard"), strict=False)
+    hit.location = (nx, -nz, 0.0)
+    hit.rotation_euler.z = yaw_rad
+
+
 def build_greenroom_park(room: Room, body) -> None:
     """Lush Indie Dusk walkable park clearing with winding gravel path, 3 benches (5 seats),
     acoustic bandstand, dusk trees, trimmed hedges, Victorian lamp posts, and warm string lights."""
@@ -339,7 +384,7 @@ def build_greenroom_park(room: Room, body) -> None:
     _hedge(body, 3.35, -2.75, 4.6, -3.25, h=0.72)
     _flower_planter(body, -1.72, -3.10, "violet")
     _flower_planter(body, 1.72, -3.10, "teal")
-    _flower_planter(body, -3.85, -1.55, "gold")
+    _flower_planter(body, -4.15, -1.55, "gold")
     _flower_planter(body, 3.90, -1.65, "violet")
 
     # 6. Center-Back Acoustic Bandstand ("GREENROOM PARK")
@@ -398,6 +443,7 @@ def main() -> None:
     build_greenroom_park(room, body)
     body.finish("greenroom")
     _build_phone_signpost(room)
+    _build_noticeboard(room)
 
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)

@@ -2,6 +2,7 @@ import type { BandMember, StageSlot } from './band';
 import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
 import type { Content, Effect, FadeColour, FlagValue, Hotspot, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory, BoardMiddle } from './content';
 import type { FloorPoint } from './geometry';
+import type { LookoutState } from './lookout';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
 import { MUSICIANS_STAT } from './stats';
@@ -123,6 +124,11 @@ export interface GameState {
    * `openComplaintsBoard`): effects after it wait until the player closes or solves it. Not saved.
    */
   complaintsBoard?: { effects: Effect[]; hotspot: string | null };
+  /**
+   * Baa-nksy's 3D map-view lookout minigame is active (`lookout` effect, schema 1.113).
+   * Transient, never saved.
+   */
+  lookout?: LookoutState;
   /**
    * The interactive Band Lineup / Stage Rearrangement overlay is open (dragging performers to stage
    * positions and dragging/assigning instruments). Not saved.

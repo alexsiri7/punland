@@ -64,6 +64,41 @@
       ]
     },
     {
+      "id": "noticeboard",
+      "name": "Park noticeboard",
+      "verb": "Look at",
+      "target": {
+        "node": "noticeboard"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "golden-egg-band"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A cream card with a white feather pinned to it advertises for the Golden Egg Goose to lead the band. Underneath, someone scribbled in marker that the position is filled by a cat."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Pinned dead centre with a white feather: a notice looking for the Golden Egg Goose to lead the band. Sounds like a very specific audition."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "elvis-parsley",
       "name": "Elvis Parsley",
       "verb": "Talk to",

@@ -24,6 +24,17 @@
   ],
   "brief": [
     {
+      "line": "Every single hen on the Co-op staff just walked out behind a cat carrying a gleaming ribbed pumpkin. You are baffled and treating the unmanned checkout like a classic locked-room detective mystery.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "golden-egg-band"
+        }
+      ]
+    },
+    {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from the Co-op aisles or the news, you still know, and you talk about him as that cat if asked, with your own theories. But for all your powers of deduction you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
       "when": [
         {

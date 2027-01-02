@@ -4749,6 +4749,7 @@ const EFFECTS = kindsOf<Effect>()([
   "showRanking",
   "showArticle",
   "arrangeComplaints",
+  "lookout",
   "gesture",
   "perform",
   "sit",
@@ -5694,6 +5695,11 @@ function readEffect(effect: Field, known: Known): Effect {
       const arrangeComplaints = effect.get("arrangeComplaints");
       if (arrangeComplaints.value !== true) arrangeComplaints.problem("must be true");
       return { arrangeComplaints: true };
+    }
+    case "lookout": {
+      const lookout = effect.get("lookout");
+      if (lookout.value !== true) lookout.problem("must be true");
+      return { lookout: true };
     }
     case "sound":
       return { sound: soundId(effect.get("sound")) };

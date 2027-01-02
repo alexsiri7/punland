@@ -4244,6 +4244,34 @@
             "reply": "One. Who sings that jingle? The voice is familiar, it sounds tired, and it's standing, I should say, about this far away from me."
           }
         ]
+      },
+      {
+        "id": "act2-walkout",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "golden-egg-band"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "The entire Co-op staff walked out behind a shiny pumpkin and left the shop empty.",
+        "opening": "Astounding, my dear fellow. Five hens walked out in formation, zero aprons left behind, and the till is still humming.",
+        "topics": [
+          {
+            "ask": "What do you make of it?",
+            "reply": "A classic case of mass ornithological resignation — sparked by what appeared to be a gilded gourd."
+          },
+          {
+            "ask": "Who's going to scan your shopping?",
+            "reply": "Nobody, it seems. I shall leave exact change and deduct my detective's fee."
+          }
+        ]
       }
     ],
     "coop-shopper-radish": [
@@ -4338,6 +4366,34 @@
           {
             "ask": "What did you make of the beetroot juice in the flat?",
             "reply": "Beetroot, pet! A cousin of mine would be mortified to be mistaken for blood, he bleeds purple and proud."
+          }
+        ]
+      },
+      {
+        "id": "act2-walkout",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "golden-egg-band"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "The entire Co-op staff walked out behind a shiny pumpkin and left the shop empty.",
+        "opening": "Did you see that, pet? Every last hen just walked straight out the door, and I've got eleven hungry kids waiting for soup.",
+        "topics": [
+          {
+            "ask": "Do you know where they went?",
+            "reply": "Behind that cat with the shiny pumpkin, pet — I thought it was a vegetable, they called it an egg!"
+          },
+          {
+            "ask": "Is anyone working the till?",
+            "reply": "Not a feather in sight. I'm tempted to leave a fiver on the conveyor belt and leg it."
           }
         ]
       }

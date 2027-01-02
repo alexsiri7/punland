@@ -818,12 +818,65 @@ class CoOp:
                     add_cyl_y(body, cx, 0.06, 0.88, cz, 0.01, "coop-teal", sides=5)
                     add_ellipsoid(body, (cx, 0.05, cz), (0.035, 0.05, 0.02), "cord", segs=6, rings=3)
             add_box(body, (tx + 0.30, 0.98, tz - 0.25), (tx + 0.34, 1.02, tz + 0.25), "poster-red")
-        # A gumball machine in the bay left of the trolleys, clear of the noticeboard.
-        gx, gz = -8.0, BACK_Z + 0.45
+        # A gumball machine shifted left in the bay beside the altar so the shrine takes centre stage.
+        gx, gz = -8.92, BACK_Z + 0.45
         add_cyl_y(body, gx, 0.0, 0.75, gz, 0.05, "poster-red", sides=8)
         add_box(body, (gx - 0.14, 0.75, gz - 0.14), (gx + 0.14, 0.92, gz + 0.14), "poster-red")
         add_ellipsoid(body, (gx, 1.08, gz), (0.17, 0.17, 0.17), "glass", segs=12, rings=6)
         add_lathe(body, gx, gz, [(1.22, 0.07), (1.28, 0.03)], "poster-red", sides=10)
+
+        # --- Golden Egg Goose Altar (`hit_altar`) between pilasters x = -9.25 and -6.8 ---
+        al = self.room.body()
+        ax, az = -7.80, BACK_Z + 0.36
+        # Stepped dark-timber altar plinth & altar cloth runner
+        add_box(al, (ax - 0.62, 0.0, az - 0.30), (ax + 0.62, 0.14, az + 0.36), "wood-dark")
+        add_box(al, (ax - 0.52, 0.14, az - 0.26), (ax + 0.52, 0.92, az + 0.26), "wood-mid")
+        add_box(al, (ax - 0.58, 0.92, az - 0.29), (ax + 0.58, 1.00, az + 0.30), "counter-top")
+        # Crimson & green runner draped down the front face with gold trim
+        add_box(al, (ax - 0.24, 0.20, az + 0.26), (ax + 0.24, 1.01, az + 0.31), "poster-red")
+        add_box(al, (ax - 0.26, 0.18, az + 0.25), (ax - 0.22, 1.015, az + 0.315), "sign-gold")
+        add_box(al, (ax + 0.22, 0.18, az + 0.25), (ax + 0.26, 1.015, az + 0.315), "sign-gold")
+        add_box(al, (ax - 0.25, 0.20, az + 0.305), (ax + 0.25, 0.24, az + 0.32), "coop-green")
+        # Empty woven straw & crimson velvet nest waiting for the prophesied golden egg
+        add_lathe(al, ax, az + 0.04, [(1.00, 0.20), (1.06, 0.25), (1.13, 0.24), (1.14, 0.18)], "straw-dark", sides=14)
+        add_lathe(al, ax, az + 0.04, [(1.01, 0.18), (1.09, 0.19)], "straw", sides=12)
+        add_ellipsoid(al, (ax, 1.06, az + 0.04), (0.14, 0.04, 0.14), "poster-red", segs=10, rings=4)
+        # Rear pedestal riser with brass Golden Egg Goose bust + tiny crown
+        add_box(al, (ax - 0.16, 1.00, BACK_Z + 0.06), (ax + 0.16, 1.24, BACK_Z + 0.26), "wood-dark")
+        add_lathe(al, ax, BACK_Z + 0.16, [(1.24, 0.11), (1.30, 0.09), (1.36, 0.10), (1.46, 0.06), (1.58, 0.045)], "brass", sides=12)
+        add_ellipsoid(al, (ax, 1.62, BACK_Z + 0.18), (0.065, 0.070, 0.085), "brass", segs=10, rings=5)
+        add_box(al, (ax - 0.025, 1.60, BACK_Z + 0.24), (ax + 0.025, 1.635, BACK_Z + 0.33), "sign-gold")
+        # Tiny three-pointed brass crown perched on the goose bust
+        add_cyl_y(al, ax, 1.68, 1.72, BACK_Z + 0.18, 0.042, "sign-gold", sides=8)
+        for ci in (-0.032, 0.0, 0.032):
+            add_box(al, (ax + ci - 0.01, 1.72, BACK_Z + 0.165), (ax + ci + 0.01, 1.77, BACK_Z + 0.195), "sign-gold")
+        # Flanking glowing tea lights & miniature music offerings (drumsticks + guitar pick)
+        for side in (-1.0, 1.0):
+            tx = ax + side * 0.40
+            tz = az + 0.06
+            add_cyl_y(al, tx, 1.00, 1.055, tz, 0.048, "brass", sides=10)
+            add_cyl_y(al, tx, 1.055, 1.075, tz, 0.038, "cream", sides=8)
+            add_ellipsoid(al, (tx, 1.11, tz), (0.016, 0.032, 0.016), "bulb", segs=6, rings=3)
+        # Tiny crossed drumsticks on the left edge and a gold guitar pick on the right
+        add_box(al, (ax - 0.46, 1.00, az + 0.19), (ax - 0.28, 1.022, az + 0.215), "wood-light")
+        add_box(al, (ax - 0.43, 1.00, az + 0.15), (ax - 0.30, 1.022, az + 0.24), "wood-mid")
+        add_ellipsoid(al, (ax + 0.38, 1.01, az + 0.20), (0.042, 0.012, 0.048), "coop-teal", segs=6, rings=2)
+        # Wall plaque behind the altar reading "THE GOLDEN EGG GOOSE"
+        add_box(al, (ax - 0.84, 1.98, BACK_Z + 0.01), (ax + 0.84, 2.38, BACK_Z + 0.09), "sign-gold")
+        add_box(al, (ax - 0.78, 2.04, BACK_Z + 0.06), (ax + 0.78, 2.32, BACK_Z + 0.11), "coop-green")
+        sign_altar = self.room.sign(
+            "altar-sign",
+            "THE GOLDEN EGG GOOSE",
+            "sign-gold",
+            0.095,
+            (ax, 2.18, BACK_Z + 0.118),
+            spacing=1.05,
+        )
+        # Warm dedicated pendant lamp hanging over the altar
+        add_cyl_y(body, ax, 2.58, CEIL_Y - 0.05, az + 0.08, 0.012, "cord", sides=6)
+        add_lathe(body, ax, az + 0.08, [(2.46, 0.18), (2.56, 0.09), (2.60, 0.04)], "lamp-shade", sides=12)
+        add_ellipsoid(body, (ax, 2.43, az + 0.08), (0.065, 0.072, 0.065), "bulb", segs=10, rings=5)
+        self.room.hotspot("altar", al.finish("altar"), sign_altar, strict=False)
 
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
@@ -842,7 +895,12 @@ def main() -> None:
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
-        room.previews(os.path.abspath(args.previews))
+        from lib.preview import camera, render
+
+        folder = os.path.abspath(args.previews)
+        room.previews(folder)
+        altar_cam = camera("altar_preview", blender((-7.25, 1.48, -1.65)), blender((-7.80, 1.25, -3.90)))
+        render(os.path.join(folder, "altar.png"), altar_cam)
 
 
 if __name__ == "__main__":

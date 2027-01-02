@@ -86,7 +86,18 @@
         }
       ],
       "then": "cleared-greeting",
-      "else": "act2-greeting"
+      "else": "if-act2-joined"
+    },
+    {
+      "id": "if-act2-joined",
+      "type": "branch",
+      "if": [
+        {
+          "flag": "golden-egg-band"
+        }
+      ],
+      "then": "act2-joined-questions",
+      "else": "act2-questions"
     },
     {
       "id": "hiccups-questions",
@@ -333,6 +344,10 @@
       "type": "choice",
       "options": [
         {
+          "text": "I heard you drum. Fancy joining a band?",
+          "next": "act2-refuse"
+        },
+        {
           "text": "Caught any shoplifters yet?",
           "next": "act2-shoplifters"
         },
@@ -341,6 +356,34 @@
           "next": null
         }
       ]
+    },
+    {
+      "id": "act2-refuse",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Blast beats at a hundred and eighty, mate. I don't leave this door for anyone short of the Golden Egg Goose.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-joined-questions",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Brought your sticks?",
+          "next": "act2-joined-reply"
+        },
+        {
+          "text": "I'll leave you to it.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "act2-joined-reply",
+      "type": "line",
+      "speaker": "eggy-pop",
+      "text": "Always packed. Door's on its own till after the gig.",
+      "next": "act2-joined-questions"
     },
     {
       "id": "disguised-greeting",

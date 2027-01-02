@@ -1302,6 +1302,8 @@ export type Effect =
   | { showArticle: true }
   /** Opens the Gutter Lane complaints corkboard lyric-arranger; effects after it wait until it closes or is solved. */
   | { arrangeComplaints: true }
+  /** Opens the map-view lookout minigame for Baa-nksy (schema 1.113); effects after it wait until it resolves or is cancelled. */
+  | { lookout: true }
   /** Adds `by` (a fixed number, or a computed amount from another stat, schema 1.54) to the stat; may be negative. */
   | { changeStat: StatId; by: number | ComputedStatAmount }
   /**

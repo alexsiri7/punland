@@ -1,46 +1,164 @@
 {
   "id": "cluck-berry-offline",
   "character": "cluck-berry",
-  "entry": "greeting",
+  "entry": "start",
   "nodes": [
     {
-      "id": "greeting",
+      "id": "start",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } },
+        { "flag": "bark-took-cluck-berry" }
+      ],
+      "then": "barks-band-greeting",
+      "else": "if-act3-disguised"
+    },
+    {
+      "id": "if-act3-disguised",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } }
+      ],
+      "then": "disguised-questions",
+      "else": "if-act3-cleared"
+    },
+    {
+      "id": "if-act3-cleared",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "goal": "clear-name" }
+      ],
+      "then": "cleared-greeting",
+      "else": "if-act1"
+    },
+    {
+      "id": "if-act1",
+      "type": "branch",
+      "if": [{ "act": "1" }],
+      "then": "act1-questions",
+      "else": "if-act2-joined"
+    },
+    {
+      "id": "if-act2-joined",
+      "type": "branch",
+      "if": [{ "flag": "golden-egg-band" }],
+      "then": "act2-joined-questions",
+      "else": "act2-questions"
+    },
+    {
+      "id": "barks-band-greeting",
       "type": "line",
       "speaker": "cluck-berry",
       "text": "Welcome in, Johnny B.! You're being served by the bass player of Bark Anthony's band.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
       "id": "old-for-a-band",
       "type": "line",
       "speaker": "cluck-berry",
       "text": "My knees gave up on stages years ago, Johnny B., so I haven't told them.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
       "id": "why-left-cat",
       "type": "line",
       "speaker": "cluck-berry",
       "text": "He left town, Johnny B., and a bass line on its own is just a hum.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
-      "id": "questions",
+      "id": "barks-band-questions",
       "type": "choice",
       "options": [
-        {
-          "text": "Aren't you a bit old for a band?",
-          "next": "old-for-a-band"
-        },
-        {
-          "text": "Why did you leave the cat's band?",
-          "next": "why-left-cat"
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": null
-        }
+        { "text": "Aren't you a bit old for a band?", "next": "old-for-a-band" },
+        { "text": "Why did you leave the cat's band?", "next": "why-left-cat" },
+        { "text": "I'll leave you to it.", "next": null }
       ]
+    },
+    {
+      "id": "disguised-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Ever played a real stage?", "next": "disguised-stage" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "disguised-stage",
+      "type": "line",
+      "speaker": "cluck-berry",
+      "text": "Played a real stage back in the day, Felix. Still got the duck walk in me.",
+      "next": "disguised-questions"
+    },
+    {
+      "id": "cleared-greeting",
+      "type": "line",
+      "speaker": "cluck-berry",
+      "text": "Cleared and headlining, Johnny B. — I knew those glasses weren't fooling my bass ear.",
+      "next": "cleared-questions"
+    },
+    {
+      "id": "cleared-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Thank you, Cluck.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Quiet shift at the till?", "next": "act1-till" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-till",
+      "type": "line",
+      "speaker": "cluck-berry",
+      "text": "Steady beat, Johnny B. Beep, beep, drawer — practically rock and roll.",
+      "next": "act1-questions"
+    },
+    {
+      "id": "act2-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Fancy playing bass in my band?", "next": "act2-refuse" },
+        { "text": "Why do you keep tapping the scanner like that?", "next": "act2-scanner" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-refuse",
+      "type": "line",
+      "speaker": "cluck-berry",
+      "text": "I invented the duck walk, Johnny B., and this till's kept my thumb strong. We only pack up for the Golden Egg Goose.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-scanner",
+      "type": "line",
+      "speaker": "cluck-berry",
+      "text": "Practicing my twelve-bar groove on tins of soup. Don't tell Henny.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-joined-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Glad to have you on bass.", "next": "act2-joined-reply" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-joined-reply",
+      "type": "line",
+      "speaker": "cluck-berry",
+      "text": "Beat the price gun by a mile, Johnny B.",
+      "next": "act2-joined-questions"
     }
   ]
 }

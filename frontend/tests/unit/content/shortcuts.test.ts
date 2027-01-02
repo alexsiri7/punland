@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
-import { type Command, COMPLAINTS_SOLVED_LINES, type GameEvent, type GameState, newGame, type RoomId, speechMs } from '../../../src/domain';
+import { type Command, COMPLAINTS_SOLVED_LINES, type GameEvent, type GameState, isCopInWindow, newGame, type RoomId, speechMs } from '../../../src/domain';
 import { allHold, apply, isPresent, offers } from '../../../src/rules';
 import { found, having, hotspotIn, linesOf, nonEmpty, triggerIn } from './files';
 
@@ -187,25 +187,51 @@ describe("the Boss's jacket", () => {
 
 describe('the Baa-nksy portrait', () => {
   const start = () => play(act2('alley'), [go('baa-nksy-act2')]);
-  const baaInteraction = hotspotIn(content, 'alley', 'baa-nksy-act2').interactions.find((i) => i.effects.some((e) => 'prompt' in e))!;
+  const baaInteraction = hotspotIn(content, 'alley', 'baa-nksy-act2').interactions.find(
+    (i) => !i.when && i.effects.some((e) => 'prompt' in e),
+  )!;
   const baaPrompt = baaInteraction.effects.find((e) => 'prompt' in e)!;
   const baaOptions = 'options' in baaPrompt ? baaPrompt.options : [];
   const introLines = linesOf(baaInteraction.effects.slice(0, baaInteraction.effects.indexOf(baaPrompt)));
 
-  it('is painted in a cloud of smoke once Paws sends the cop the wrong way, and draws a crowd the next morning', () => {
+  const settleWithEvents = (initial: GameState) => {
+    const events: GameEvent[] = [];
+    const lines: { line: string; by: string | null; at: number }[] = [];
+    let ms = 0;
+    let state = initial;
+    for (let i = 0; (state.walk || state.cue) && i < 4000; i++) {
+      const res = apply(content, state, { type: 'tick', dtMs: 50 });
+      ms += 50;
+      state = res.state;
+      events.push(...res.events);
+      for (const e of res.events) if (e.type === 'said') lines.push({ line: e.line, by: e.by ?? null, at: ms });
+    }
+    return { state, events, lines };
+  };
+
+  it('is painted in a cloud of smoke once Paws warns Baa-nksy on the map lookout, and draws a crowd the next morning', () => {
     const talk = start();
     paced(talk.lines);
     expect(talk.said).toEqual(introLines);
-    const distract = answerOption(talk.state, (o) => o.effects.some((e) => 'set' in e && e.set === 'portrait-painted'));
-    const chosen = talk.state.prompting!.options[distract.type === 'answer' ? distract.option : -1]!;
-    const { state, events, lines, said } = play(talk.state, [distract]);
-    paced(lines);
-    expect(said).toEqual(linesOf(chosen.effects));
-    // The sheep on the wall is Paws, and Baa-nksy gone, only once the smoke hides them both.
-    expect(events.find((e) => e.type === 'smoked')).toEqual({ type: 'smoked', hotspots: ['mural', 'baa-nksy-act2'], ms: 2400 });
-    const smoked = events.findIndex((e) => e.type === 'smoked');
+    const accept = answerOption(talk.state, (o) => o.effects.some((e) => 'lookout' in e));
+    let { state } = play(talk.state, [accept]);
+    expect(state.lookout).toBeDefined();
+    let warned = false;
+    for (let i = 0; i < 300 && state.lookout; i++) {
+      if (!warned && isCopInWindow(state.lookout)) {
+        state = apply(content, state, { type: 'lookoutAlert' }).state;
+        warned = true;
+      }
+      state = apply(content, state, { type: 'tick', dtMs: 100 }).state;
+    }
+    expect(warned).toBe(true);
+    expect(state.lookout).toBeUndefined();
+    const settled = settleWithEvents(state);
+    state = settled.state;
+    expect(settled.events.find((e) => e.type === 'smoked')).toEqual({ type: 'smoked', hotspots: ['mural', 'baa-nksy-act2'], ms: 2400 });
+    const smoked = settled.events.findIndex((e) => e.type === 'smoked');
     for (const [type, hotspot] of [['hotspotHidden', 'mural'], ['hotspotHidden', 'baa-nksy-act2'], ['hotspotShown', 'mural-paws']] as const) {
-      expect(events.findIndex((e) => e.type === type && e.hotspot === hotspot)).toBeGreaterThan(smoked);
+      expect(settled.events.findIndex((e) => e.type === type && e.hotspot === hotspot)).toBeGreaterThan(smoked);
     }
     expect(state.flags['portrait-painted']).toBe(true);
     expect(here(state, 'baa-nksy-act2')).toBe(false);
@@ -217,7 +243,6 @@ describe('the Baa-nksy portrait', () => {
     const up = content.watches.find((w) => w.id === 'act2-portrait-up')!;
     expect(allHold(content, state, up.when)).toBe(false);
     expect(allHold(content, { ...state, day: 3 }, up.when)).toBe(true);
-    // It goes up by itself as the day turns.
     const turned = play({ ...state, dayPending: 'end' }, [{ type: 'tick', dtMs: 50 }]).state;
     expect(turned.day).toBe(3);
     expect(turned.flags['portrait-up']).toBe(true);
@@ -231,32 +256,38 @@ describe('the Baa-nksy portrait', () => {
     expect(here(back.state, 'gawper-henny-lennox')).toBe(true);
   });
 
-  const wrongIndices = baaOptions
-    .map((o, i) => ({ o, i }))
-    .filter(({ o }) => !o.effects.some((e) => 'set' in e && e.set === 'portrait-painted'))
-    .map(({ i }) => i);
+  it('has a decline option and keeps Baa-nksy available to retry after a mistimed lookout', () => {
+    expect(baaOptions.length).toBeGreaterThanOrEqual(2);
+    const decline = answerOption(start().state, (o) => !o.effects.some((e) => 'lookout' in e));
+    const declined = play(start().state, [decline]);
+    expect(declined.state.lookout).toBeUndefined();
+    expect(declined.state.flags['portrait-painted']).toBeUndefined();
+    expect(here(declined.state, 'baa-nksy-act2')).toBe(true);
 
-  it('has wrong answers that risk sending Baa-nksy away', () => {
-    expect(wrongIndices.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it.each(wrongIndices)('sends Baa-nksy running until the next day on wrong option #%i', (index) => {
+    // Too early sets baanksy-tried and allows retrying right away.
     const talk = start().state;
-    const expected = linesOf(baaOptions[index]!.effects);
-    const { state, lines, said } = play(talk, [{ type: 'answer', option: index }]);
-    expect(said).toEqual(expected);
-    paced(lines);
-    expect(state.flags['portrait-painted']).toBeUndefined();
-    expect(here(state, 'baa-nksy-act2')).toBe(false);
-    expect(here({ ...state, day: 3 }, 'baa-nksy-act2')).toBe(true);
-    // Back where he paints, to be asked again.
-    const { target } = content.rooms.alley!.hotspots.find((h) => h.id === 'baa-nksy-act2')!;
-    expect(state.placed['alley/baa-nksy-act2']).toEqual('at' in target && target.at);
-    // And a second time, the day after that.
-    const again = play({ ...state, day: 3 }, [go('baa-nksy-act2')]).state;
-    const second = play(again, [{ type: 'answer', option: index }]).state;
-    expect(here(second, 'baa-nksy-act2')).toBe(false);
-    expect(here({ ...second, day: 4 }, 'baa-nksy-act2')).toBe(true);
+    const accept = answerOption(talk, (o) => o.effects.some((e) => 'lookout' in e));
+    let early = play(talk, [accept]).state;
+    early = apply(content, early, { type: 'lookoutAlert' }).state;
+    for (let i = 0; i < 80 && early.lookout; i++) {
+      early = apply(content, early, { type: 'tick', dtMs: 100 }).state;
+    }
+    early = settleWithEvents(early).state;
+    expect(early.flags['portrait-painted']).toBeUndefined();
+    expect(early.flags['baanksy-tried']).toBe(true);
+    expect(here(early, 'baa-nksy-act2')).toBe(true);
+
+    // Too late sets baanksy-tried and allows retrying right away.
+    const talk2 = play(early, [go('baa-nksy-act2')]).state;
+    const accept2 = answerOption(talk2, (o) => o.effects.some((e) => 'lookout' in e));
+    let late = play(talk2, [accept2]).state;
+    for (let i = 0; i < 250 && late.lookout; i++) {
+      late = apply(content, late, { type: 'tick', dtMs: 100 }).state;
+    }
+    late = settleWithEvents(late).state;
+    expect(late.flags['portrait-painted']).toBeUndefined();
+    expect(late.flags['baanksy-tried']).toBe(true);
+    expect(here(late, 'baa-nksy-act2')).toBe(true);
   });
 
   it("puts the same picture on Act 3's wanted posters", () => {
@@ -284,6 +315,7 @@ describe('the Long Lunch', () => {
     const online = { ...took.state, room: 'trending', at: { ...content.rooms.trending!.start } };
     const shown = play(online, [go('kim-kar-dachshund'), { type: 'offer', character: 'kim-kar-dachshund', item: 'hot-dog-flyer' }]).state;
     expect(shown.flags['kim-coming']).toBe(true);
+    expect(shown.flags['influencers-fed']).toBeUndefined();
     expect(shown.inventory.carried).not.toContain('hot-dog-flyer');
     expect(here(shown, 'kim-kar-dachshund')).toBe(false);
     expect(here({ ...shown, room: 'pub', at: { ...content.rooms.pub!.start } }, 'kim-kar-dachshund')).toBe(true);
@@ -298,14 +330,18 @@ describe('the Long Lunch', () => {
     const asked = play(basement, [go('stage-dark')]).state;
     const rehearse = answerOption(asked, (o) => o.effects.length > 0);
     const chosen = asked.prompting!.options[rehearse.type === 'answer' ? rehearse.option : -1]!;
-    const kimLines = linesOf(chosen.effects.filter((e) => 'say' in e && e.by === 'kim-kar-dachshund'));
+    const kimLines = linesOf(chosen.effects.filter((e) => 'say' in e && e.by === 'kim-kar-dachshund')).map((l) =>
+      l.replace('{band}', 'the band'),
+    );
     const { state, lines, said } = play(asked, [rehearse]);
     const at = said.indexOf(kimLines[0]!);
     expect(at).toBeGreaterThanOrEqual(0);
     expect(said).toEqual(expect.arrayContaining(kimLines));
-    paced(lines.slice(0, at + 4));
+    paced(lines.slice(0, at + 6));
+    expect(state.flags['influencers-fed']).toBe(true);
     expect(state.stats['music-quality']! - basement.stats['music-quality']!).toBe(114);
-    expect(state.stats['online-presence']! - basement.stats['online-presence']!).toBe(23);
+    expect(state.stats['online-presence']! - basement.stats['online-presence']!).toBe(253);
+    expect(state.stats.followers! - basement.stats.followers!).toBe(270);
 
     // Once: the next rehearsal is without her.
     const next = play({ ...state, room: basement.room, at: basement.at }, [go('stage-dark')]).state;

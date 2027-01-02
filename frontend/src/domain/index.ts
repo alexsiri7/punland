@@ -12,7 +12,6 @@ export {
 export {
   COMPLAINT_SLIPS,
   type ComplaintRhymeGroup,
-  type ComplaintRhymeHighlight,
   COMPLAINTS_LYRICS_REWARD,
   COMPLAINTS_PUNCHLINE,
   COMPLAINTS_SLOT_COUNT,
@@ -26,6 +25,34 @@ export {
   type ComplaintVerseStatus,
   evaluateComplaintVerse,
 } from './complaints';
+export {
+  createLookout,
+  isCopInWindow,
+  LOOKOUT_ALLEY_ENTRY_Z,
+  LOOKOUT_ALLEY_EXIT,
+  LOOKOUT_ALLEY_INSPECT,
+  LOOKOUT_ALLEY_MOUTH,
+  LOOKOUT_BAA_ESCAPE,
+  LOOKOUT_BAA_FACES,
+  LOOKOUT_BAA_RUN_SPEED,
+  LOOKOUT_BAA_START,
+  LOOKOUT_COP_APPROACH_SPEED,
+  LOOKOUT_COP_PATROL_SPEED,
+  LOOKOUT_NEAR_M,
+  LOOKOUT_PAWS_AT,
+  LOOKOUT_PAWS_FACES,
+  LOOKOUT_ROUTES,
+  type LookoutCallout,
+  type LookoutCopStep,
+  type LookoutOutcome,
+  type LookoutPhase,
+  type LookoutRoute,
+  type LookoutState,
+  type LookoutStepResult,
+  type LookoutWaypoint,
+  stepLookout,
+  triggerLookoutAlert,
+} from './lookout';
 export type { Command, GameEvent, ShowMatch, ShowMatchKind, StoryAsk } from './commands';
 export {
   advanceTownClock,

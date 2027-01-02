@@ -1,28 +1,166 @@
 {
   "id": "henny-lennox-offline",
   "character": "henny-lennox",
-  "entry": "greeting",
+  "entry": "start",
   "nodes": [
     {
-      "id": "greeting",
+      "id": "start",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } },
+        { "flag": "bark-took-henny-lennox" }
+      ],
+      "then": "barks-band-greeting",
+      "else": "if-act3-disguised"
+    },
+    {
+      "id": "if-act3-disguised",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "not": { "goal": "clear-name" } }
+      ],
+      "then": "disguised-questions",
+      "else": "if-act3-cleared"
+    },
+    {
+      "id": "if-act3-cleared",
+      "type": "branch",
+      "if": [
+        { "act": "3" },
+        { "goal": "clear-name" }
+      ],
+      "then": "cleared-greeting",
+      "else": "if-act1"
+    },
+    {
+      "id": "if-act1",
+      "type": "branch",
+      "if": [{ "act": "1" }],
+      "then": "act1-questions",
+      "else": "if-act2-joined"
+    },
+    {
+      "id": "if-act2-joined",
+      "type": "branch",
+      "if": [{ "flag": "golden-egg-band" }],
+      "then": "act2-joined-questions",
+      "else": "act2-questions"
+    },
+    {
+      "id": "barks-band-greeting",
       "type": "line",
       "speaker": "henny-lennox",
       "text": "Welcome to the Co-op. I play piano for Bark Anthony now, so I can give you four minutes.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
       "id": "band-and-shop",
       "type": "line",
       "speaker": "henny-lennox",
       "text": "It's on the rota, between deliveries and mopping.",
-      "next": "questions"
+      "next": "barks-band-questions"
     },
     {
       "id": "played-with-cat",
       "type": "line",
       "speaker": "henny-lennox",
       "text": "I did. He left without handing in his notice, so I took the next shift.",
-      "next": "questions"
+      "next": "barks-band-questions"
+    },
+    {
+      "id": "barks-band-questions",
+      "type": "choice",
+      "options": [
+        { "text": "How do you fit a band in around the shop?", "next": "band-and-shop" },
+        { "text": "Didn't you play with the cat off the posters?", "next": "played-with-cat" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "disguised-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Do you know Bark Anthony?", "next": "disguised-bark" },
+        { "text": "Anything odd about the shop lately?", "next": "disguised-roof" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "disguised-bark",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "He shops here for bones, Felix. If you're from the Echo, mention the leak in aisle two.",
+      "next": "disguised-questions"
+    },
+    {
+      "id": "disguised-roof",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Just the roof dripping on the digestive biscuits. Put that in your headline.",
+      "next": "disguised-questions"
+    },
+    {
+      "id": "cleared-greeting",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "You were Felix the whole time. Honestly, it's the first thing in Punland that's run neatly all year.",
+      "next": "cleared-questions"
+    },
+    {
+      "id": "cleared-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Will you be at the Holding Pen tonight?", "next": "cleared-tonight" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "cleared-tonight",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Front row, once the till's cashed up. Try not to make us wait.",
+      "next": "cleared-questions"
+    },
+    {
+      "id": "act1-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Who runs this supermarket?", "next": "act1-who" },
+        {
+          "text": "Where can I get a fresh egg?",
+          "next": "fresh-egg",
+          "when": [
+            { "not": { "known": "eggs-lead" } },
+            { "act": "1" },
+            { "flag": "chef-briefed" },
+            { "not": { "known": "eggy-hiccups" } },
+            { "not": { "has": "egg" } },
+            { "not": { "flag": "got-egg" } }
+          ]
+        },
+        {
+          "text": "Where can I buy cheese in town?",
+          "next": "buy-cheese",
+          "when": [
+            { "not": { "known": "cheese-coop-lead" } },
+            { "act": "1" },
+            { "shown": "bring-cheese" },
+            { "not": { "known": "coop-out-of-cheese" } },
+            { "not": { "has": "cheese" } },
+            { "not": { "goal": "bring-cheese" } }
+          ]
+        },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act1-who",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "All of us. It's a co-op — owned by the members, staffed by the hens.",
+      "next": "act1-questions"
     },
     {
       "id": "fresh-egg",
@@ -34,15 +172,8 @@
     {
       "id": "fresh-egg-result",
       "type": "action",
-      "effects": [
-        {
-          "learn": "eggs-lead"
-        },
-        {
-          "learn": "eggy-hiccups"
-        }
-      ],
-      "next": "questions"
+      "effects": [{ "learn": "eggs-lead" }, { "learn": "eggy-hiccups" }],
+      "next": "act1-questions"
     },
     {
       "id": "buy-cheese",
@@ -54,97 +185,69 @@
     {
       "id": "buy-cheese-result",
       "type": "action",
-      "effects": [
-        {
-          "learn": "cheese-coop-lead"
-        },
-        {
-          "learn": "coop-out-of-cheese"
-        }
-      ],
-      "next": "questions"
+      "effects": [{ "learn": "cheese-coop-lead" }, { "learn": "coop-out-of-cheese" }],
+      "next": "act1-questions"
     },
     {
-      "id": "questions",
+      "id": "act2-questions",
       "type": "choice",
       "options": [
-        {
-          "text": "How do you fit a band in around the shop?",
-          "next": "band-and-shop"
-        },
-        {
-          "text": "Didn't you play with the cat off the posters?",
-          "next": "played-with-cat"
-        },
-        {
-          "text": "Where can I get a fresh egg?",
-          "next": "fresh-egg",
-          "when": [
-            {
-              "not": {
-                "known": "eggs-lead"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "flag": "chef-briefed"
-            },
-            {
-              "not": {
-                "known": "eggy-hiccups"
-              }
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "flag": "got-egg"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Where can I buy cheese in town?",
-          "next": "buy-cheese",
-          "when": [
-            {
-              "not": {
-                "known": "cheese-coop-lead"
-              }
-            },
-            {
-              "act": "1"
-            },
-            {
-              "shown": "bring-cheese"
-            },
-            {
-              "not": {
-                "known": "coop-out-of-cheese"
-              }
-            },
-            {
-              "not": {
-                "has": "cheese"
-              }
-            },
-            {
-              "not": {
-                "goal": "bring-cheese"
-              }
-            }
-          ]
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": null
-        }
+        { "text": "Do you play piano? I'm putting a band together.", "next": "act2-refuse" },
+        { "text": "What's that little shrine by the trolleys?", "next": "act2-altar" },
+        { "text": "Do hens really read sheet music?", "next": "act2-sheet" },
+        { "text": "I'll leave you to it.", "next": null }
       ]
+    },
+    {
+      "id": "act2-refuse",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "I'm conservatory-trained, love, and the whole floor plays like a house on fire. We don't leave the shop for just anybody.",
+      "next": "act2-refuse-reply"
+    },
+    {
+      "id": "act2-refuse-reply",
+      "type": "choice",
+      "options": [
+        { "text": "Who would you leave the shop for?", "next": "act2-goose" },
+        { "text": "Fair enough. Nice apron.", "next": "act2-questions" }
+      ]
+    },
+    {
+      "id": "act2-goose",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Only the Golden Egg Goose. When the right egg hits that nest by the trolleys, we drop the stocktake and follow.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-altar",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "That's the altar to the Golden Egg Goose. The nest's been empty since we opened, and I dust it twice a day.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-sheet",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Sight-read Chopin before we open the shutters. The bread aisle's great for acoustics.",
+      "next": "act2-questions"
+    },
+    {
+      "id": "act2-joined-questions",
+      "type": "choice",
+      "options": [
+        { "text": "Ready for the next show?", "next": "act2-joined-ready" },
+        { "text": "I'll leave you to it.", "next": null }
+      ]
+    },
+    {
+      "id": "act2-joined-ready",
+      "type": "line",
+      "speaker": "henny-lennox",
+      "text": "Always. Keep that heirloom egg somewhere cool, darling.",
+      "next": "act2-joined-questions"
     }
   ]
 }
