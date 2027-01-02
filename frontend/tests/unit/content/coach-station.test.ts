@@ -618,7 +618,7 @@ describe('the guitar mended at the music shop', () => {
 describe('Lionel Rent-chie in the Co-op', () => {
   it('asked for a room without a job, he sends the cat to find one; with one, he is talked down to the room on Gutter Lane', () => {
     const inCoop: GameState = { ...newGame(content), act: '1', room: 'co-op', at: { ...content.rooms['co-op']!.start }, goals: ['arrival', 'go-crows', 'meet-crows'] };
-    const refused = play(inCoop, [activate('landlord'), pick('lovely-places'), pick('if-hired'), pick(null)]).state;
+    const refused = play(inCoop, [activate('landlord'), pick('lovely-places'), pick(null)]).state;
     expect(refused.addedGoals).toContain('get-job');
     expect(refused.flags['room-rented']).toBeUndefined();
     // The rent is whatever the cat has on him, and nothing when he is broke.

@@ -171,7 +171,7 @@
       "id": "milktini-songwriting",
       "type": "line",
       "speaker": "bartender",
-      "text": "Try asking around in the coop or in the music shop?",
+      "text": "I wouldn't know, I just pour the drinks.",
       "next": "act1-questions"
     },
     {
@@ -179,13 +179,6 @@
       "type": "line",
       "speaker": "bartender",
       "text": "Cream, dry vermouth, and one anchovy for courage.",
-      "next": "act1-questions"
-    },
-    {
-      "id": "milktini-another",
-      "type": "line",
-      "speaker": "bartender",
-      "text": "There's a full one in your paw. Finish that before I start running a dairy.",
       "next": "act1-questions"
     },
     {
@@ -233,7 +226,7 @@
       "id": "needs-room-who-lets-rooms",
       "type": "line",
       "speaker": "bartender",
-      "text": "I wouldn't know, I stay in the flat over the pub. Ask around the Co-op?",
+      "text": "I wouldn't know, I stay in the flat over the pub.",
       "next": "act1-questions"
     },
     {
@@ -268,21 +261,7 @@
       "id": "act1-guitar-string",
       "type": "line",
       "speaker": "bartender",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "next": "act1-guitar-string-result"
-    },
-    {
-      "id": "act1-guitar-string-result",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "shop-strings"
-        },
-        {
-          "set": "shop-lead",
-          "to": true
-        }
-      ],
+      "text": "I wouldn't know where to get strings, sorry.",
       "next": "act1-questions"
     },
     {
@@ -1752,29 +1731,6 @@
       "id": "cleared-questions",
       "type": "choice",
       "options": [
-        {
-          "text": "Thanks for believing in me.",
-          "next": "cleared-thanks"
-        },
-        {
-          "text": "How do I get my band to the top?",
-          "when": [
-            {
-              "not": {
-                "known": "prime-slot-ideas"
-              }
-            },
-            {
-              "shown": "prime-slot"
-            },
-            {
-              "not": {
-                "goal": "prime-slot"
-              }
-            }
-          ],
-          "next": "cleared-reach-the-top"
-        },
         {
           "text": "Thank you for sticking by me.",
           "when": [

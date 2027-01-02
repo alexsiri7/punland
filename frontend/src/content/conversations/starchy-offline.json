@@ -161,7 +161,7 @@
       "id": "case-start-where-to-start",
       "type": "line",
       "speaker": "starchy",
-      "text": "Sealed by the beet cop. Keys are on his belt down at the coach station \u2014 and he never takes his eyes off that beat.",
+      "text": "The flat's sealed by the beet cop. Nobody gets in without a key.",
       "next": "case-start-questions"
     },
     {
@@ -195,7 +195,6 @@
         },
         {
           "text": "How do we get past the beet cop?",
-          "next": "case-start-get-past-cop",
           "when": [
             {
               "flag": "tried-sm-door"
@@ -210,11 +209,11 @@
                 "flag": "cop-chatty"
               }
             }
-          ]
+          ],
+          "next": "case-start-get-past-cop"
         },
         {
           "text": "He's talking. Now what?",
-          "next": "case-start-cop-is-talking",
           "when": [
             {
               "flag": "cop-chatty"
@@ -224,7 +223,8 @@
                 "has": "cop-keys"
               }
             }
-          ]
+          ],
+          "next": "case-start-cop-is-talking"
         },
         {
           "text": "Why are you helping me?",
@@ -247,7 +247,7 @@
       "id": "cheese-trail-follow-the-cheese",
       "type": "line",
       "speaker": "starchy",
-      "text": "I'd start at the Co-op. Nobody in Punland buys cheese by the kilo without leaving a receipt.",
+      "text": "Nobody in Punland buys cheese by the kilo without someone noticing.",
       "next": "cheese-trail-questions"
     },
     {
@@ -268,7 +268,7 @@
       "id": "bark-flat-greeting",
       "type": "line",
       "speaker": "starchy",
-      "text": "We're inside Bark Anthony's flat, kid. Search every corner \u2014 we need motive, method, and proof before we pin this on the board.",
+      "text": "We're inside Bark Anthony's flat, kid. Search every corner — we need motive, method, and proof before we pin this on the board.",
       "next": "bark-flat-questions"
     },
     {
@@ -331,7 +331,7 @@
       "id": "show-night-ready-for-show",
       "type": "line",
       "speaker": "starchy",
-      "text": "Evidence is solid. All we're missing is the Song Master himself \u2014 let's head over to The Three Crows.",
+      "text": "Evidence is solid. All we're missing is the Song Master himself — let's head over to The Three Crows.",
       "next": "show-night-questions"
     },
     {
@@ -382,18 +382,17 @@
       "options": [
         {
           "text": "How do we get past the badger?",
-          "next": "need-passes-see-a-real-pass",
           "when": [
             {
               "not": {
                 "has": "backstage-pass"
               }
             }
-          ]
+          ],
+          "next": "need-passes-see-a-real-pass"
         },
         {
           "text": "How do we get past the badger?",
-          "next": "need-passes-three-photos",
           "when": [
             {
               "has": "backstage-pass"
@@ -403,11 +402,11 @@
                 "flag": "pass-photo"
               }
             }
-          ]
+          ],
+          "next": "need-passes-three-photos"
         },
         {
           "text": "Where does a town like this keep its forgers?",
-          "next": "need-passes-find-a-forger",
           "when": [
             {
               "has": "backstage-pass"
@@ -417,7 +416,8 @@
                 "flag": "pass-photo"
               }
             }
-          ]
+          ],
+          "next": "need-passes-find-a-forger"
         },
         {
           "text": "I'll leave you to it.",

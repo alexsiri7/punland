@@ -108,13 +108,6 @@
       "next": "start"
     },
     {
-      "id": "supply-and-demand",
-      "type": "line",
-      "speaker": "landlord",
-      "text": "Supply and demand, kid. I'm rooting for you.",
-      "next": "start"
-    },
-    {
       "id": "lovely-places",
       "type": "line",
       "speaker": "landlord",
@@ -123,41 +116,10 @@
     },
     {
       "id": "ask-last-tenant-or-rent",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Can I rent one?",
-          "next": "if-hired"
-        }
-      ]
-    },
-    {
-      "id": "last-tenant-moved-on",
       "type": "line",
-      "speaker": "landlord",
-      "text": "He moved on. Left his deposit with me for safekeeping.",
-      "next": "ask-deposit-or-rent"
-    },
-    {
-      "id": "ask-deposit-or-rent",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Are you going to give it back?",
-          "next": "keeps-the-deposit"
-        },
-        {
-          "text": "Can I rent a room?",
-          "next": "if-hired"
-        }
-      ]
-    },
-    {
-      "id": "keeps-the-deposit",
-      "type": "line",
-      "speaker": "landlord",
-      "text": "If he ever remembers my phone number, absolutely.",
-      "next": "start"
+      "speaker": "player",
+      "text": "Can I rent one?",
+      "next": "if-hired"
     },
     {
       "id": "if-hired",
@@ -485,7 +447,7 @@
       "id": "needs-steady-job-line",
       "type": "line",
       "speaker": "landlord",
-      "text": " I love artists, kid, I just love getting paid more.",
+      "text": "I love artists, kid, I just love getting paid more.",
       "next": "add-goal-get-job"
     },
     {

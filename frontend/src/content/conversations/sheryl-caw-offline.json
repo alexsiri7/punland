@@ -168,7 +168,7 @@
       "id": "first-meeting-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Don't stand in my light, sweetie. Now \u2014 what brings you to our perch?",
+      "text": "Don't stand in my light, sweetie. Now — what brings you to our perch?",
       "next": "first-meeting-questions"
     },
     {
@@ -225,7 +225,7 @@
       "id": "wants-vote-get-your-yes",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Look the part. A musician is only as good as their instrument \u2014 let's see yours.",
+      "text": "Look the part. A musician is only as good as their instrument — let's see yours.",
       "next": "wants-vote-questions"
     },
     {
@@ -275,7 +275,7 @@
       "id": "guitar-broken-guitar-string",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "text": "I'm a singer, darling, not a repair shop.",
       "next": "guitar-broken-questions"
     },
     {
@@ -329,7 +329,7 @@
       "id": "guitar-fixed-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Wait a second. Is that a proper guitar on your back? Hand it over \u2014 let me look.",
+      "text": "Wait a second. Is that a proper guitar on your back? Hand it over — let me look.",
       "next": "guitar-fixed-questions"
     },
     {
@@ -368,7 +368,7 @@
       "id": "said-yes-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Now that shines. You've got my yes \u2014 don't waste my lighting.",
+      "text": "Now that shines. You've got my yes — don't waste my lighting.",
       "next": "said-yes-questions"
     },
     {
@@ -418,7 +418,7 @@
       "id": "after-show-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Look who survived their first set. Don't let it go to your head, darling \u2014 one show doesn't make a star.",
+      "text": "Look who survived their first set. Don't let it go to your head, darling — one show doesn't make a star.",
       "next": "after-show-questions"
     },
     {
@@ -446,7 +446,7 @@
       "id": "climbing-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Look who survived their first set. Keep climbing that chart, darling \u2014 the prime slot doesn't hand itself out.",
+      "text": "Look who survived their first set. Keep climbing that chart, darling — the prime slot doesn't hand itself out.",
       "next": "climbing-questions"
     },
     {
@@ -513,7 +513,7 @@
       "id": "disguised-greeting",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Punland Echo, darling? Make sure you get my good side \u2014 both of them, actually.",
+      "text": "Punland Echo, darling? Make sure you get my good side — both of them, actually.",
       "next": "disguised-questions"
     },
     {
@@ -527,7 +527,7 @@
       "id": "disguised-knew-the-cat",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Sweet guitar, terrible timing. I still don't buy half the gossip \u2014 though it did sell drinks.",
+      "text": "Sweet guitar, terrible timing. I still don't buy half the gossip — though it did sell drinks.",
       "next": "disguised-questions"
     },
     {
@@ -559,7 +559,7 @@
       "id": "cleared-glad-im-back",
       "type": "line",
       "speaker": "sheryl-caw",
-      "text": "Always, honey. Now go tune up \u2014 I'm not wasting twelve watts per feather on an empty stage.",
+      "text": "Always, honey. Now go tune up — I'm not wasting twelve watts per feather on an empty stage.",
       "next": "cleared-questions"
     },
     {

@@ -195,13 +195,10 @@
     },
     {
       "id": "reply-to-residents-only",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I'll find a place here.",
-          "next": "add-goal-get-address"
-        }
-      ]
+      "type": "line",
+      "speaker": "player",
+      "text": "I'll find a place here.",
+      "next": "add-goal-get-address"
     },
     {
       "id": "add-goal-get-address",

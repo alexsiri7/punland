@@ -92,17 +92,6 @@
       "next": "dry-chips-no-loxes-sign-line"
     },
     {
-      "id": "dry-chips-no-loxes-sign-result",
-      "type": "action",
-      "effects": [
-        {
-          "set": "fox-following",
-          "to": true
-        }
-      ],
-      "next": "dry-chips-questions"
-    },
-    {
       "id": "dry-chips-questions",
       "type": "choice",
       "options": [

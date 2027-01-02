@@ -14,7 +14,7 @@
       "id": "who-are-you",
       "type": "line",
       "speaker": "colonel",
-      "text": "Colonel Tom Pike, kitten. Pike Sound Studios \u2014 where talent becomes product, and product becomes an invoice.",
+      "text": "Colonel Tom Pike, kitten. Pike Sound Studios — where talent becomes product, and product becomes an invoice.",
       "next": "questions"
     },
     {
@@ -139,14 +139,14 @@
       "options": [
         {
           "text": "Who are you, exactly?",
-          "next": "who-are-you",
           "when": [
             {
               "not": {
                 "named": "colonel"
               }
             }
-          ]
+          ],
+          "next": "who-are-you"
         },
         {
           "text": "Are you really a colonel? What army?",
@@ -166,31 +166,24 @@
         },
         {
           "text": "Yes, I'm ready.",
-          "next": "sing-jingle",
           "when": [
             {
               "act": "4-studio"
-            },
-            {
-              "act": "4-studio"
             }
-          ]
+          ],
+          "next": "sing-jingle"
         },
         {
           "text": "Later.",
-          "next": "jingle-later",
           "when": [
             {
               "act": "4-studio"
-            },
-            {
-              "act": "4-studio"
             }
-          ]
+          ],
+          "next": "jingle-later"
         },
         {
           "text": "I quit.",
-          "next": "quit",
           "when": [
             {
               "act": "4-studio"
@@ -198,7 +191,8 @@
             {
               "has": "torn-contract"
             }
-          ]
+          ],
+          "next": "quit"
         },
         {
           "text": "I'll leave you to it.",
